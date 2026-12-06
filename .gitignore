@@ -1,24 +1,53 @@
-# Compiled class file
+# ==========================================
+# PASSWORD MANAGER - GITIGNORE
+# ==========================================
+
+# IntelliJ IDEA
+.idea/
+*.iml
+
+# Maven
+target/
+
+# Compiled Java files
 *.class
 
-# Log file
+# Log files
 *.log
 
-# BlueJ files
-*.ctxt
-
-# Mobile Tools for Java (J2ME)
-.mtj.tmp/
-
-# Package Files #
+# Java archives
 *.jar
 *.war
 *.nar
 *.ear
+
+# Compressed files
 *.zip
 *.tar.gz
 *.rar
 
-# virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
+# Java temporary files
+*.mtj.tmp/
+
+# BlueJ files
+*.ctxt
+
+# JVM crash logs
 hs_err_pid*
 replay_pid*
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Local application data
+data/
+vault/
+*.key
+
+
