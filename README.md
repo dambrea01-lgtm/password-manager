@@ -1,5 +1,7 @@
 # 🔐 Password Manager
 
+[🇬🇧 English](README.md) | [🇪🇸 Español](README.es.md)
+
 A local password manager developed in Java as a learning project.
 
 The main goal of this project is to build a secure and maintainable application while improving my programming skills and learning software development best practices.
