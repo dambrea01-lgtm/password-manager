@@ -1,37 +1,47 @@
-# 🔐 Password Manager
-
-A local password manager developed in Java as a learning project.
-
-The main goal of this project is to build a secure and maintainable application while improving my programming skills and learning software development best practices.
-
-[🇬🇧 English](README.md) | [🇪🇸 Español](README.es.md)
 
 ## 🚀 Features
 
-- [x] Initial project structure
+- [x] Initial Maven project structure
 - [x] Basic command-line menu
-- [ ] Add new credentials
-- [ ] View saved credentials
-- [ ] Search credentials
-- [ ] Delete credentials
+- [x] JavaDoc documentation setup
+- [x] Initial Clean Architecture package structure
+- [ ] Credential management (CRUD)
 - [ ] Local data persistence
 - [ ] Master password authentication
 - [ ] Data encryption
 - [ ] Secure password generator
 - [ ] Search and filtering system
-- [ ] Graphical user interface using Flutter
+- [ ] Cross-platform graphical interface using Flutter
+
+## 🏗️ Architecture
+
+The project follows **Clean Architecture** principles, organizing the application into separate layers:
+
+- **Domain:** core business entities and rules.
+- **Application:** use cases and application logic.
+- **Infrastructure:** data persistence and external implementations.
+- **Presentation:** user interaction and command-line interface.
+
+### Why Clean Architecture?
+
+This approach helps separate responsibilities, reduce dependencies between components and make the application easier to maintain, test and extend.
+
+It also allows us to evolve the application without tying its business logic to a specific interface or storage technology.
 
 ## 🛠️ Technologies
 
 ### Current technologies
+
 - Java 17
 - Maven
 - IntelliJ IDEA
 - Git and GitHub
 
 ### Planned technologies
+
 - Flutter
 - Dart
+- JUnit 5
 
 ## 📁 Project Structure
 
@@ -42,36 +52,58 @@ password-manager/
 │   │   └── java/
 │   │       └── com/
 │   │           └── passwordmanager/
-│   │               └── Main.java
+│   │               ├── Main.java
+│   │               ├── domain/
+│   │               │   ├── model/
+│   │               │   └── repository/
+│   │               ├── application/
+│   │               │   └── service/
+│   │               ├── infrastructure/
+│   │               │   └── persistence/
+│   │               └── presentation/
+│   │                   └── console/
 │   └── test/
 │       └── java/
 ├── .gitignore
 ├── pom.xml
-└── README.md
+├── README.md
+└── README.es.md
 ```
 
 ## 🎯 Project Goals
 
-- Improve Java programming skills.
-- Understand object-oriented programming.
-- Learn clean code principles.
-- Apply software development best practices.
-- Understand basic cybersecurity concepts.
-- Learn how to build a complete application step by step.
+- Strengthen Java and object-oriented programming skills.
+- Apply Clean Architecture and SOLID principles.
+- Develop maintainable and testable software.
+- Understand data protection and cybersecurity fundamentals.
+- Build the application incrementally, understanding each technical decision.
+
+## 🚀 Long-Term Vision
+
+The final goal is to build a cross-platform password manager with:
+
+- Secure local credential storage.
+- Master password authentication.
+- Strong encryption for stored data.
+- Secure password generation.
+- Search and filtering capabilities.
+- A graphical interface for desktop and mobile devices using Flutter and Dart.
+
+Development will begin with a Java command-line application. Once its core functionality and architecture are established, we will explore a graphical and cross-platform version.
 
 ## 🔒 Security Notice
 
-This project is currently under development and is intended for educational purposes.
+This project is under development and is intended for educational purposes.
 
-Do not use it to store real passwords or sensitive information.
+**Do not use it to store real passwords or sensitive information.** Security features must be properly implemented and tested before the application can be considered suitable for real-world use.
 
 ## 📌 Project Status
 
 **Currently in development.**
 
-The project is being built incrementally, starting with a command-line application in Java. A graphical interface using Flutter is planned for a future version.
+The project is being built incrementally, starting with its architecture and core Java functionality.
 
 ## 👨‍💻 Author
 
-Developed as a personal learning project.
+Developed as a personal learning project by [Miguel Brea](https://github.com/dambrea01-lgtm).
 
