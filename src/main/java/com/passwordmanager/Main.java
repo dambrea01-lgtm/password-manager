@@ -3,8 +3,16 @@ package com.passwordmanager;
 
 import java.util.Scanner;
 
+/**
+ * Main entry point of the Password Manager application.
+ */
 public class Main{
 
+    /**
+     * Starts the Password Manager application.
+     *
+     * @param args command-line arguments
+     */
     public static void main(String[] args){
 
         Scanner scanner = new Scanner(System.in);
