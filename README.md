@@ -1,3 +1,10 @@
+# 🔐 Password Manager
+
+A local password manager developed in Java as a personal learning project.
+
+The main goal is to build a secure, maintainable and extensible application while improving programming skills and applying software development best practices.
+
+[🇬🇧 English](README.md) | [🇪🇸 Español](README.es.md)
 
 ## 🚀 Features
 
