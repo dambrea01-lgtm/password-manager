@@ -78,8 +78,8 @@ public class Credential{
         validateRequiredField(password, "Password");
 
         this.id = UUID.randomUUID();
-        this.service = service;
-        this.username = username;
+        this.service = service.trim();
+        this.username = username.trim();
         this.password = password;
         this.notes = notes;
         this.createdAt = LocalDateTime.now();

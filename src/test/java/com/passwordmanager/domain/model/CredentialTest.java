@@ -568,4 +568,44 @@ class CredentialTest {
         );
     }
 
+    /**
+     * Verifies that leading and trailing whitespace is removed
+     * from the service name.
+     */
+    @Test
+    void shouldTrimServiceWhitespace() {
+        // Arrange
+        String service = "  GitHub  ";
+        String username = "test-user";
+        String password = "TestPassword123!";
+
+        // Act
+        Credential credential = new Credential(
+                service, username, password, null
+        );
+
+        // Assert
+        assertEquals("GitHub", credential.getService());
+    }
+
+    /**
+     * Verifies that leading and trailing whitespace is removed
+     * from the username.
+     */
+    @Test
+    void shouldTrimUsernameWhitespace() {
+        // Arrange
+        String service = "GitHub";
+        String username = "  test-user  ";
+        String password = "TestPassword123!";
+
+        // Act
+        Credential credential = new Credential(
+                service, username, password, null
+        );
+
+        // Assert
+        assertEquals("test-user", credential.getUsername());
+    }
+
 }
