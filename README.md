@@ -1,3 +1,4 @@
+
 # 🔐 Password Manager
 
 A local password manager developed in Java as a personal learning project.
@@ -13,7 +14,11 @@ The main goal is to build a secure, maintainable and extensible application whil
 - [x] JavaDoc documentation setup
 - [x] Initial Clean Architecture package structure
 - [x] Credential domain entity with field validation
-- [x] Unit tests for Credential creation and metadata
+- [x] Automatic UUID generation for credentials
+- [x] Automatic creation timestamp assignment
+- [x] Optional notes field
+- [x] Unit tests using JUnit 5
+- [x] Parameterized tests for credential validation
 - [ ] Credential management (CRUD)
 - [ ] Local data persistence
 - [ ] Master password authentication
@@ -43,17 +48,41 @@ The project uses **JUnit 5** for unit testing.
 
 Test methods follow the **Arrange-Act-Assert (AAA)** pattern:
 
-- **Arrange:** prepare the data and initial conditions.
+- **Arrange:** prepare the test data and initial conditions.
 - **Act:** execute the behavior being tested.
-- **Assert:** verify that the result matches expectations.
+- **Assert:** verify that the actual result matches the expected result.
 
-Current tests cover:
+### Current test coverage
+
+The `Credential` entity tests currently cover:
 
 - Credential creation with valid data.
+- Correct storage of credential fields.
 - UUID generation and uniqueness.
 - Automatic creation timestamp assignment.
+- Required field validation:
+    - `service` cannot be null, empty or blank.
+    - `username` cannot be null, empty or blank.
+    - `password` cannot be null, empty or blank.
+- Optional notes validation:
+    - `notes` can be null.
+    - `notes` can be empty.
+    - `notes` can contain only whitespace.
+- Expected exception types and validation messages.
 
-Run the tests with:
+### Parameterized tests
+
+JUnit 5 parameterized tests are used to verify multiple input scenarios without duplicating test methods.
+
+Current parameterized testing annotations:
+
+- `@ParameterizedTest`: executes the same test with different arguments.
+- `@NullSource`: supplies a null value.
+- `@ValueSource`: supplies predefined values such as empty strings and whitespace.
+
+### Running tests
+
+Execute all unit tests with Maven:
 
 ```bash
 mvn test
@@ -69,11 +98,13 @@ Generate the documentation with:
 mvn javadoc:javadoc
 ```
 
-The generated documentation can be found at:
+The generated documentation can be found locally at:
 
 ```text
 target/reports/apidocs/index.html
 ```
+
+Generated JavaDoc files are excluded from Git through the `target/` entry in `.gitignore`. They are generated locally when the Maven command is executed.
 
 ## 🛠️ Technologies
 
@@ -148,14 +179,12 @@ Development will begin with a Java command-line application. Once its core funct
 
 This project is under development and is intended for educational purposes.
 
-**Do not use it to store real passwords or sensitive information.** Security features must be properly implemented and tested before the application can be considered suitable for real-world use.
+**Do not use it to store real passwords or sensitive information.**
+
+Security features must be properly implemented and tested before the application can be considered suitable for real-world use.
 
 ## 📌 Project Status
 
 **Currently in development.**
 
-The project currently includes its initial Clean Architecture structure, the Credential domain entity, field validation, JavaDoc documentation and unit tests.
-
-## 👨‍💻 Author
-
-Developed as a personal learning project by [Miguel Brea](https://github.com/dambrea01-lgtm).
+The initial project structure, Credential domain entity and its validation tests have been implemented. Development is progressing incrementally, following Clean Architecture principles.

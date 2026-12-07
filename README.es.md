@@ -1,8 +1,9 @@
+
 # 🔐 Password Manager
 
 Un gestor de contraseñas local desarrollado en Java como proyecto personal de aprendizaje.
 
-El objetivo principal es construir una aplicación segura, mantenible y ampliable, mientras mejoro mis habilidades de programación y aplico buenas prácticas de desarrollo de software.
+El objetivo principal es construir una aplicación segura, mantenible y extensible mientras mejoramos nuestras habilidades de programación y aplicamos buenas prácticas de desarrollo de software.
 
 [🇬🇧 English](README.md) | [🇪🇸 Español](README.es.md)
 
@@ -13,29 +14,33 @@ El objetivo principal es construir una aplicación segura, mantenible y ampliabl
 - [x] Configuración de documentación JavaDoc
 - [x] Estructura inicial basada en Clean Architecture
 - [x] Entidad de dominio Credential con validación de campos
-- [x] Pruebas unitarias para la creación y los metadatos de Credential
+- [x] Generación automática de UUID para las credenciales
+- [x] Asignación automática de fecha y hora de creación
+- [x] Campo opcional para notas
+- [x] Pruebas unitarias con JUnit 5
+- [x] Pruebas parametrizadas para la validación de credenciales
 - [ ] Gestión de credenciales (CRUD)
 - [ ] Persistencia local de datos
 - [ ] Autenticación mediante contraseña maestra
 - [ ] Cifrado de datos
 - [ ] Generador seguro de contraseñas
 - [ ] Sistema de búsqueda y filtrado
-- [ ] Interfaz gráfica multiplataforma con Flutter
+- [ ] Interfaz gráfica multiplataforma utilizando Flutter
 
 ## 🏗️ Arquitectura
 
 El proyecto sigue los principios de **Clean Architecture**, organizando la aplicación en diferentes capas:
 
-- **Domain (Dominio):** entidades principales y reglas de negocio.
-- **Application (Aplicación):** casos de uso y lógica de la aplicación.
-- **Infrastructure (Infraestructura):** persistencia de datos e implementaciones externas.
-- **Presentation (Presentación):** interacción con el usuario e interfaz de línea de comandos.
+- **Domain:** entidades principales y reglas de negocio.
+- **Application:** casos de uso y lógica de aplicación.
+- **Infrastructure:** persistencia de datos e implementaciones externas.
+- **Presentation:** interacción con el usuario e interfaz de línea de comandos.
 
 ### ¿Por qué Clean Architecture?
 
-Este enfoque permite separar responsabilidades, reducir las dependencias entre componentes y facilitar el mantenimiento, las pruebas y la ampliación de la aplicación.
+Este enfoque separa responsabilidades, reduce dependencias y facilita el mantenimiento, las pruebas y la ampliación de la aplicación.
 
-También permite evolucionar el proyecto sin vincular la lógica de negocio a una interfaz o tecnología de almacenamiento específica.
+También permite que la aplicación evolucione sin vincular su lógica de negocio a una interfaz o tecnología de almacenamiento específica.
 
 ## 🧪 Pruebas
 
@@ -43,17 +48,41 @@ El proyecto utiliza **JUnit 5** para realizar pruebas unitarias.
 
 Los métodos de prueba siguen el patrón **Arrange-Act-Assert (AAA)**:
 
-- **Arrange (Preparar):** preparar los datos y las condiciones iniciales.
-- **Act (Ejecutar):** ejecutar el comportamiento que se quiere probar.
-- **Assert (Verificar):** comprobar que el resultado coincide con lo esperado.
+- **Arrange:** preparar los datos y las condiciones iniciales de la prueba.
+- **Act:** ejecutar el comportamiento que queremos comprobar.
+- **Assert:** verificar que el resultado obtenido coincide con el esperado.
 
-Actualmente, las pruebas verifican:
+### Cobertura actual de las pruebas
 
-- La creación de credenciales con datos válidos.
-- La generación y unicidad de identificadores UUID.
-- La asignación automática de la fecha y hora de creación.
+Las pruebas de la entidad `Credential` comprueban actualmente:
 
-Para ejecutar las pruebas:
+- Creación de credenciales con datos válidos.
+- Almacenamiento correcto de los campos de la credencial.
+- Generación y unicidad del UUID.
+- Asignación automática de la fecha y hora de creación.
+- Validación de campos obligatorios:
+    - `service` no puede ser null, estar vacío ni contener únicamente espacios.
+    - `username` no puede ser null, estar vacío ni contener únicamente espacios.
+    - `password` no puede ser null, estar vacío ni contener únicamente espacios.
+- Validación del campo opcional `notes`:
+    - `notes` puede ser null.
+    - `notes` puede ser una cadena vacía.
+    - `notes` puede contener únicamente espacios en blanco.
+- Comprobación del tipo de excepción y de los mensajes de validación esperados.
+
+### Pruebas parametrizadas
+
+Se utilizan pruebas parametrizadas de JUnit 5 para comprobar diferentes escenarios de entrada sin duplicar métodos de prueba.
+
+Anotaciones utilizadas actualmente:
+
+- `@ParameterizedTest`: ejecuta el mismo test con diferentes argumentos.
+- `@NullSource`: proporciona un valor null.
+- `@ValueSource`: proporciona valores predefinidos, como cadenas vacías y espacios en blanco.
+
+### Ejecutar las pruebas
+
+Para ejecutar todas las pruebas unitarias mediante Maven:
 
 ```bash
 mvn test
@@ -69,11 +98,13 @@ Para generar la documentación:
 mvn javadoc:javadoc
 ```
 
-La documentación generada se encuentra en:
+La documentación generada se encuentra localmente en:
 
 ```text
 target/reports/apidocs/index.html
 ```
+
+Los archivos JavaDoc generados están excluidos de Git mediante la entrada `target/` del archivo `.gitignore`. Se generan localmente al ejecutar el comando de Maven.
 
 ## 🛠️ Tecnologías
 
@@ -125,11 +156,11 @@ password-manager/
 
 ## 🎯 Objetivos del proyecto
 
-- Reforzar los conocimientos de Java y programación orientada a objetos.
+- Mejorar nuestros conocimientos de Java y programación orientada a objetos.
 - Aplicar Clean Architecture y los principios SOLID.
 - Desarrollar software mantenible y fácil de probar.
-- Comprender los fundamentos de la protección de datos y la ciberseguridad.
-- Construir la aplicación de forma incremental, entendiendo cada decisión técnica.
+- Comprender los fundamentos de protección de datos y ciberseguridad.
+- Construir la aplicación progresivamente, entendiendo cada decisión técnica.
 
 ## 🚀 Visión a largo plazo
 
@@ -140,22 +171,20 @@ El objetivo final es desarrollar un gestor de contraseñas multiplataforma que i
 - Cifrado robusto de los datos almacenados.
 - Generación segura de contraseñas.
 - Funcionalidades de búsqueda y filtrado.
-- Interfaz gráfica para escritorio y dispositivos móviles mediante Flutter y Dart.
+- Interfaz gráfica para ordenadores y dispositivos móviles mediante Flutter y Dart.
 
-El desarrollo comenzará con una aplicación Java de línea de comandos. Una vez establecidas su funcionalidad principal y arquitectura, se explorará una versión gráfica y multiplataforma.
+El desarrollo comenzará con una aplicación Java de línea de comandos. Una vez establecidas sus funcionalidades principales y su arquitectura, exploraremos una versión gráfica y multiplataforma.
 
 ## 🔒 Aviso de seguridad
 
 Este proyecto se encuentra en desarrollo y tiene fines educativos.
 
-**No utilizar para almacenar contraseñas reales ni información sensible.** Las funcionalidades de seguridad deben implementarse y probarse correctamente antes de considerar la aplicación adecuada para un uso real.
+**No lo utilices para almacenar contraseñas reales ni información sensible.**
+
+Las funcionalidades de seguridad deben implementarse y probarse correctamente antes de que la aplicación pueda considerarse adecuada para un uso real.
 
 ## 📌 Estado del proyecto
 
 **Actualmente en desarrollo.**
 
-El proyecto incluye actualmente la estructura inicial de Clean Architecture, la entidad de dominio Credential, validación de campos, documentación JavaDoc y pruebas unitarias.
-
-## 👨‍💻 Autor
-
-Desarrollado como proyecto personal de aprendizaje por [Miguel Brea](https://github.com/dambrea01-lgtm).
+Se ha implementado la estructura inicial del proyecto, la entidad de dominio Credential y sus pruebas de validación. El desarrollo avanza progresivamente siguiendo los principios de Clean Architecture.
