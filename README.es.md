@@ -1,18 +1,19 @@
+# 🔐 Password Manager
 
-# 🔐 Gestor de Contraseñas (Password Manager)
+Un gestor de contraseñas local desarrollado en Java como proyecto personal de aprendizaje.
 
-Un gestor local de contraseñas desarrollado en Java como proyecto personal de aprendizaje.
-
-El objetivo principal es construir una aplicación segura, mantenible y ampliable, mejorando mis habilidades de programación y aplicando buenas prácticas de desarrollo de software.
+El objetivo principal es construir una aplicación segura, mantenible y ampliable, mientras mejoro mis habilidades de programación y aplico buenas prácticas de desarrollo de software.
 
 [🇬🇧 English](README.md) | [🇪🇸 Español](README.es.md)
 
 ## 🚀 Funcionalidades
 
 - [x] Estructura inicial del proyecto Maven
-- [x] Menú básico por consola
+- [x] Menú básico de línea de comandos
 - [x] Configuración de documentación JavaDoc
-- [x] Estructura inicial de paquetes basada en Clean Architecture
+- [x] Estructura inicial basada en Clean Architecture
+- [x] Entidad de dominio Credential con validación de campos
+- [x] Pruebas unitarias para la creación y los metadatos de Credential
 - [ ] Gestión de credenciales (CRUD)
 - [ ] Persistencia local de datos
 - [ ] Autenticación mediante contraseña maestra
@@ -25,16 +26,54 @@ El objetivo principal es construir una aplicación segura, mantenible y ampliabl
 
 El proyecto sigue los principios de **Clean Architecture**, organizando la aplicación en diferentes capas:
 
-- **Domain:** entidades y reglas fundamentales del negocio.
-- **Application:** casos de uso y lógica de la aplicación.
-- **Infrastructure:** persistencia de datos e implementaciones externas.
-- **Presentation:** interacción con el usuario e interfaz de consola.
+- **Domain (Dominio):** entidades principales y reglas de negocio.
+- **Application (Aplicación):** casos de uso y lógica de la aplicación.
+- **Infrastructure (Infraestructura):** persistencia de datos e implementaciones externas.
+- **Presentation (Presentación):** interacción con el usuario e interfaz de línea de comandos.
 
 ### ¿Por qué Clean Architecture?
 
 Este enfoque permite separar responsabilidades, reducir las dependencias entre componentes y facilitar el mantenimiento, las pruebas y la ampliación de la aplicación.
 
-También permite evolucionar el proyecto sin vincular su lógica de negocio a una interfaz o tecnología de almacenamiento específica.
+También permite evolucionar el proyecto sin vincular la lógica de negocio a una interfaz o tecnología de almacenamiento específica.
+
+## 🧪 Pruebas
+
+El proyecto utiliza **JUnit 5** para realizar pruebas unitarias.
+
+Los métodos de prueba siguen el patrón **Arrange-Act-Assert (AAA)**:
+
+- **Arrange (Preparar):** preparar los datos y las condiciones iniciales.
+- **Act (Ejecutar):** ejecutar el comportamiento que se quiere probar.
+- **Assert (Verificar):** comprobar que el resultado coincide con lo esperado.
+
+Actualmente, las pruebas verifican:
+
+- La creación de credenciales con datos válidos.
+- La generación y unicidad de identificadores UUID.
+- La asignación automática de la fecha y hora de creación.
+
+Para ejecutar las pruebas:
+
+```bash
+mvn test
+```
+
+## 📚 Documentación
+
+El proyecto utiliza **JavaDoc** para documentar clases, constructores y métodos.
+
+Para generar la documentación:
+
+```bash
+mvn javadoc:javadoc
+```
+
+La documentación generada se encuentra en:
+
+```text
+target/reports/apidocs/index.html
+```
 
 ## 🛠️ Tecnologías
 
@@ -42,6 +81,7 @@ También permite evolucionar el proyecto sin vincular su lógica de negocio a un
 
 - Java 17
 - Maven
+- JUnit 5
 - IntelliJ IDEA
 - Git y GitHub
 
@@ -49,7 +89,6 @@ También permite evolucionar el proyecto sin vincular su lógica de negocio a un
 
 - Flutter
 - Dart
-- JUnit 5
 
 ## 📁 Estructura del proyecto
 
@@ -63,6 +102,7 @@ password-manager/
 │   │               ├── Main.java
 │   │               ├── domain/
 │   │               │   ├── model/
+│   │               │   │   └── Credential.java
 │   │               │   └── repository/
 │   │               ├── application/
 │   │               │   └── service/
@@ -72,6 +112,11 @@ password-manager/
 │   │                   └── console/
 │   └── test/
 │       └── java/
+│           └── com/
+│               └── passwordmanager/
+│                   └── domain/
+│                       └── model/
+│                           └── CredentialTest.java
 ├── .gitignore
 ├── pom.xml
 ├── README.md
@@ -83,8 +128,8 @@ password-manager/
 - Reforzar los conocimientos de Java y programación orientada a objetos.
 - Aplicar Clean Architecture y los principios SOLID.
 - Desarrollar software mantenible y fácil de probar.
-- Comprender los fundamentos de protección de datos y ciberseguridad.
-- Construir la aplicación progresivamente, comprendiendo cada decisión técnica.
+- Comprender los fundamentos de la protección de datos y la ciberseguridad.
+- Construir la aplicación de forma incremental, entendiendo cada decisión técnica.
 
 ## 🚀 Visión a largo plazo
 
@@ -97,21 +142,20 @@ El objetivo final es desarrollar un gestor de contraseñas multiplataforma que i
 - Funcionalidades de búsqueda y filtrado.
 - Interfaz gráfica para escritorio y dispositivos móviles mediante Flutter y Dart.
 
-El desarrollo comenzará con una aplicación Java por consola. Una vez establecidas sus funcionalidades principales y su arquitectura, exploraremos una versión gráfica y multiplataforma.
+El desarrollo comenzará con una aplicación Java de línea de comandos. Una vez establecidas su funcionalidad principal y arquitectura, se explorará una versión gráfica y multiplataforma.
 
 ## 🔒 Aviso de seguridad
 
-Este proyecto está en desarrollo y tiene fines educativos.
+Este proyecto se encuentra en desarrollo y tiene fines educativos.
 
-**No debe utilizarse para almacenar contraseñas reales ni información sensible.** Las funcionalidades de seguridad deberán implementarse y probarse correctamente antes de considerar la aplicación apta para un uso real.
+**No utilizar para almacenar contraseñas reales ni información sensible.** Las funcionalidades de seguridad deben implementarse y probarse correctamente antes de considerar la aplicación adecuada para un uso real.
 
 ## 📌 Estado del proyecto
 
 **Actualmente en desarrollo.**
 
-El proyecto se está construyendo progresivamente, comenzando por su arquitectura y funcionalidades principales en Java.
+El proyecto incluye actualmente la estructura inicial de Clean Architecture, la entidad de dominio Credential, validación de campos, documentación JavaDoc y pruebas unitarias.
 
 ## 👨‍💻 Autor
 
 Desarrollado como proyecto personal de aprendizaje por [Miguel Brea](https://github.com/dambrea01-lgtm).
-

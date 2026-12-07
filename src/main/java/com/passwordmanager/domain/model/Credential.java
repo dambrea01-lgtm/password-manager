@@ -36,8 +36,8 @@ public class Credential{
     private final String service;
     private final String username;
     private final String password;
-    private final String note;
-    private final LocalDateTime createAt;
+    private final String notes;
+    private final LocalDateTime createdAt;
 
     /**
      * Creates a new credential with the provided information.
@@ -82,7 +82,7 @@ public class Credential{
         this.username = username;
         this.password = password;
         this.notes = notes;
-        this.createAt = LocalDateTime.now();
+        this.createdAt = LocalDateTime.now();
 
     }
 
