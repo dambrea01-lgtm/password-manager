@@ -1,4 +1,3 @@
-
 # 🔐 Password Manager
 
 A local password manager developed in Java as a personal learning project.
@@ -15,10 +14,15 @@ The main goal is to build a secure, maintainable and extensible application whil
 - [x] Initial Clean Architecture package structure
 - [x] Credential domain entity with field validation
 - [x] Automatic UUID generation for credentials
-- [x] Automatic creation timestamp assignment
+- [x] Automatic creation date and time assignment
 - [x] Optional notes field
-- [x] Unit tests using JUnit 5
+- [x] Automatic whitespace normalization for service names and usernames
+- [x] Unit tests with JUnit 5
 - [x] Parameterized tests for credential validation
+- [x] CredentialRepository domain interface
+- [x] CreateCredentialService application use case
+- [x] Constructor-based dependency injection
+- [ ] Unit tests for application services
 - [ ] Credential management (CRUD)
 - [ ] Local data persistence
 - [ ] Master password authentication
@@ -31,7 +35,7 @@ The main goal is to build a secure, maintainable and extensible application whil
 
 The project follows **Clean Architecture** principles, organizing the application into separate layers:
 
-- **Domain:** core business entities and rules.
+- **Domain:** core entities, business rules and repository abstractions.
 - **Application:** use cases and application logic.
 - **Infrastructure:** data persistence and external implementations.
 - **Presentation:** user interaction and command-line interface.
@@ -40,7 +44,21 @@ The project follows **Clean Architecture** principles, organizing the applicatio
 
 This approach separates responsibilities, reduces dependencies and makes the application easier to maintain, test and extend.
 
-It also allows the application to evolve without tying its business logic to a specific interface or storage technology.
+It also allows the application to evolve without coupling its business logic to a specific interface or storage technology.
+
+### Dependency Inversion Principle (DIP)
+
+The application layer depends on abstractions rather than concrete infrastructure implementations.
+
+For example, `CreateCredentialService` depends on the `CredentialRepository` interface instead of a specific file or database implementation.
+
+This allows storage technologies to be changed without modifying the application use case.
+
+### Dependency Injection
+
+Dependencies are provided to classes through their constructors rather than being instantiated internally.
+
+The project currently uses constructor-based dependency injection to provide the required repository abstraction to application services.
 
 ## 🧪 Testing
 
@@ -54,35 +72,36 @@ Test methods follow the **Arrange-Act-Assert (AAA)** pattern:
 
 ### Current test coverage
 
-The `Credential` entity tests currently cover:
+The `Credential` entity tests currently verify:
 
-- Credential creation with valid data.
+- Creation of credentials with valid data.
 - Correct storage of credential fields.
 - UUID generation and uniqueness.
-- Automatic creation timestamp assignment.
-- Required field validation:
-    - `service` cannot be null, empty or blank.
-    - `username` cannot be null, empty or blank.
-    - `password` cannot be null, empty or blank.
-- Optional notes validation:
-    - `notes` can be null.
-    - `notes` can be empty.
-    - `notes` can contain only whitespace.
+- Automatic assignment of creation date and time.
+- Validation of required fields:
+    - `service` cannot be null, empty or contain only whitespace.
+    - `username` cannot be null, empty or contain only whitespace.
+    - `password` cannot be null, empty or contain only whitespace.
+- Optional `notes` field:
+    - `notes` may be null.
+    - `notes` may be an empty string.
+    - `notes` may contain only whitespace.
 - Expected exception types and validation messages.
+- Automatic removal of leading and trailing whitespace from `service` and `username`.
 
 ### Parameterized tests
 
 JUnit 5 parameterized tests are used to verify multiple input scenarios without duplicating test methods.
 
-Current parameterized testing annotations:
+Currently used annotations:
 
 - `@ParameterizedTest`: executes the same test with different arguments.
-- `@NullSource`: supplies a null value.
-- `@ValueSource`: supplies predefined values such as empty strings and whitespace.
+- `@NullSource`: provides a null value.
+- `@ValueSource`: provides predefined values, such as empty strings and whitespace.
 
 ### Running tests
 
-Execute all unit tests with Maven:
+To execute all unit tests using Maven:
 
 ```bash
 mvn test
@@ -92,19 +111,19 @@ mvn test
 
 The project uses **JavaDoc** to document classes, constructors and methods.
 
-Generate the documentation with:
+To generate the documentation:
 
 ```bash
 mvn javadoc:javadoc
 ```
 
-The generated documentation can be found locally at:
+The generated documentation is available locally at:
 
 ```text
 target/reports/apidocs/index.html
 ```
 
-Generated JavaDoc files are excluded from Git through the `target/` entry in `.gitignore`. They are generated locally when the Maven command is executed.
+Generated JavaDoc files are excluded from Git through the `target/` entry in `.gitignore`. They are generated locally whenever the Maven command is executed.
 
 ## 🛠️ Technologies
 
@@ -121,7 +140,7 @@ Generated JavaDoc files are excluded from Git through the `target/` entry in `.g
 - Flutter
 - Dart
 
-## 📁 Project Structure
+## 📁 Project structure
 
 ```text
 password-manager/
@@ -135,8 +154,10 @@ password-manager/
 │   │               │   ├── model/
 │   │               │   │   └── Credential.java
 │   │               │   └── repository/
+│   │               │       └── CredentialRepository.java
 │   │               ├── application/
 │   │               │   └── service/
+│   │               │       └── CreateCredentialService.java
 │   │               ├── infrastructure/
 │   │               │   └── persistence/
 │   │               └── presentation/
@@ -154,37 +175,31 @@ password-manager/
 └── README.es.md
 ```
 
-## 🎯 Project Goals
+## 🎯 Project goals
 
-- Strengthen Java and object-oriented programming skills.
+- Improve Java and object-oriented programming knowledge.
 - Apply Clean Architecture and SOLID principles.
 - Develop maintainable and testable software.
 - Understand data protection and cybersecurity fundamentals.
-- Build the application incrementally, understanding each technical decision.
+- Build the application incrementally while understanding each technical decision.
 
-## 🚀 Long-Term Vision
+## 🚀 Long-term vision
 
-The final goal is to build a cross-platform password manager with:
+The final goal is to develop a cross-platform password manager that includes:
 
 - Secure local credential storage.
 - Master password authentication.
 - Strong encryption for stored data.
 - Secure password generation.
-- Search and filtering capabilities.
+- Search and filtering features.
 - A graphical interface for desktop and mobile devices using Flutter and Dart.
 
-Development will begin with a Java command-line application. Once its core functionality and architecture are established, we will explore a graphical and cross-platform version.
+Development will begin with a Java command-line application. Once its core functionality and architecture are established, a graphical cross-platform version will be explored.
 
-## 🔒 Security Notice
+## 🔒 Security notice
 
 This project is under development and is intended for educational purposes.
 
 **Do not use it to store real passwords or sensitive information.**
 
 Security features must be properly implemented and tested before the application can be considered suitable for real-world use.
-
-## 📌 Project Status
-
-**Currently in development.**
-
-The initial project structure, Credential domain entity and its validation tests have been implemented. Development is progressing incrementally, following Clean Architecture principles.

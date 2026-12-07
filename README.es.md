@@ -1,4 +1,3 @@
-
 # 🔐 Password Manager
 
 Un gestor de contraseñas local desarrollado en Java como proyecto personal de aprendizaje.
@@ -17,8 +16,13 @@ El objetivo principal es construir una aplicación segura, mantenible y extensib
 - [x] Generación automática de UUID para las credenciales
 - [x] Asignación automática de fecha y hora de creación
 - [x] Campo opcional para notas
+- [x] Normalización automática de espacios en los nombres de servicios y usuarios
 - [x] Pruebas unitarias con JUnit 5
 - [x] Pruebas parametrizadas para la validación de credenciales
+- [x] Interfaz de dominio CredentialRepository
+- [x] Caso de uso CreateCredentialService en la capa Application
+- [x] Inyección de dependencias mediante constructor
+- [ ] Pruebas unitarias de los servicios de aplicación
 - [ ] Gestión de credenciales (CRUD)
 - [ ] Persistencia local de datos
 - [ ] Autenticación mediante contraseña maestra
@@ -31,7 +35,7 @@ El objetivo principal es construir una aplicación segura, mantenible y extensib
 
 El proyecto sigue los principios de **Clean Architecture**, organizando la aplicación en diferentes capas:
 
-- **Domain:** entidades principales y reglas de negocio.
+- **Domain:** entidades principales, reglas de negocio y abstracciones de repositorios.
 - **Application:** casos de uso y lógica de aplicación.
 - **Infrastructure:** persistencia de datos e implementaciones externas.
 - **Presentation:** interacción con el usuario e interfaz de línea de comandos.
@@ -41,6 +45,20 @@ El proyecto sigue los principios de **Clean Architecture**, organizando la aplic
 Este enfoque separa responsabilidades, reduce dependencias y facilita el mantenimiento, las pruebas y la ampliación de la aplicación.
 
 También permite que la aplicación evolucione sin vincular su lógica de negocio a una interfaz o tecnología de almacenamiento específica.
+
+### Principio de inversión de dependencias (DIP)
+
+La capa Application depende de abstracciones en lugar de depender directamente de implementaciones concretas de infraestructura.
+
+Por ejemplo, `CreateCredentialService` utiliza la interfaz `CredentialRepository` en lugar de depender de una implementación específica basada en archivos o bases de datos.
+
+Esto permite cambiar la tecnología de almacenamiento sin modificar el caso de uso de la aplicación.
+
+### Inyección de dependencias
+
+Las dependencias se proporcionan a las clases mediante sus constructores, en lugar de crearlas directamente en su interior.
+
+Actualmente, el proyecto utiliza inyección de dependencias mediante constructor para proporcionar a los servicios de aplicación las abstracciones de repositorio que necesitan.
 
 ## 🧪 Pruebas
 
@@ -69,6 +87,7 @@ Las pruebas de la entidad `Credential` comprueban actualmente:
     - `notes` puede ser una cadena vacía.
     - `notes` puede contener únicamente espacios en blanco.
 - Comprobación del tipo de excepción y de los mensajes de validación esperados.
+- Eliminación automática de los espacios al principio y al final de `service` y `username`.
 
 ### Pruebas parametrizadas
 
@@ -135,8 +154,10 @@ password-manager/
 │   │               │   ├── model/
 │   │               │   │   └── Credential.java
 │   │               │   └── repository/
+│   │               │       └── CredentialRepository.java
 │   │               ├── application/
 │   │               │   └── service/
+│   │               │       └── CreateCredentialService.java
 │   │               ├── infrastructure/
 │   │               │   └── persistence/
 │   │               └── presentation/
@@ -182,9 +203,3 @@ Este proyecto se encuentra en desarrollo y tiene fines educativos.
 **No lo utilices para almacenar contraseñas reales ni información sensible.**
 
 Las funcionalidades de seguridad deben implementarse y probarse correctamente antes de que la aplicación pueda considerarse adecuada para un uso real.
-
-## 📌 Estado del proyecto
-
-**Actualmente en desarrollo.**
-
-Se ha implementado la estructura inicial del proyecto, la entidad de dominio Credential y sus pruebas de validación. El desarrollo avanza progresivamente siguiendo los principios de Clean Architecture.
