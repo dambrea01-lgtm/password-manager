@@ -110,7 +110,7 @@ public class Credential{
 
         if(value == null || value.isBlank()){
             throw new IllegalArgumentException(
-                    fieldName + " cannot be null or blank"
+                    fieldName + " cannot be null or blank."
             );
         }
 
