@@ -1,3 +1,4 @@
+
 # 🔐 Password Manager
 
 A local password manager developed in Java as a personal learning project.
@@ -22,7 +23,10 @@ The main goal is to build a secure, maintainable and extensible application whil
 - [x] CredentialRepository domain interface
 - [x] CreateCredentialService application use case
 - [x] Constructor-based dependency injection
-- [ ] Unit tests for application services
+- [x] Unit tests for Credential entity
+- [x] Unit tests for CreateCredentialService
+- [x] Repository interaction testing using a fake implementation
+- [x] Validation of application service dependencies
 - [ ] Credential management (CRUD)
 - [ ] Local data persistence
 - [ ] Master password authentication
@@ -60,17 +64,23 @@ Dependencies are provided to classes through their constructors rather than bein
 
 The project currently uses constructor-based dependency injection to provide the required repository abstraction to application services.
 
+`CreateCredentialService` receives a `CredentialRepository` implementation through its constructor.
+
+This makes the service easier to test and prevents it from depending on a specific persistence implementation.
+
 ## 🧪 Testing
 
-The project uses **JUnit 5** for unit testing.
+The project uses **JUnit 5** for unit testing and **Maven Surefire Plugin** to execute tests.
 
 Test methods follow the **Arrange-Act-Assert (AAA)** pattern:
 
-- **Arrange:** prepare the test data and initial conditions.
+- **Arrange:** prepare the test data, objects and initial conditions.
 - **Act:** execute the behavior being tested.
 - **Assert:** verify that the actual result matches the expected result.
 
 ### Current test coverage
+
+#### Credential entity (`CredentialTest`)
 
 The `Credential` entity tests currently verify:
 
@@ -88,6 +98,43 @@ The `Credential` entity tests currently verify:
     - `notes` may contain only whitespace.
 - Expected exception types and validation messages.
 - Automatic removal of leading and trailing whitespace from `service` and `username`.
+
+#### Application service (`CreateCredentialServiceTest`)
+
+The application service tests currently verify:
+
+- Successful credential creation through `CreateCredentialService`.
+- Correct delivery of the created credential to the repository.
+- Returning the created credential after successful execution.
+- Repository `save()` method invocation count.
+- Rejection of invalid `service` values:
+    - Null.
+    - Empty.
+    - Whitespace-only.
+- Rejection of invalid `username` values:
+    - Null.
+    - Empty.
+    - Whitespace-only.
+- Rejection of invalid `password` values:
+    - Null.
+    - Empty.
+    - Whitespace-only.
+- Prevention of repository calls when credential validation fails.
+- Rejection of a null repository dependency during service construction.
+- Expected exception message when a null repository is provided.
+
+### Test doubles
+
+The application service tests use a `FakeCredentialRepository`, a test-only implementation of the `CredentialRepository` interface.
+
+It simulates repository behavior without requiring a real file system or database.
+
+The fake repository keeps track of:
+
+- The last credential received through `save()`.
+- The number of times `save()` has been called.
+
+This allows tests to verify interactions between the application service and its repository dependency.
 
 ### Parameterized tests
 
@@ -109,7 +156,9 @@ mvn test
 
 ## 📚 Documentation
 
-The project uses **JavaDoc** to document classes, constructors and methods.
+The project uses **JavaDoc** to document classes, interfaces, constructors and methods.
+
+Documentation includes explanations of responsibilities, parameters, return values, exceptions and relevant design decisions.
 
 To generate the documentation:
 
@@ -132,6 +181,7 @@ Generated JavaDoc files are excluded from Git through the `target/` entry in `.g
 - Java 17
 - Maven
 - JUnit 5
+- Maven Surefire Plugin
 - IntelliJ IDEA
 - Git and GitHub
 
@@ -166,9 +216,12 @@ password-manager/
 │       └── java/
 │           └── com/
 │               └── passwordmanager/
-│                   └── domain/
-│                       └── model/
-│                           └── CredentialTest.java
+│                   ├── domain/
+│                   │   └── model/
+│                   │       └── CredentialTest.java
+│                   └── application/
+│                       └── service/
+│                           └── CreateCredentialServiceTest.java
 ├── .gitignore
 ├── pom.xml
 ├── README.md

@@ -1,8 +1,9 @@
-# 🔐 Password Manager
+
+# 🔐 Gestor de Contraseñas
 
 Un gestor de contraseñas local desarrollado en Java como proyecto personal de aprendizaje.
 
-El objetivo principal es construir una aplicación segura, mantenible y extensible mientras mejoramos nuestras habilidades de programación y aplicamos buenas prácticas de desarrollo de software.
+El objetivo principal es construir una aplicación segura, mantenible y extensible, mejorando los conocimientos de programación y aplicando buenas prácticas de desarrollo de software.
 
 [🇬🇧 English](README.md) | [🇪🇸 Español](README.es.md)
 
@@ -11,18 +12,21 @@ El objetivo principal es construir una aplicación segura, mantenible y extensib
 - [x] Estructura inicial del proyecto Maven
 - [x] Menú básico de línea de comandos
 - [x] Configuración de documentación JavaDoc
-- [x] Estructura inicial basada en Clean Architecture
+- [x] Estructura inicial de paquetes basada en Clean Architecture
 - [x] Entidad de dominio Credential con validación de campos
 - [x] Generación automática de UUID para las credenciales
 - [x] Asignación automática de fecha y hora de creación
-- [x] Campo opcional para notas
-- [x] Normalización automática de espacios en los nombres de servicios y usuarios
+- [x] Campo opcional de notas
+- [x] Normalización automática de espacios en nombres de servicios y usuarios
 - [x] Pruebas unitarias con JUnit 5
 - [x] Pruebas parametrizadas para la validación de credenciales
 - [x] Interfaz de dominio CredentialRepository
-- [x] Caso de uso CreateCredentialService en la capa Application
+- [x] Servicio de aplicación CreateCredentialService
 - [x] Inyección de dependencias mediante constructor
-- [ ] Pruebas unitarias de los servicios de aplicación
+- [x] Pruebas unitarias de la entidad Credential
+- [x] Pruebas unitarias de CreateCredentialService
+- [x] Pruebas de interacción con el repositorio mediante una implementación simulada
+- [x] Validación de las dependencias del servicio de aplicación
 - [ ] Gestión de credenciales (CRUD)
 - [ ] Persistencia local de datos
 - [ ] Autenticación mediante contraseña maestra
@@ -35,68 +39,111 @@ El objetivo principal es construir una aplicación segura, mantenible y extensib
 
 El proyecto sigue los principios de **Clean Architecture**, organizando la aplicación en diferentes capas:
 
-- **Domain:** entidades principales, reglas de negocio y abstracciones de repositorios.
-- **Application:** casos de uso y lógica de aplicación.
-- **Infrastructure:** persistencia de datos e implementaciones externas.
-- **Presentation:** interacción con el usuario e interfaz de línea de comandos.
+- **Domain (Dominio):** entidades principales, reglas de negocio y abstracciones de repositorios.
+- **Application (Aplicación):** casos de uso y lógica de aplicación.
+- **Infrastructure (Infraestructura):** persistencia de datos e implementaciones externas.
+- **Presentation (Presentación):** interacción con el usuario e interfaz de línea de comandos.
 
 ### ¿Por qué Clean Architecture?
 
-Este enfoque separa responsabilidades, reduce dependencias y facilita el mantenimiento, las pruebas y la ampliación de la aplicación.
+Este enfoque separa responsabilidades, reduce las dependencias y facilita el mantenimiento, las pruebas y la ampliación de la aplicación.
 
-También permite que la aplicación evolucione sin vincular su lógica de negocio a una interfaz o tecnología de almacenamiento específica.
+También permite que la aplicación evolucione sin acoplar la lógica de negocio a una interfaz o tecnología de almacenamiento específica.
 
 ### Principio de inversión de dependencias (DIP)
 
-La capa Application depende de abstracciones en lugar de depender directamente de implementaciones concretas de infraestructura.
+La capa de aplicación depende de abstracciones en lugar de depender de implementaciones concretas de infraestructura.
 
-Por ejemplo, `CreateCredentialService` utiliza la interfaz `CredentialRepository` en lugar de depender de una implementación específica basada en archivos o bases de datos.
+Por ejemplo, `CreateCredentialService` depende de la interfaz `CredentialRepository` en lugar de depender de una implementación específica basada en archivos o bases de datos.
 
 Esto permite cambiar la tecnología de almacenamiento sin modificar el caso de uso de la aplicación.
 
 ### Inyección de dependencias
 
-Las dependencias se proporcionan a las clases mediante sus constructores, en lugar de crearlas directamente en su interior.
+Las dependencias se proporcionan a las clases mediante sus constructores, en lugar de instanciarlas internamente.
 
-Actualmente, el proyecto utiliza inyección de dependencias mediante constructor para proporcionar a los servicios de aplicación las abstracciones de repositorio que necesitan.
+Actualmente, el proyecto utiliza inyección de dependencias mediante constructor para proporcionar la abstracción del repositorio requerida por los servicios de aplicación.
+
+`CreateCredentialService` recibe una implementación de `CredentialRepository` a través de su constructor.
+
+Este enfoque facilita las pruebas y evita que el servicio dependa de una implementación concreta de persistencia.
 
 ## 🧪 Pruebas
 
-El proyecto utiliza **JUnit 5** para realizar pruebas unitarias.
+El proyecto utiliza **JUnit 5** para las pruebas unitarias y **Maven Surefire Plugin** para ejecutarlas.
 
 Los métodos de prueba siguen el patrón **Arrange-Act-Assert (AAA)**:
 
-- **Arrange:** preparar los datos y las condiciones iniciales de la prueba.
-- **Act:** ejecutar el comportamiento que queremos comprobar.
-- **Assert:** verificar que el resultado obtenido coincide con el esperado.
+- **Arrange (Preparar):** preparar los datos, objetos y condiciones iniciales.
+- **Act (Ejecutar):** ejecutar el comportamiento que se quiere probar.
+- **Assert (Verificar):** comprobar que el resultado obtenido coincide con el esperado.
 
 ### Cobertura actual de las pruebas
 
-Las pruebas de la entidad `Credential` comprueban actualmente:
+#### Entidad Credential (`CredentialTest`)
+
+Las pruebas de la entidad `Credential` verifican actualmente:
 
 - Creación de credenciales con datos válidos.
 - Almacenamiento correcto de los campos de la credencial.
-- Generación y unicidad del UUID.
-- Asignación automática de la fecha y hora de creación.
-- Validación de campos obligatorios:
-    - `service` no puede ser null, estar vacío ni contener únicamente espacios.
-    - `username` no puede ser null, estar vacío ni contener únicamente espacios.
-    - `password` no puede ser null, estar vacío ni contener únicamente espacios.
-- Validación del campo opcional `notes`:
-    - `notes` puede ser null.
+- Generación y unicidad de UUID.
+- Asignación automática de fecha y hora de creación.
+- Validación de los campos obligatorios:
+    - `service` no puede ser nulo, estar vacío ni contener únicamente espacios en blanco.
+    - `username` no puede ser nulo, estar vacío ni contener únicamente espacios en blanco.
+    - `password` no puede ser nulo, estar vacío ni contener únicamente espacios en blanco.
+- Campo opcional `notes`:
+    - `notes` puede ser nulo.
     - `notes` puede ser una cadena vacía.
     - `notes` puede contener únicamente espacios en blanco.
-- Comprobación del tipo de excepción y de los mensajes de validación esperados.
-- Eliminación automática de los espacios al principio y al final de `service` y `username`.
+- Tipos de excepciones y mensajes de validación esperados.
+- Eliminación automática de los espacios iniciales y finales de `service` y `username`.
+
+#### Servicio de aplicación (`CreateCredentialServiceTest`)
+
+Las pruebas del servicio de aplicación verifican actualmente:
+
+- Creación correcta de credenciales mediante `CreateCredentialService`.
+- Entrega correcta de la credencial creada al repositorio.
+- Devolución de la credencial creada tras una ejecución correcta.
+- Número de llamadas al método `save()` del repositorio.
+- Rechazo de valores inválidos en `service`:
+    - Nulo.
+    - Vacío.
+    - Compuesto únicamente por espacios en blanco.
+- Rechazo de valores inválidos en `username`:
+    - Nulo.
+    - Vacío.
+    - Compuesto únicamente por espacios en blanco.
+- Rechazo de valores inválidos en `password`:
+    - Nulo.
+    - Vacío.
+    - Compuesto únicamente por espacios en blanco.
+- Prevención de llamadas al repositorio cuando falla la validación de una credencial.
+- Rechazo de una dependencia de repositorio nula durante la construcción del servicio.
+- Mensaje de excepción esperado cuando se proporciona un repositorio nulo.
+
+### Objetos simulados para las pruebas
+
+Las pruebas del servicio de aplicación utilizan `FakeCredentialRepository`, una implementación de prueba de la interfaz `CredentialRepository`.
+
+Esta implementación simula el comportamiento de un repositorio sin necesitar un sistema de archivos ni una base de datos real.
+
+El repositorio simulado mantiene un registro de:
+
+- La última credencial recibida mediante `save()`.
+- El número de veces que se ha llamado a `save()`.
+
+Esto permite verificar las interacciones entre el servicio de aplicación y su dependencia de repositorio.
 
 ### Pruebas parametrizadas
 
-Se utilizan pruebas parametrizadas de JUnit 5 para comprobar diferentes escenarios de entrada sin duplicar métodos de prueba.
+JUnit 5 permite utilizar pruebas parametrizadas para comprobar diferentes escenarios de entrada sin duplicar métodos de prueba.
 
-Anotaciones utilizadas actualmente:
+Actualmente se utilizan las siguientes anotaciones:
 
 - `@ParameterizedTest`: ejecuta el mismo test con diferentes argumentos.
-- `@NullSource`: proporciona un valor null.
+- `@NullSource`: proporciona un valor nulo.
 - `@ValueSource`: proporciona valores predefinidos, como cadenas vacías y espacios en blanco.
 
 ### Ejecutar las pruebas
@@ -109,7 +156,9 @@ mvn test
 
 ## 📚 Documentación
 
-El proyecto utiliza **JavaDoc** para documentar clases, constructores y métodos.
+El proyecto utiliza **JavaDoc** para documentar clases, interfaces, constructores y métodos.
+
+La documentación incluye explicaciones de responsabilidades, parámetros, valores devueltos, excepciones y decisiones de diseño relevantes.
 
 Para generar la documentación:
 
@@ -117,13 +166,13 @@ Para generar la documentación:
 mvn javadoc:javadoc
 ```
 
-La documentación generada se encuentra localmente en:
+La documentación generada está disponible localmente en:
 
 ```text
 target/reports/apidocs/index.html
 ```
 
-Los archivos JavaDoc generados están excluidos de Git mediante la entrada `target/` del archivo `.gitignore`. Se generan localmente al ejecutar el comando de Maven.
+Los archivos JavaDoc generados están excluidos de Git mediante la entrada `target/` de `.gitignore`. Se generan localmente cada vez que se ejecuta el comando Maven correspondiente.
 
 ## 🛠️ Tecnologías
 
@@ -132,6 +181,7 @@ Los archivos JavaDoc generados están excluidos de Git mediante la entrada `targ
 - Java 17
 - Maven
 - JUnit 5
+- Maven Surefire Plugin
 - IntelliJ IDEA
 - Git y GitHub
 
@@ -166,9 +216,12 @@ password-manager/
 │       └── java/
 │           └── com/
 │               └── passwordmanager/
-│                   └── domain/
-│                       └── model/
-│                           └── CredentialTest.java
+│                   ├── domain/
+│                   │   └── model/
+│                   │       └── CredentialTest.java
+│                   └── application/
+│                       └── service/
+│                           └── CreateCredentialServiceTest.java
 ├── .gitignore
 ├── pom.xml
 ├── README.md
@@ -177,11 +230,11 @@ password-manager/
 
 ## 🎯 Objetivos del proyecto
 
-- Mejorar nuestros conocimientos de Java y programación orientada a objetos.
+- Mejorar los conocimientos de Java y programación orientada a objetos.
 - Aplicar Clean Architecture y los principios SOLID.
 - Desarrollar software mantenible y fácil de probar.
 - Comprender los fundamentos de protección de datos y ciberseguridad.
-- Construir la aplicación progresivamente, entendiendo cada decisión técnica.
+- Construir la aplicación de forma incremental, comprendiendo cada decisión técnica.
 
 ## 🚀 Visión a largo plazo
 
@@ -192,9 +245,9 @@ El objetivo final es desarrollar un gestor de contraseñas multiplataforma que i
 - Cifrado robusto de los datos almacenados.
 - Generación segura de contraseñas.
 - Funcionalidades de búsqueda y filtrado.
-- Interfaz gráfica para ordenadores y dispositivos móviles mediante Flutter y Dart.
+- Interfaz gráfica para escritorio y dispositivos móviles utilizando Flutter y Dart.
 
-El desarrollo comenzará con una aplicación Java de línea de comandos. Una vez establecidas sus funcionalidades principales y su arquitectura, exploraremos una versión gráfica y multiplataforma.
+El desarrollo comenzará con una aplicación Java de línea de comandos. Una vez establecidas sus funcionalidades principales y su arquitectura, se explorará una versión gráfica multiplataforma.
 
 ## 🔒 Aviso de seguridad
 
@@ -202,4 +255,4 @@ Este proyecto se encuentra en desarrollo y tiene fines educativos.
 
 **No lo utilices para almacenar contraseñas reales ni información sensible.**
 
-Las funcionalidades de seguridad deben implementarse y probarse correctamente antes de que la aplicación pueda considerarse adecuada para un uso real.
+Los mecanismos de seguridad deben implementarse y probarse correctamente antes de considerar que la aplicación es adecuada para un uso real.
