@@ -140,6 +140,9 @@ Los métodos de prueba siguen el patrón **Arrange-Act-Assert (AAA)**:
 
 #### Entidad Credential (`CredentialTest`)
 
+<details>
+<summary>Ver pruebas de la entidad Credential</summary>
+
 Las pruebas de la entidad `Credential` verifican actualmente:
 
 - Creación de credenciales con datos válidos.
@@ -157,7 +160,12 @@ Las pruebas de la entidad `Credential` verifican actualmente:
 - Tipos de excepciones y mensajes de validación esperados.
 - Eliminación automática de los espacios iniciales y finales de `service` y `username`.
 
+</details>
+
 #### Servicio de aplicación (`CreateCredentialServiceTest`)
+
+<details>
+<summary>Ver pruebas del servicio de aplicación</summary>
 
 Las pruebas del servicio de aplicación verifican actualmente:
 
@@ -173,7 +181,12 @@ Las pruebas del servicio de aplicación verifican actualmente:
 - Rechazo de una dependencia de repositorio null durante la construcción del servicio.
 - Mensaje de excepción esperado cuando se proporciona un repositorio null.
 
+</details>
+
 #### Componente de cifrado (`CredentialEncryptorTest`)
+
+<details>
+<summary>Ver pruebas del componente de cifrado</summary>
 
 Las pruebas del componente de cifrado verifican actualmente:
 
@@ -183,6 +196,8 @@ Las pruebas del componente de cifrado verifican actualmente:
 - Resultados cifrados diferentes al cifrar el mismo texto con la misma clave.
 - Rechazo de texto original null.
 - Rechazo de una clave secreta null.
+
+</details>
 
 ### Objetos de prueba (Test Doubles)
 
@@ -255,6 +270,9 @@ Los archivos generados por JavaDoc están excluidos de Git mediante la entrada `
 
 ## 📁 Estructura del proyecto
 
+<details>
+<summary>Ver estructura del proyecto</summary>
+
 ```text
 password-manager/
 ├── src/
@@ -295,6 +313,8 @@ password-manager/
 ├── README.md
 └── README.es.md
 ```
+
+</details>
 
 ## 🎯 Objetivos del proyecto
 

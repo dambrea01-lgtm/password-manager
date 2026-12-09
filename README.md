@@ -140,6 +140,9 @@ Test methods follow the **Arrange-Act-Assert (AAA)** pattern:
 
 #### Credential entity (`CredentialTest`)
 
+<details>
+<summary>View Credential entity tests</summary>
+
 The `Credential` entity tests currently verify:
 
 - Creation of credentials with valid data.
@@ -157,7 +160,12 @@ The `Credential` entity tests currently verify:
 - Expected exception types and validation messages.
 - Automatic removal of leading and trailing whitespace from `service` and `username`.
 
+</details>
+
 #### Application service (`CreateCredentialServiceTest`)
+
+<details>
+<summary>View application service tests</summary>
 
 The application service tests currently verify:
 
@@ -173,7 +181,12 @@ The application service tests currently verify:
 - Rejection of a null repository dependency during service construction.
 - Expected exception message when a null repository is provided.
 
+</details>
+
 #### Encryption component (`CredentialEncryptorTest`)
+
+<details>
+<summary>View encryption tests</summary>
 
 The encryption tests currently verify:
 
@@ -183,6 +196,8 @@ The encryption tests currently verify:
 - Different encrypted results when encrypting the same plaintext with the same key.
 - Rejection of null plaintext.
 - Rejection of a null secret key.
+
+</details>
 
 ### Test doubles
 
@@ -255,6 +270,9 @@ Generated JavaDoc files are excluded from Git through the `target/` entry in `.g
 
 ## 📁 Project structure
 
+<details>
+<summary>View project structure</summary>
+
 ```text
 password-manager/
 ├── src/
@@ -295,6 +313,8 @@ password-manager/
 ├── README.md
 └── README.es.md
 ```
+
+</details>
 
 ## 🎯 Project goals
 
