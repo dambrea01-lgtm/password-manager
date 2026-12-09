@@ -1,4 +1,3 @@
-
 # 🔐 Password Manager
 
 A local password manager developed in Java as a personal learning project.
@@ -8,6 +7,9 @@ The main goal is to build a secure, maintainable and extensible application whil
 [🇬🇧 English](README.md) | [🇪🇸 Español](README.es.md)
 
 ## 🚀 Features
+
+<details>
+<summary>✅ Completed features (21)</summary>
 
 - [x] Initial Maven project structure
 - [x] Basic command-line menu
@@ -27,13 +29,25 @@ The main goal is to build a secure, maintainable and extensible application whil
 - [x] Unit tests for CreateCredentialService
 - [x] Repository interaction testing using a fake implementation
 - [x] Validation of application service dependencies
+- [x] AES-GCM encryption component
+- [x] Secure random IV generation using SecureRandom
+- [x] Unit tests for encryption operations and input validation
+
+</details>
+
+<details>
+<summary>📋 Planned features (8)</summary>
+
+- [ ] AES-GCM decryption
 - [ ] Credential management (CRUD)
-- [ ] Local data persistence
+- [ ] Local encrypted data persistence
 - [ ] Master password authentication
-- [ ] Data encryption
+- [ ] Secure key derivation and management
 - [ ] Secure password generator
 - [ ] Search and filtering system
 - [ ] Cross-platform graphical interface using Flutter
+
+</details>
 
 ## 🏗️ Architecture
 
@@ -41,7 +55,7 @@ The project follows **Clean Architecture** principles, organizing the applicatio
 
 - **Domain:** core entities, business rules and repository abstractions.
 - **Application:** use cases and application logic.
-- **Infrastructure:** data persistence and external implementations.
+- **Infrastructure:** data persistence, cryptographic operations and external implementations.
 - **Presentation:** user interaction and command-line interface.
 
 ### Why Clean Architecture?
@@ -67,6 +81,50 @@ The project currently uses constructor-based dependency injection to provide the
 `CreateCredentialService` receives a `CredentialRepository` implementation through its constructor.
 
 This makes the service easier to test and prevents it from depending on a specific persistence implementation.
+
+## 🔐 Encryption
+
+The project uses the **AES-GCM** authenticated encryption mode through the Java Cryptography Architecture (JCA).
+
+AES-GCM provides:
+
+- **Confidentiality:** encrypted data cannot be read without the appropriate secret key.
+- **Integrity:** modifications to encrypted data are detected.
+- **Authenticity:** the authentication tag helps verify that encrypted data has not been tampered with.
+
+### Current implementation
+
+The `CredentialEncryptor` component currently supports encryption using:
+
+- AES as the encryption algorithm.
+- GCM as the authenticated encryption mode.
+- NoPadding as the transformation padding configuration.
+- A 96-bit (12-byte) Initialization Vector (IV).
+- A 128-bit (16-byte) authentication tag.
+- `SecureRandom` to generate a new random IV for each encryption operation.
+
+The encrypted output uses the following format:
+
+```text
+[12-byte IV][Ciphertext + 16-byte Authentication Tag]
+```
+
+The IV is stored alongside the encrypted data because it is required for decryption. It is not a secret key.
+
+A new IV must be generated for every encryption operation and must never be reused with the same AES-GCM key.
+
+### Security considerations
+
+The encryption component currently implements the encryption operation and its input validation.
+
+The following security-related features are still pending:
+
+- Decryption and authentication verification.
+- Secure derivation of encryption keys from a master password.
+- Salt generation and key management.
+- Integration with encrypted local persistence.
+
+AES-GCM alone does not guarantee that the complete application is secure. Key management, password handling and storage design are also essential.
 
 ## 🧪 Testing
 
@@ -107,21 +165,24 @@ The application service tests currently verify:
 - Correct delivery of the created credential to the repository.
 - Returning the created credential after successful execution.
 - Repository `save()` method invocation count.
-- Rejection of invalid `service` values:
-    - Null.
-    - Empty.
-    - Whitespace-only.
-- Rejection of invalid `username` values:
-    - Null.
-    - Empty.
-    - Whitespace-only.
-- Rejection of invalid `password` values:
+- Rejection of invalid `service`, `username` and `password` values:
     - Null.
     - Empty.
     - Whitespace-only.
 - Prevention of repository calls when credential validation fails.
 - Rejection of a null repository dependency during service construction.
 - Expected exception message when a null repository is provided.
+
+#### Encryption component (`CredentialEncryptorTest`)
+
+The encryption tests currently verify:
+
+- Successful encryption of valid plaintext using an AES secret key.
+- Expected encrypted output length, including the IV and authentication tag.
+- Generation of different IVs for successive encryption operations.
+- Different encrypted results when encrypting the same plaintext with the same key.
+- Rejection of null plaintext.
+- Rejection of a null secret key.
 
 ### Test doubles
 
@@ -182,6 +243,8 @@ Generated JavaDoc files are excluded from Git through the `target/` entry in `.g
 - Maven
 - JUnit 5
 - Maven Surefire Plugin
+- Java Cryptography Architecture (JCA)
+- AES-GCM
 - IntelliJ IDEA
 - Git and GitHub
 
@@ -209,7 +272,9 @@ password-manager/
 │   │               │   └── service/
 │   │               │       └── CreateCredentialService.java
 │   │               ├── infrastructure/
-│   │               │   └── persistence/
+│   │               │   ├── persistence/
+│   │               │   └── security/
+│   │               │       └── CredentialEncryptor.java
 │   │               └── presentation/
 │   │                   └── console/
 │   └── test/
@@ -219,9 +284,12 @@ password-manager/
 │                   ├── domain/
 │                   │   └── model/
 │                   │       └── CredentialTest.java
-│                   └── application/
-│                       └── service/
-│                           └── CreateCredentialServiceTest.java
+│                   ├── application/
+│                   │   └── service/
+│                   │       └── CreateCredentialServiceTest.java
+│                   └── infrastructure/
+│                       └── security/
+│                           └── CredentialEncryptorTest.java
 ├── .gitignore
 ├── pom.xml
 ├── README.md
