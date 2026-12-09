@@ -1,14 +1,13 @@
-
 # 🔐 Gestor de Contraseñas
 
 [🇬🇧 English](README.md) | [🇪🇸 Español](README.es.md)
 
-Una aplicación multiplataforma para gestionar credenciales de forma segura. El proyecto comienza como una aplicación de consola desarrollada en Java y evolucionará hacia una interfaz gráfica multiplataforma utilizando Flutter y Dart.
+Aplicación multiplataforma para gestionar credenciales de forma segura. El proyecto comienza como una aplicación de consola desarrollada en Java y evolucionará hacia una interfaz gráfica multiplataforma utilizando Flutter y Dart.
 
 ## 🚀 Características
 
 <details>
-<summary>✅ Características completadas (22)</summary>
+<summary>✅ Características completadas (23)</summary>
 
 - [x] Configuración inicial del proyecto Java con Maven.
 - [x] Configuración del repositorio Git y GitHub.
@@ -17,11 +16,11 @@ Una aplicación multiplataforma para gestionar credenciales de forma segura. El 
 - [x] Estructura del proyecto basada en Clean Architecture.
 - [x] Entidad `Credential` con validaciones.
 - [x] Generación automática de UUID.
-- [x] Registro automático de fecha y hora de creación.
+- [x] Fecha y hora de creación automática.
 - [x] Campo opcional para notas.
-- [x] Eliminación automática de espacios al inicio y al final de los campos de servicio y usuario.
+- [x] Eliminación automática de espacios al principio y al final de los campos de servicio y usuario.
 - [x] Configuración de JUnit 5.
-- [x] Pruebas parametrizadas para validar campos obligatorios.
+- [x] Pruebas parametrizadas para la validación de campos obligatorios.
 - [x] Interfaz `CredentialRepository`.
 - [x] Servicio de aplicación `CreateCredentialService`.
 - [x] Inyección de dependencias mediante constructor.
@@ -32,20 +31,20 @@ Una aplicación multiplataforma para gestionar credenciales de forma segura. El 
 - [x] Implementación del cifrado AES-GCM.
 - [x] Generación de IV aleatorio mediante `SecureRandom`.
 - [x] Descifrado AES-GCM con verificación de autenticidad.
+- [x] Validación de claves AES-256, rechazando claves de otros tamaños.
 
 </details>
 
 <details>
-<summary>📋 Características planificadas (8)</summary>
+<summary>📋 Características planificadas (7)</summary>
 
-- [ ] Validar que las claves AES tengan exactamente 256 bits.
 - [ ] Derivar claves criptográficas a partir de una contraseña maestra utilizando PBKDF2.
-- [ ] Implementar persistencia local de credenciales cifradas.
+- [ ] Implementar almacenamiento local de credenciales cifradas.
 - [ ] Implementar autenticación mediante contraseña maestra.
 - [ ] Desarrollar un generador seguro de contraseñas.
 - [ ] Implementar búsqueda y filtrado de credenciales.
 - [ ] Desarrollar una interfaz gráfica multiplataforma utilizando Flutter y Dart.
-- [ ] Añadir nuevas funcionalidades de seguridad y gestión de credenciales.
+- [ ] Incorporar nuevas funcionalidades de seguridad y gestión de credenciales.
 
 </details>
 
@@ -60,28 +59,30 @@ El proyecto sigue los principios de **Clean Architecture**, separando las respon
 | Infrastructure | Implementaciones técnicas, cifrado y persistencia. |
 | Presentation | Interacción con el usuario e interfaz de consola. |
 
-### Dirección de las dependencias
+### Dirección de dependencias
 
-Las dependencias deben dirigirse hacia el núcleo de la arquitectura. Las capas externas pueden depender de las abstracciones internas, pero la capa de dominio no debe depender de los detalles de infraestructura o presentación.
+Las dependencias deben dirigirse hacia el interior de la arquitectura, es decir, hacia su núcleo. Las capas externas pueden depender de las abstracciones internas, pero la capa de dominio no debe depender de detalles de infraestructura o presentación.
 
 ## 🔒 Seguridad y cifrado
 
-El proyecto utiliza **AES-GCM** como algoritmo de cifrado autenticado.
+El proyecto utiliza **AES-256-GCM** como algoritmo de cifrado autenticado.
 
-Características actuales de la implementación:
+Características de la implementación actual:
 
-- AES como algoritmo de cifrado simétrico.
+- AES-256 como algoritmo de cifrado simétrico, que requiere una clave secreta de 256 bits (32 bytes).
+- Se rechazan las claves AES que no contienen exactamente 32 bytes.
 - Modo GCM para proporcionar confidencialidad, integridad y autenticidad.
 - Transformación `AES/GCM/NoPadding`.
 - Vector de inicialización (IV) de 96 bits (12 bytes).
 - Etiqueta de autenticación de 128 bits.
 - Generación de un nuevo IV aleatorio mediante `SecureRandom` en cada operación de cifrado.
-- Almacenamiento del IV junto al texto cifrado, ya que no necesita mantenerse en secreto.
+- El IV se almacena junto al texto cifrado porque no necesita mantenerse en secreto.
 - Verificación de autenticidad AES-GCM durante el descifrado.
 - Detección de modificaciones no autorizadas en los datos cifrados.
 - Rechazo del descifrado cuando se utiliza una clave AES incorrecta.
+- Rechazo de claves AES-128 y AES-192 tanto durante el cifrado como durante el descifrado.
 
-La gestión de claves, la validación del tamaño AES-256 y la derivación de claves se implementarán en fases posteriores. La seguridad global también dependerá de la protección de la contraseña maestra, la gestión de claves y el almacenamiento local de los datos.
+La derivación de claves, la protección mediante contraseña maestra y el almacenamiento local cifrado se implementarán en fases posteriores. La seguridad global también dependerá de la gestión de claves y de la protección de los datos almacenados localmente.
 
 ## 🧪 Pruebas
 
@@ -90,7 +91,7 @@ El proyecto utiliza **JUnit 5** para realizar pruebas unitarias.
 Las pruebas siguen el patrón **Arrange-Act-Assert (AAA)**:
 
 1. **Arrange:** Preparar los datos y objetos necesarios para la prueba.
-2. **Act:** Ejecutar el comportamiento que se desea comprobar.
+2. **Act:** Ejecutar el comportamiento que se quiere comprobar.
 3. **Assert:** Verificar que el resultado coincide con el comportamiento esperado.
 
 Los detalles de las pruebas están organizados por clase:
@@ -100,11 +101,11 @@ Los detalles de las pruebas están organizados por clase:
 
 Pruebas unitarias de la entidad `Credential`.
 
-- Comprobar la creación de credenciales válidas.
-- Verificar que se generan identificadores únicos.
-- Comprobar la fecha de creación.
+- Verificar la creación de credenciales válidas.
+- Comprobar que se generan identificadores únicos.
+- Verificar la fecha y hora de creación.
 - Validar los campos obligatorios (`service`, `username` y `password`).
-- Verificar que el campo `notes` acepta valores nulos, vacíos y en blanco.
+- Comprobar que el campo `notes` acepta valores nulos, vacíos y en blanco.
 - Comprobar los mensajes de excepción esperados.
 
 </details>
@@ -114,14 +115,14 @@ Pruebas unitarias de la entidad `Credential`.
 
 Pruebas unitarias del servicio de aplicación `CreateCredentialService`.
 
-- Comprobar que se crea y guarda una credencial.
-- Verificar que el repositorio recibe la credencial creada.
+- Verificar que una credencial se crea y se guarda.
+- Comprobar que el repositorio recibe la credencial creada.
 - Validar los campos obligatorios.
-- Comprobar que las credenciales inválidas no se guardan.
-- Verificar el comportamiento cuando el repositorio es nulo.
-- Comprobar los mensajes de excepción esperados.
+- Verificar que las credenciales inválidas no se guardan.
+- Comprobar el comportamiento cuando el repositorio es nulo.
+- Verificar los mensajes de excepción esperados.
 
-Se utiliza un `FakeCredentialRepository` para verificar las interacciones con el repositorio sin necesitar una implementación real de persistencia.
+Se utiliza un `FakeCredentialRepository` para comprobar las interacciones con el repositorio sin necesitar una implementación real de persistencia.
 
 </details>
 
@@ -132,24 +133,28 @@ Pruebas unitarias del componente `CredentialEncryptor`.
 
 **Pruebas de cifrado:**
 
-- Comprobar que los datos se cifran correctamente.
-- Verificar la longitud esperada del resultado cifrado.
-- Comprobar que cada operación de cifrado genera un IV diferente.
-- Verificar que dos operaciones de cifrado producen resultados diferentes.
-- Comprobar que se rechaza un texto original nulo.
-- Comprobar que se rechazan claves secretas nulas.
-- Comprobar que se rechazan claves que no utilizan AES.
+- Verificar que el cifrado de datos se realiza correctamente.
+- Comprobar la longitud esperada de los datos cifrados.
+- Verificar que cada operación de cifrado genera un IV diferente.
+- Comprobar que dos operaciones de cifrado producen resultados diferentes.
+- Verificar que se rechazan los datos originales nulos.
+- Verificar que se rechazan las claves secretas nulas.
+- Verificar que se rechazan las claves que no utilizan AES.
+- Verificar que se rechazan las claves AES-128.
+- Verificar que se rechazan las claves AES-192.
 
 **Pruebas de descifrado:**
 
-- Comprobar que los datos se descifran correctamente.
-- Verificar que los datos descifrados coinciden con el texto original.
-- Comprobar que se rechazan datos cifrados nulos.
-- Comprobar que se rechazan claves secretas nulas.
-- Comprobar que se rechazan claves que no utilizan AES.
-- Verificar que se rechazan datos cifrados con una longitud inferior a la mínima requerida.
-- Comprobar que se detectan las modificaciones en los datos cifrados.
-- Verificar que se rechaza el descifrado cuando se utiliza una clave AES diferente.
+- Verificar que el descifrado de datos se realiza correctamente.
+- Comprobar que los datos descifrados coinciden con el texto original.
+- Verificar que se rechazan los datos cifrados nulos.
+- Verificar que se rechazan las claves secretas nulas.
+- Verificar que se rechazan las claves que no utilizan AES.
+- Verificar que se rechazan los datos cifrados cuya longitud es inferior al mínimo requerido.
+- Verificar que se detectan las modificaciones en los datos cifrados.
+- Verificar que se rechaza el descifrado con una clave AES diferente.
+- Verificar que se rechazan las claves AES-128.
+- Verificar que se rechazan las claves AES-192.
 
 </details>
 
@@ -227,13 +232,13 @@ password-manager/
 - **Maven:** Gestión de dependencias y construcción del proyecto.
 - **JUnit 5:** Framework para pruebas unitarias.
 - **Java Cryptography Architecture (JCA):** API criptográfica de Java.
-- **AES-GCM:** Cifrado autenticado.
+- **AES-256-GCM:** Cifrado autenticado.
 - **Git y GitHub:** Control de versiones y alojamiento del repositorio.
 - **IntelliJ IDEA:** Entorno de desarrollo integrado.
 
 ## 📚 Documentación
 
-El código fuente incluye documentación JavaDoc en inglés, describiendo clases, métodos, parámetros, valores de retorno y excepciones.
+El código fuente incluye documentación JavaDoc en inglés, que describe las clases, métodos, parámetros, valores de retorno y excepciones.
 
 Para generar la documentación JavaDoc:
 

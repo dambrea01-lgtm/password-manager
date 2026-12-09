@@ -1,4 +1,3 @@
-
 # 🔐 Password Manager
 
 [🇬🇧 English](README.md) | [🇪🇸 Español](README.es.md)
@@ -8,7 +7,7 @@ A multiplatform application for securely managing credentials. The project start
 ## 🚀 Features
 
 <details>
-<summary>✅ Completed features (22)</summary>
+<summary>✅ Completed features (23)</summary>
 
 - [x] Initial Java project setup with Maven.
 - [x] Git and GitHub repository configuration.
@@ -32,13 +31,13 @@ A multiplatform application for securely managing credentials. The project start
 - [x] AES-GCM encryption implementation.
 - [x] Random IV generation using `SecureRandom`.
 - [x] AES-GCM decryption with authentication verification.
+- [x] AES-256 key validation, rejecting keys with other sizes.
 
 </details>
 
 <details>
-<summary>📋 Planned features (8)</summary>
+<summary>📋 Planned features (7)</summary>
 
-- [ ] Enforce 256-bit AES key validation.
 - [ ] Derive cryptographic keys from a master password using PBKDF2.
 - [ ] Implement local persistence of encrypted credentials.
 - [ ] Implement master password authentication.
@@ -66,11 +65,12 @@ Dependencies should point inward towards the core of the architecture. Outer lay
 
 ## 🔒 Security and Encryption
 
-The project uses **AES-GCM** as its authenticated encryption algorithm.
+The project uses **AES-256-GCM** as its authenticated encryption algorithm.
 
 Current implementation characteristics:
 
-- AES as the symmetric encryption algorithm.
+- AES-256 as the symmetric encryption algorithm, requiring a 256-bit (32-byte) secret key.
+- AES keys that do not contain exactly 32 bytes are rejected.
 - GCM mode to provide confidentiality, integrity and authenticity.
 - `AES/GCM/NoPadding` transformation.
 - 96-bit (12-byte) Initialization Vector (IV).
@@ -80,8 +80,9 @@ Current implementation characteristics:
 - AES-GCM authentication verification during decryption.
 - Unauthorized modifications to encrypted data are detected.
 - Decryption with an incorrect AES key is rejected.
+- AES-128 and AES-192 keys are rejected during both encryption and decryption.
 
-Key management, AES-256 key-size enforcement and derivation will be implemented in later phases. Overall security will also depend on master password protection, key management and local data storage.
+Key derivation, master password protection and local encrypted persistence will be implemented in later phases. Overall security will also depend on key management and the protection of local data.
 
 ## 🧪 Testing
 
@@ -139,6 +140,8 @@ Unit tests for the `CredentialEncryptor` component.
 - Verify that null plaintext is rejected.
 - Verify that null secret keys are rejected.
 - Verify that non-AES secret keys are rejected.
+- Verify that AES-128 keys are rejected.
+- Verify that AES-192 keys are rejected.
 
 **Decryption tests:**
 
@@ -150,6 +153,8 @@ Unit tests for the `CredentialEncryptor` component.
 - Verify that encrypted data shorter than the minimum required length is rejected.
 - Verify that modifications to encrypted data are detected.
 - Verify that decryption with a different AES secret key is rejected.
+- Verify that AES-128 keys are rejected.
+- Verify that AES-192 keys are rejected.
 
 </details>
 
@@ -227,7 +232,7 @@ password-manager/
 - **Maven:** Dependency management and project build.
 - **JUnit 5:** Unit testing framework.
 - **Java Cryptography Architecture (JCA):** Java cryptographic API.
-- **AES-GCM:** Authenticated encryption.
+- **AES-256-GCM:** Authenticated encryption.
 - **Git and GitHub:** Version control and repository hosting.
 - **IntelliJ IDEA:** Integrated development environment.
 

@@ -10,16 +10,32 @@ import java.security.SecureRandom;
 
 
 /**
- * Provides authenticated encryption and decryption using AES-GCM.
+ * Provides authenticated encryption and decryption using AES-256-GCM.
  *
  * <p>AES (Advanced Encryption Standard) is a symmetric encryption
- * algorithm that uses the same secret key for encryption and decryption.</p>
+ * algorithm that uses the same secret key for encryption and decryption.
+ * This implementation requires a 256-bit (32-byte) AES secret key.</p>
  *
  * <p>GCM (Galois/Counter Mode) provides confidentiality, integrity
- * and authenticity through authenticated encryption.</p>
+ * and authenticity through authenticated encryption. It verifies
+ * the authentication tag during decryption to detect unauthorized
+ * modifications to encrypted data.</p>
+ *
+ * <p>Each encryption operation generates a new random 96-bit
+ * Initialization Vector (IV) using {@link SecureRandom}.
+ * The IV is stored alongside the ciphertext because it is required
+ * for decryption and does not need to be kept secret.</p>
+ *
+ * <p>A 128-bit authentication tag is used to verify the integrity
+ * and authenticity of encrypted data.</p>
  *
  * <p>This class is responsible exclusively for cryptographic operations.
  * Key derivation and data persistence are handled by separate components.</p>
+ *
+ * @see Cipher
+ * @see SecretKey
+ * @see GCMParameterSpec
+ * @see SecureRandom
  */
 public class CredentialEncryptor {
 
@@ -48,6 +64,15 @@ public class CredentialEncryptor {
      * that no additional padding scheme is applied.</p>
      */
     private static final String ALGORITHM = "AES/GCM/NoPadding";
+
+    /**
+     * Required AES-256 secret key length in bytes.
+     *
+     * <p>AES-256 requires a 256-bit key, which is equivalent
+     * to 32 bytes.</p>
+     */
+    private static final int AES_KEY_LENGTH_BYTES = 32;
+
 
     /**
      * Cryptographically secure random number generator.
@@ -90,13 +115,9 @@ public class CredentialEncryptor {
             throw new IllegalArgumentException("Plaintext cannot be null.");
         }
 
-        if (key == null) {
-            throw new IllegalArgumentException("Secret key cannot be null.");
-        }
-
-        if (!"AES".equalsIgnoreCase(key.getAlgorithm())) {
-            throw new IllegalArgumentException("Secret key must use AES.");
-        }
+        // Validate that the supplied secret key meets the AES-256 requirements.
+        // This checks that the key is not null, uses AES and contains exactly 32 bytes.
+        validateAes256Key(key);
 
         // Generate a new Initialization Vector (IV) for this encryption operation.
         // The IV is a 12-byte random value that ensures encrypting the same plaintext
@@ -183,22 +204,12 @@ public class CredentialEncryptor {
             throw new IllegalArgumentException("Encrypted data cannot be null.");
         }
 
-        // Validate the secret key.
-        // AES-GCM requires the same secret key that was used to encrypt the data.
-        // Without a valid key, the cipher cannot reconstruct the original plaintext.
-        // Checking for null here also prevents an unexpected NullPointerException
-        // when the key is used to initialize the Cipher.
-        if (key == null) {
-            throw new IllegalArgumentException("Secret key cannot be null.");
-        }
-
-        // Verify that the supplied key identifies itself as an AES key.
-        // This class uses the AES/GCM/NoPadding transformation, so other algorithms
-        // such as DES cannot be used with this encryption configuration.
-        // equalsIgnoreCase() makes the comparison independent of letter casing.
-        if (!"AES".equalsIgnoreCase(key.getAlgorithm())) {
-            throw new IllegalArgumentException("Secret key must use AES.");
-        }
+        // Validate the secret key before attempting decryption.
+        // This method checks that the key is not null, uses the AES algorithm,
+        // provides an encoded representation and contains exactly 32 bytes (256 bits).
+        // Centralizing this validation ensures that encryption and decryption
+        // enforce the same AES-256 key requirements.
+        validateAes256Key(key);
 
         // Check that the encrypted input contains at least the minimum required data.
         //
@@ -300,6 +311,71 @@ public class CredentialEncryptor {
         // If authentication fails, a GeneralSecurityException is thrown
         // (typically an AEADBadTagException), and no plaintext is returned.
         return cipher.doFinal(ciphertext);
+    }
+
+    /**
+     * Validates that the supplied secret key meets the AES-256 requirements.
+     *
+     * <p>The key must:</p>
+     * <ul>
+     *     <li>Not be null.</li>
+     *     <li>Use the AES algorithm.</li>
+     *     <li>Provide an encoded representation.</li>
+     *     <li>Contain exactly 32 bytes (256 bits).</li>
+     * </ul>
+     *
+     * <p>The encoded key is inspected only to verify its length.
+     * Its contents must never be logged or exposed.</p>
+     *
+     * @param key the secret key to validate
+     * @throws IllegalArgumentException if the key is null, does not use AES,
+     *                                  cannot be encoded, or is not 256 bits long
+     */
+    private void validateAes256Key(SecretKey key) {
+
+        // Check whether the supplied key is null.
+        // A null key cannot be used for encryption or decryption.
+        // We reject it explicitly to provide a clear error message
+        // instead of allowing a NullPointerException to occur later.
+        if (key == null){
+            throw new IllegalArgumentException("Secret key cannot be null.");
+        }
+
+        // Verify that the supplied key identifies itself as an AES key.
+        // The encryption transformation used by this class is AES/GCM/NoPadding,
+        // so keys belonging to other algorithms, such as DES, are not accepted.
+        // equalsIgnoreCase() makes the comparison independent of letter casing.
+        if (!"AES".equalsIgnoreCase(key.getAlgorithm())) {
+            throw new IllegalArgumentException("Secret key must use AES.");
+        }
+
+        // Retrieve the encoded representation of the secret key.
+        // getEncoded() returns the key material as a byte array when the key
+        // allows its raw representation to be accessed.
+        // We only need this representation to verify the key length.
+        // The key bytes must never be printed, logged or exposed.
+        byte[] encodedKey = key.getEncoded();
+
+        // Check whether the key has an available encoded representation.
+        // Some key implementations do not allow their raw key material
+        // to be exported and therefore return null.
+        // Checking this before accessing encodedKey.length prevents
+        // an unexpected NullPointerException.
+        if (encodedKey == null) {
+            throw new IllegalArgumentException(
+                    "Secret key must provide an encoded representation."
+            );
+        }
+
+        // Verify that the encoded key contains exactly 32 bytes.
+        // AES-256 requires a 256-bit key, and each byte contains 8 bits:
+        // 32 bytes * 8 bits = 256 bits.
+        // This check prevents AES-128 and AES-192 keys from being accepted.
+        if (encodedKey.length != AES_KEY_LENGTH_BYTES) {
+            throw new IllegalArgumentException(
+                    "Secret key must be 256 bits."
+            );
+        }
     }
 
 }

@@ -718,4 +718,157 @@ class CredentialEncryptorTest {
         );
     }
 
+    /**
+     * Verifies that AES-128 keys are rejected during encryption.
+     *
+     * <p>The CredentialEncryptor requires AES-256 keys containing
+     * exactly 32 bytes. AES-128 keys contain only 16 bytes and
+     * therefore must not be accepted.</p>
+     */
+    @Test
+    void shouldRejectAes128Key() throws GeneralSecurityException {
+
+        // Arrange
+        // Prepare plaintext data to encrypt.
+        String plaintext = "Test password";
+        byte[] plaintextBytes = plaintext.getBytes(StandardCharsets.UTF_8);
+
+        // Create an AES key generator.
+        KeyGenerator keyGenerator = KeyGenerator.getInstance("AES");
+
+        // Configure the generator to produce a 128-bit key.
+        // AES-128 keys contain 16 bytes instead of the required 32 bytes.
+        keyGenerator.init(128);
+
+        // Generate the AES-128 secret key.
+        SecretKey key = keyGenerator.generateKey();
+
+        // Create the encryptor that enforces AES-256 key requirements.
+        CredentialEncryptor encryptor = new CredentialEncryptor();
+
+        // Act & Assert
+        // Verify that encryption rejects the 128-bit key.
+        // The validation method should throw IllegalArgumentException
+        // before the Cipher attempts to encrypt the plaintext.
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> encryptor.encrypt(plaintextBytes, key)
+        );
+    }
+
+    /**
+     * Verifies that AES-192 keys are rejected during encryption.
+     *
+     * <p>AES-192 keys contain 24 bytes, while this application
+     * requires AES-256 keys containing exactly 32 bytes.</p>
+     */
+    @Test
+    void shouldRejectAes192Key() throws GeneralSecurityException {
+
+        // Arrange
+        // Prepare plaintext data to encrypt.
+        String plaintext = "Test password";
+        byte[] plaintextBytes = plaintext.getBytes(StandardCharsets.UTF_8);
+
+        // Create an AES key generator.
+        KeyGenerator keyGenerator = KeyGenerator.getInstance("AES");
+
+        // Configure the generator to produce a 192-bit key.
+        // AES-192 keys contain 24 bytes instead of the required 32 bytes.
+        keyGenerator.init(192);
+
+        // Generate the AES-192 secret key.
+        SecretKey key = keyGenerator.generateKey();
+
+        // Create the encryptor.
+        CredentialEncryptor encryptor = new CredentialEncryptor();
+
+        // Act & Assert
+        // Verify that encryption rejects the 192-bit key.
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> encryptor.encrypt(plaintextBytes, key)
+        );
+    }
+
+    /**
+     * Verifies that AES-128 keys are rejected during decryption.
+     *
+     * <p>The CredentialEncryptor requires AES-256 keys containing
+     * exactly 32 bytes. AES-128 keys contain only 16 bytes and
+     * therefore must not be accepted.</p>
+     */
+    @Test
+    void shouldRejectAes128KeyDuringDecryption() throws GeneralSecurityException {
+
+        // Arrange
+        // Prepare plaintext data and convert it into bytes using UTF-8.
+        String plaintext = "Test password";
+        byte[] plaintextBytes = plaintext.getBytes(StandardCharsets.UTF_8);
+
+        // Generate a valid AES-256 key to encrypt the original plaintext.
+        KeyGenerator keyGenerator = KeyGenerator.getInstance("AES");
+        keyGenerator.init(256);
+        SecretKey encryptionKey = keyGenerator.generateKey();
+
+        // Generate a different AES-128 key for the decryption attempt.
+        // This key has 16 bytes instead of the required 32 bytes.
+        keyGenerator.init(128);
+        SecretKey decryptionKey = keyGenerator.generateKey();
+
+        // Create the encryptor.
+        CredentialEncryptor encryptor = new CredentialEncryptor();
+
+        // Encrypt the plaintext using the valid AES-256 key.
+        byte[] encryptedData = encryptor.encrypt(plaintextBytes, encryptionKey);
+
+        // Act & Assert
+        // Attempt to decrypt using the AES-128 key.
+        // The key validation must reject it before the Cipher is initialized.
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> encryptor.decrypt(encryptedData, decryptionKey)
+        );
+    }
+
+    /**
+     * Verifies that AES-192 keys are rejected during decryption.
+     *
+     * <p>The CredentialEncryptor requires AES-256 keys containing
+     * exactly 32 bytes. AES-192 keys contain only 24 bytes and
+     * therefore must not be accepted.</p>
+     */
+    @Test
+    void shouldRejectAes192KeyDuringDecryption() throws GeneralSecurityException {
+
+        // Arrange
+        // Prepare plaintext data and convert it into bytes using UTF-8.
+        String plaintext = "Test password";
+        byte[] plaintextBytes = plaintext.getBytes(StandardCharsets.UTF_8);
+
+        // Generate a valid AES-256 key to encrypt the original plaintext.
+        KeyGenerator keyGenerator = KeyGenerator.getInstance("AES");
+        keyGenerator.init(256);
+        SecretKey encryptionKey = keyGenerator.generateKey();
+
+        // Generate a different AES-192 key for the decryption attempt.
+        // This key has 24 bytes instead of the required 32 bytes.
+        keyGenerator.init(192);
+        SecretKey decryptionKey = keyGenerator.generateKey();
+
+        // Create the encryptor.
+        CredentialEncryptor encryptor = new CredentialEncryptor();
+
+        // Encrypt the plaintext using the valid AES-256 key.
+        byte[] encryptedData = encryptor.encrypt(plaintextBytes, encryptionKey);
+
+        // Act & Assert
+        // Attempt to decrypt using the AES-192 key.
+        // The key validation must reject it before the Cipher is initialized.
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> encryptor.decrypt(encryptedData, decryptionKey)
+        );
+    }
+
 }
