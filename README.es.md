@@ -1,313 +1,210 @@
-# 🔐 Password Manager
 
-Un gestor de contraseñas local desarrollado en Java como proyecto personal de aprendizaje.
-
-El objetivo principal es construir una aplicación segura, mantenible y extensible mientras mejoro mis conocimientos de programación y aplico buenas prácticas de desarrollo de software.
+# 🔐 Gestor de Contraseñas
 
 [🇬🇧 English](README.md) | [🇪🇸 Español](README.es.md)
+
+Aplicación multiplataforma para gestionar credenciales de forma segura. El proyecto comienza como una aplicación de consola desarrollada en Java y evolucionará hacia una interfaz gráfica multiplataforma con Flutter y Dart.
 
 ## 🚀 Funcionalidades
 
 <details>
 <summary>✅ Funcionalidades completadas (21)</summary>
 
-- [x] Estructura inicial del proyecto Maven
-- [x] Menú básico de línea de comandos
-- [x] Configuración de la documentación JavaDoc
-- [x] Estructura inicial de paquetes basada en Clean Architecture
-- [x] Entidad de dominio Credential con validación de campos
-- [x] Generación automática de UUID para las credenciales
-- [x] Asignación automática de fecha y hora de creación
-- [x] Campo opcional de notas
-- [x] Normalización automática de espacios en los nombres de servicios y usuarios
-- [x] Pruebas unitarias con JUnit 5
-- [x] Pruebas parametrizadas para la validación de credenciales
-- [x] Interfaz CredentialRepository en el dominio
-- [x] Caso de uso CreateCredentialService en la capa de aplicación
-- [x] Inyección de dependencias mediante constructores
-- [x] Pruebas unitarias de la entidad Credential
-- [x] Pruebas unitarias de CreateCredentialService
-- [x] Pruebas de interacción con el repositorio mediante una implementación falsa
-- [x] Validación de las dependencias del servicio de aplicación
-- [x] Componente de cifrado AES-GCM
-- [x] Generación de IV aleatorios mediante SecureRandom
-- [x] Pruebas unitarias de cifrado y validación de entradas
+- [x] Configuración inicial del proyecto Java con Maven.
+- [x] Configuración del repositorio Git y GitHub.
+- [x] Menú básico de consola.
+- [x] Documentación JavaDoc.
+- [x] Estructura basada en Clean Architecture.
+- [x] Entidad `Credential` con validaciones.
+- [x] Generación automática de identificadores UUID.
+- [x] Registro automático de fecha de creación.
+- [x] Campo opcional para notas.
+- [x] Normalización de los campos de servicio y usuario.
+- [x] Configuración de JUnit 5.
+- [x] Pruebas parametrizadas para validar los campos obligatorios.
+- [x] Interfaz `CredentialRepository`.
+- [x] Servicio de aplicación `CreateCredentialService`.
+- [x] Inyección de dependencias mediante constructor.
+- [x] Pruebas unitarias de la entidad `Credential`.
+- [x] Pruebas unitarias de `CreateCredentialService`.
+- [x] Implementación de un repositorio falso (*Fake Repository*) para pruebas.
+- [x] Validación de dependencias y datos antes de guardar credenciales.
+- [x] Implementación del cifrado AES-GCM.
+- [x] Generación de IV aleatorio mediante `SecureRandom`.
 
 </details>
 
 <details>
-<summary>📋 Funcionalidades pendientes (8)</summary>
+<summary>📋 Funcionalidades planificadas (8)</summary>
 
-- [ ] Descifrado mediante AES-GCM
-- [ ] Gestión de credenciales (CRUD)
-- [ ] Persistencia local de datos cifrados
-- [ ] Autenticación mediante contraseña maestra
-- [ ] Derivación y gestión segura de claves
-- [ ] Generador seguro de contraseñas
-- [ ] Sistema de búsqueda y filtrado
-- [ ] Interfaz gráfica multiplataforma mediante Flutter
+- [ ] Implementar el descifrado AES-GCM.
+- [ ] Derivar claves criptográficas a partir de una contraseña maestra mediante PBKDF2.
+- [ ] Implementar la persistencia local de credenciales cifradas.
+- [ ] Implementar autenticación mediante contraseña maestra.
+- [ ] Desarrollar un generador seguro de contraseñas.
+- [ ] Implementar búsqueda y filtrado de credenciales.
+- [ ] Desarrollar una interfaz gráfica multiplataforma con Flutter y Dart.
+- [ ] Añadir funcionalidades adicionales de seguridad y gestión.
 
 </details>
 
-## 🏗️ Arquitectura
+## 🏗️ Arquitectura del proyecto
 
-El proyecto sigue los principios de **Clean Architecture**, organizando la aplicación en diferentes capas:
+El proyecto sigue los principios de **Clean Architecture**, separando las responsabilidades en distintas capas para facilitar el mantenimiento, las pruebas y la evolución de la aplicación.
 
-- **Domain (Dominio):** entidades principales, reglas de negocio y abstracciones de repositorios.
-- **Application (Aplicación):** casos de uso y lógica de aplicación.
-- **Infrastructure (Infraestructura):** persistencia de datos, operaciones criptográficas e implementaciones externas.
-- **Presentation (Presentación):** interacción con el usuario e interfaz de línea de comandos.
+| Capa | Responsabilidad |
+|---|---|
+| Domain | Entidades, reglas de negocio e interfaces de repositorio. |
+| Application | Casos de uso y lógica de aplicación. |
+| Infrastructure | Implementaciones técnicas, cifrado y persistencia. |
+| Presentation | Interacción con el usuario e interfaz de consola. |
 
-### ¿Por qué Clean Architecture?
+### Dirección de dependencias
 
-Este enfoque separa responsabilidades, reduce las dependencias y facilita el mantenimiento, las pruebas y la ampliación de la aplicación.
+Las dependencias deben apuntar hacia el interior de la arquitectura. Las capas externas pueden depender de las abstracciones internas, pero el dominio no debe depender de detalles de infraestructura o presentación.
 
-También permite que la aplicación evolucione sin acoplar la lógica de negocio a una interfaz o tecnología de almacenamiento específica.
+## 🔒 Seguridad y cifrado
 
-### Principio de inversión de dependencias (DIP)
+El proyecto utiliza **AES-GCM** como algoritmo de cifrado autenticado.
 
-La capa de aplicación depende de abstracciones en lugar de depender directamente de implementaciones concretas de infraestructura.
+Características de la implementación actual:
 
-Por ejemplo, `CreateCredentialService` depende de la interfaz `CredentialRepository` en lugar de depender de una implementación específica basada en archivos o bases de datos.
+- AES como algoritmo de cifrado simétrico.
+- Modo GCM para proporcionar confidencialidad, integridad y autenticidad.
+- Transformación `AES/GCM/NoPadding`.
+- IV de 96 bits (12 bytes).
+- Etiqueta de autenticación de 128 bits.
+- Generación de un nuevo IV mediante `SecureRandom` para cada operación de cifrado.
+- Almacenamiento del IV junto al texto cifrado, ya que no necesita mantenerse en secreto.
+- Detección de modificaciones no autorizadas mediante la autenticación GCM.
 
-Esto permite cambiar la tecnología de almacenamiento sin modificar el caso de uso de la aplicación.
-
-### Inyección de dependencias
-
-Las dependencias se proporcionan a las clases mediante sus constructores, en lugar de crearse internamente.
-
-Actualmente, el proyecto utiliza inyección de dependencias mediante constructores para proporcionar las abstracciones de repositorio que necesitan los servicios de aplicación.
-
-`CreateCredentialService` recibe una implementación de `CredentialRepository` a través de su constructor.
-
-Esto facilita las pruebas del servicio y evita que dependa de una implementación concreta de persistencia.
-
-## 🔐 Cifrado
-
-El proyecto utiliza el modo de cifrado autenticado **AES-GCM** mediante Java Cryptography Architecture (JCA).
-
-AES-GCM proporciona:
-
-- **Confidencialidad:** los datos cifrados no pueden leerse sin la clave secreta correspondiente.
-- **Integridad:** permite detectar modificaciones en los datos cifrados.
-- **Autenticidad:** la etiqueta de autenticación ayuda a verificar que los datos cifrados no han sido manipulados.
-
-### Implementación actual
-
-El componente `CredentialEncryptor` permite actualmente cifrar datos utilizando:
-
-- AES como algoritmo de cifrado.
-- GCM como modo de cifrado autenticado.
-- NoPadding como configuración de padding.
-- Un vector de inicialización (IV) de 96 bits (12 bytes).
-- Una etiqueta de autenticación de 128 bits (16 bytes).
-- `SecureRandom` para generar un nuevo IV aleatorio en cada operación de cifrado.
-
-El resultado del cifrado sigue este formato:
-
-```text
-[IV de 12 bytes][Texto cifrado + etiqueta de autenticación de 16 bytes]
-```
-
-El IV se almacena junto a los datos cifrados porque es necesario para poder descifrarlos. No es una clave secreta.
-
-Debe generarse un IV nuevo en cada operación de cifrado y nunca debe reutilizarse con la misma clave AES-GCM.
-
-### Consideraciones de seguridad
-
-El componente de cifrado implementa actualmente la operación de cifrado y la validación de sus entradas.
-
-Todavía están pendientes las siguientes funcionalidades relacionadas con la seguridad:
-
-- Descifrado y verificación de autenticidad.
-- Derivación segura de claves a partir de una contraseña maestra.
-- Generación de salt y gestión de claves.
-- Integración con la persistencia local de datos cifrados.
-
-AES-GCM por sí solo no garantiza que toda la aplicación sea segura. La gestión de claves, el tratamiento de las contraseñas y el diseño del almacenamiento también son fundamentales.
+La gestión y derivación de claves se implementará en una fase posterior. La seguridad global dependerá también de la protección de la contraseña maestra, la gestión de claves y el almacenamiento local.
 
 ## 🧪 Pruebas
 
-El proyecto utiliza **JUnit 5** para realizar pruebas unitarias y **Maven Surefire Plugin** para ejecutarlas.
+El proyecto utiliza **JUnit 5** para realizar pruebas unitarias.
 
-Los métodos de prueba siguen el patrón **Arrange-Act-Assert (AAA)**:
+Las pruebas siguen el patrón **Arrange-Act-Assert (AAA)**:
 
-- **Arrange (Preparar):** preparar los datos, objetos y condiciones iniciales necesarios.
-- **Act (Ejecutar):** ejecutar el comportamiento que se desea probar.
-- **Assert (Verificar):** comprobar que el resultado obtenido coincide con el esperado.
+1. **Arrange:** preparar los datos y objetos necesarios.
+2. **Act:** ejecutar el comportamiento que se quiere probar.
+3. **Assert:** comprobar que el resultado coincide con el esperado.
 
-### Cobertura actual de pruebas
-
-#### Entidad Credential (`CredentialTest`)
+Los detalles de las pruebas están organizados por clase:
 
 <details>
-<summary>Ver pruebas de la entidad Credential</summary>
+<summary>🧪 CredentialTest</summary>
 
-Las pruebas de la entidad `Credential` verifican actualmente:
+<div style="background-color: #f2f2f2; padding: 12px; border-radius: 6px;">
 
-- Creación de credenciales con datos válidos.
-- Almacenamiento correcto de los campos de la credencial.
-- Generación y unicidad de UUID.
-- Asignación automática de la fecha y hora de creación.
-- Validación de campos obligatorios:
-    - `service` no puede ser null, estar vacío ni contener únicamente espacios en blanco.
-    - `username` no puede ser null, estar vacío ni contener únicamente espacios en blanco.
-    - `password` no puede ser null, estar vacío ni contener únicamente espacios en blanco.
-- Campo opcional `notes`:
-    - `notes` puede ser null.
-    - `notes` puede ser una cadena vacía.
-    - `notes` puede contener únicamente espacios en blanco.
-- Tipos de excepciones y mensajes de validación esperados.
-- Eliminación automática de los espacios iniciales y finales de `service` y `username`.
+Pruebas unitarias de la entidad `Credential`.
 
+- Verificación de la creación de credenciales válidas.
+- Comprobación de la generación de identificadores únicos.
+- Verificación de la fecha de creación.
+- Validación de los campos obligatorios (`service`, `username` y `password`).
+- Comprobación de que el campo `notes` admite valores nulos, vacíos y espacios en blanco.
+- Verificación de los mensajes de excepción esperados.
+
+</div>
 </details>
-
-#### Servicio de aplicación (`CreateCredentialServiceTest`)
 
 <details>
-<summary>Ver pruebas del servicio de aplicación</summary>
+<summary>🧪 CreateCredentialServiceTest</summary>
 
-Las pruebas del servicio de aplicación verifican actualmente:
+<div style="background-color: #f2f2f2; padding: 12px; border-radius: 6px;">
 
-- Creación correcta de credenciales mediante `CreateCredentialService`.
-- Envío correcto de la credencial creada al repositorio.
-- Devolución de la credencial creada tras una ejecución satisfactoria.
-- Número de llamadas al método `save()` del repositorio.
-- Rechazo de valores no válidos para `service`, `username` y `password`:
-    - Null.
-    - Cadena vacía.
-    - Solo espacios en blanco.
-- Prevención de llamadas al repositorio cuando falla la validación de una credencial.
-- Rechazo de una dependencia de repositorio null durante la construcción del servicio.
-- Mensaje de excepción esperado cuando se proporciona un repositorio null.
+Pruebas unitarias del servicio `CreateCredentialService`.
 
+- Comprobación de la creación y almacenamiento de una credencial.
+- Verificación de que el repositorio recibe la credencial creada.
+- Validación de los campos obligatorios.
+- Comprobación de que no se intenta guardar una credencial inválida.
+- Verificación del comportamiento cuando el repositorio es nulo.
+- Comprobación de los mensajes de excepción.
+
+Se utiliza un `FakeCredentialRepository` para comprobar las interacciones con el repositorio sin necesitar una implementación real de persistencia.
+
+</div>
 </details>
-
-#### Componente de cifrado (`CredentialEncryptorTest`)
 
 <details>
-<summary>Ver pruebas del componente de cifrado</summary>
+<summary>🧪 CredentialEncryptorTest</summary>
 
-Las pruebas del componente de cifrado verifican actualmente:
+<div style="background-color: #f2f2f2; padding: 12px; border-radius: 6px;">
 
-- Cifrado correcto de texto válido utilizando una clave secreta AES.
-- Longitud esperada del resultado cifrado, incluyendo el IV y la etiqueta de autenticación.
-- Generación de IV diferentes en operaciones de cifrado sucesivas.
-- Resultados cifrados diferentes al cifrar el mismo texto con la misma clave.
-- Rechazo de texto original null.
-- Rechazo de una clave secreta null.
+Pruebas unitarias del componente `CredentialEncryptor`.
 
+- Comprobación del cifrado correcto de datos.
+- Verificación del tamaño del resultado cifrado.
+- Comprobación de que cada operación genera un IV diferente.
+- Verificación de que dos operaciones de cifrado producen resultados diferentes.
+- Comprobación del rechazo de texto nulo.
+- Comprobación del rechazo de claves nulas.
+
+</div>
 </details>
-
-### Objetos de prueba (Test Doubles)
-
-Las pruebas del servicio de aplicación utilizan `FakeCredentialRepository`, una implementación de prueba de la interfaz `CredentialRepository`.
-
-Simula el comportamiento de un repositorio sin necesitar un sistema de archivos real ni una base de datos.
-
-El repositorio falso registra:
-
-- La última credencial recibida mediante `save()`.
-- El número de veces que se ha llamado a `save()`.
-
-Esto permite verificar las interacciones entre el servicio de aplicación y su dependencia de repositorio.
-
-### Pruebas parametrizadas
-
-JUnit 5 permite utilizar pruebas parametrizadas para comprobar diferentes escenarios de entrada sin duplicar métodos de prueba.
-
-Actualmente se utilizan las siguientes anotaciones:
-
-- `@ParameterizedTest`: ejecuta el mismo test con diferentes argumentos.
-- `@NullSource`: proporciona un valor null.
-- `@ValueSource`: proporciona valores predefinidos, como cadenas vacías y espacios en blanco.
 
 ### Ejecutar las pruebas
 
-Para ejecutar todas las pruebas unitarias mediante Maven:
+Para ejecutar todas las pruebas unitarias desde la raíz del proyecto:
 
 ```bash
 mvn test
 ```
 
-## 📚 Documentación
-
-El proyecto utiliza **JavaDoc** para documentar clases, interfaces, constructores y métodos.
-
-La documentación incluye explicaciones sobre responsabilidades, parámetros, valores devueltos, excepciones y decisiones de diseño relevantes.
-
-Para generar la documentación:
-
-```bash
-mvn javadoc:javadoc
-```
-
-La documentación generada está disponible localmente en:
-
-```text
-target/reports/apidocs/index.html
-```
-
-Los archivos generados por JavaDoc están excluidos de Git mediante la entrada `target/` del archivo `.gitignore`. Se generan localmente cada vez que se ejecuta el comando Maven.
-
-## 🛠️ Tecnologías
-
-### Tecnologías actuales
-
-- Java 17
-- Maven
-- JUnit 5
-- Maven Surefire Plugin
-- Java Cryptography Architecture (JCA)
-- AES-GCM
-- IntelliJ IDEA
-- Git y GitHub
-
-### Tecnologías previstas
-
-- Flutter
-- Dart
-
 ## 📁 Estructura del proyecto
 
 <details>
-<summary>Ver estructura del proyecto</summary>
+<summary>📂 Mostrar estructura de directorios</summary>
 
 ```text
 password-manager/
+│
 ├── src/
 │   ├── main/
 │   │   └── java/
 │   │       └── com/
 │   │           └── passwordmanager/
+│   │               │
 │   │               ├── Main.java
+│   │               │
 │   │               ├── domain/
 │   │               │   ├── model/
 │   │               │   │   └── Credential.java
+│   │               │   │
 │   │               │   └── repository/
 │   │               │       └── CredentialRepository.java
+│   │               │
 │   │               ├── application/
 │   │               │   └── service/
 │   │               │       └── CreateCredentialService.java
+│   │               │
 │   │               ├── infrastructure/
 │   │               │   ├── persistence/
 │   │               │   └── security/
 │   │               │       └── CredentialEncryptor.java
+│   │               │
 │   │               └── presentation/
 │   │                   └── console/
+│   │
 │   └── test/
 │       └── java/
 │           └── com/
 │               └── passwordmanager/
+│                   │
 │                   ├── domain/
 │                   │   └── model/
 │                   │       └── CredentialTest.java
+│                   │
 │                   ├── application/
 │                   │   └── service/
 │                   │       └── CreateCredentialServiceTest.java
+│                   │
 │                   └── infrastructure/
 │                       └── security/
 │                           └── CredentialEncryptorTest.java
+│
 ├── .gitignore
 ├── pom.xml
 ├── README.md
@@ -316,31 +213,43 @@ password-manager/
 
 </details>
 
-## 🎯 Objetivos del proyecto
+## 🛠️ Tecnologías utilizadas
 
-- Mejorar los conocimientos de Java y programación orientada a objetos.
-- Aplicar Clean Architecture y los principios SOLID.
-- Desarrollar software mantenible y fácil de probar.
-- Comprender los fundamentos de protección de datos y ciberseguridad.
-- Construir la aplicación progresivamente, comprendiendo cada decisión técnica.
+- **Java 17:** lenguaje principal de desarrollo.
+- **Maven:** gestión de dependencias y construcción del proyecto.
+- **JUnit 5:** pruebas unitarias.
+- **Java Cryptography Architecture (JCA):** API criptográfica de Java.
+- **AES-GCM:** cifrado autenticado.
+- **Git y GitHub:** control de versiones y alojamiento del repositorio.
+- **IntelliJ IDEA:** entorno de desarrollo.
 
-## 🚀 Visión a largo plazo
+## 📚 Documentación
 
-El objetivo final es desarrollar un gestor de contraseñas multiplataforma que incluya:
+El código fuente incluye documentación JavaDoc en inglés para describir clases, métodos, parámetros, valores de retorno y excepciones.
 
-- Almacenamiento local seguro de credenciales.
-- Autenticación mediante contraseña maestra.
-- Cifrado robusto de los datos almacenados.
-- Generación segura de contraseñas.
-- Funcionalidades de búsqueda y filtrado.
-- Interfaz gráfica para escritorio y dispositivos móviles mediante Flutter y Dart.
+Para generar la documentación JavaDoc:
 
-El desarrollo comenzará con una aplicación Java de línea de comandos. Una vez establecidas sus funcionalidades principales y su arquitectura, se explorará una versión gráfica multiplataforma.
+```bash
+mvn javadoc:javadoc
+```
 
-## 🔒 Aviso de seguridad
+## 🎯 Objetivos de aprendizaje
 
-Este proyecto está en desarrollo y tiene fines educativos.
+Este proyecto tiene como objetivo profundizar en:
 
-**No lo utilices para almacenar contraseñas reales ni información sensible.**
+- Arquitectura de software y separación de responsabilidades.
+- Principios SOLID y diseño orientado a objetos.
+- Inyección de dependencias.
+- Desarrollo de pruebas unitarias y pruebas parametrizadas.
+- Programación segura y criptografía aplicada.
+- Persistencia local de datos.
+- Desarrollo multiplataforma con Flutter y Dart.
+- Uso profesional de Git y GitHub.
 
-Las funcionalidades de seguridad deben estar correctamente implementadas y probadas antes de considerar que la aplicación es adecuada para un uso real.
+## ⚠️ Aviso de seguridad
+
+Este proyecto tiene fines educativos. No debe utilizarse para almacenar contraseñas reales ni información sensible mientras no se hayan implementado y revisado todas las medidas de seguridad necesarias.
+
+---
+
+**Estado del proyecto:** En desarrollo 🚧

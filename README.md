@@ -1,313 +1,210 @@
+
 # 🔐 Password Manager
 
-A local password manager developed in Java as a personal learning project.
-
-The main goal is to build a secure, maintainable and extensible application while improving programming skills and applying software development best practices.
-
 [🇬🇧 English](README.md) | [🇪🇸 Español](README.es.md)
+
+A multiplatform application for securely managing credentials. The project starts as a Java-based command-line application and will evolve into a multiplatform graphical interface using Flutter and Dart.
 
 ## 🚀 Features
 
 <details>
 <summary>✅ Completed features (21)</summary>
 
-- [x] Initial Maven project structure
-- [x] Basic command-line menu
-- [x] JavaDoc documentation setup
-- [x] Initial Clean Architecture package structure
-- [x] Credential domain entity with field validation
-- [x] Automatic UUID generation for credentials
-- [x] Automatic creation date and time assignment
-- [x] Optional notes field
-- [x] Automatic whitespace normalization for service names and usernames
-- [x] Unit tests with JUnit 5
-- [x] Parameterized tests for credential validation
-- [x] CredentialRepository domain interface
-- [x] CreateCredentialService application use case
-- [x] Constructor-based dependency injection
-- [x] Unit tests for Credential entity
-- [x] Unit tests for CreateCredentialService
-- [x] Repository interaction testing using a fake implementation
-- [x] Validation of application service dependencies
-- [x] AES-GCM encryption component
-- [x] Secure random IV generation using SecureRandom
-- [x] Unit tests for encryption operations and input validation
+- [x] Initial Java project setup with Maven.
+- [x] Git and GitHub repository configuration.
+- [x] Basic command-line menu.
+- [x] JavaDoc documentation.
+- [x] Clean Architecture project structure.
+- [x] `Credential` entity with validation.
+- [x] Automatic UUID generation.
+- [x] Automatic creation timestamp.
+- [x] Optional notes field.
+- [x] Automatic trimming of service and username fields.
+- [x] JUnit 5 configuration.
+- [x] Parameterized tests for required field validation.
+- [x] `CredentialRepository` interface.
+- [x] `CreateCredentialService` application service.
+- [x] Constructor-based dependency injection.
+- [x] Unit tests for the `Credential` entity.
+- [x] Unit tests for `CreateCredentialService`.
+- [x] Fake Repository implementation for testing.
+- [x] Dependency and input validation before saving credentials.
+- [x] AES-GCM encryption implementation.
+- [x] Random IV generation using `SecureRandom`.
 
 </details>
 
 <details>
 <summary>📋 Planned features (8)</summary>
 
-- [ ] AES-GCM decryption
-- [ ] Credential management (CRUD)
-- [ ] Local encrypted data persistence
-- [ ] Master password authentication
-- [ ] Secure key derivation and management
-- [ ] Secure password generator
-- [ ] Search and filtering system
-- [ ] Cross-platform graphical interface using Flutter
+- [ ] Implement AES-GCM decryption.
+- [ ] Derive cryptographic keys from a master password using PBKDF2.
+- [ ] Implement local persistence of encrypted credentials.
+- [ ] Implement master password authentication.
+- [ ] Develop a secure password generator.
+- [ ] Implement credential search and filtering.
+- [ ] Develop a multiplatform graphical interface using Flutter and Dart.
+- [ ] Add further security and credential management features.
 
 </details>
 
-## 🏗️ Architecture
+## 🏗️ Project Architecture
 
-The project follows **Clean Architecture** principles, organizing the application into separate layers:
+The project follows **Clean Architecture** principles, separating responsibilities into different layers to improve maintainability, testability and future development.
 
-- **Domain:** core entities, business rules and repository abstractions.
-- **Application:** use cases and application logic.
-- **Infrastructure:** data persistence, cryptographic operations and external implementations.
-- **Presentation:** user interaction and command-line interface.
+| Layer | Responsibility |
+|---|---|
+| Domain | Entities, business rules and repository interfaces. |
+| Application | Use cases and application logic. |
+| Infrastructure | Technical implementations, encryption and persistence. |
+| Presentation | User interaction and command-line interface. |
 
-### Why Clean Architecture?
+### Dependency Direction
 
-This approach separates responsibilities, reduces dependencies and makes the application easier to maintain, test and extend.
+Dependencies should point inward towards the core of the architecture. Outer layers may depend on inner abstractions, but the domain layer must not depend on infrastructure or presentation details.
 
-It also allows the application to evolve without coupling its business logic to a specific interface or storage technology.
+## 🔒 Security and Encryption
 
-### Dependency Inversion Principle (DIP)
+The project uses **AES-GCM** as its authenticated encryption algorithm.
 
-The application layer depends on abstractions rather than concrete infrastructure implementations.
+Current implementation characteristics:
 
-For example, `CreateCredentialService` depends on the `CredentialRepository` interface instead of a specific file or database implementation.
+- AES as the symmetric encryption algorithm.
+- GCM mode to provide confidentiality, integrity and authenticity.
+- `AES/GCM/NoPadding` transformation.
+- 96-bit (12-byte) Initialization Vector (IV).
+- 128-bit authentication tag.
+- A new random IV generated using `SecureRandom` for every encryption operation.
+- The IV is stored alongside the ciphertext because it does not need to remain secret.
+- Unauthorized modifications are detected through GCM authentication.
 
-This allows storage technologies to be changed without modifying the application use case.
-
-### Dependency Injection
-
-Dependencies are provided to classes through their constructors rather than being instantiated internally.
-
-The project currently uses constructor-based dependency injection to provide the required repository abstraction to application services.
-
-`CreateCredentialService` receives a `CredentialRepository` implementation through its constructor.
-
-This makes the service easier to test and prevents it from depending on a specific persistence implementation.
-
-## 🔐 Encryption
-
-The project uses the **AES-GCM** authenticated encryption mode through the Java Cryptography Architecture (JCA).
-
-AES-GCM provides:
-
-- **Confidentiality:** encrypted data cannot be read without the appropriate secret key.
-- **Integrity:** modifications to encrypted data are detected.
-- **Authenticity:** the authentication tag helps verify that encrypted data has not been tampered with.
-
-### Current implementation
-
-The `CredentialEncryptor` component currently supports encryption using:
-
-- AES as the encryption algorithm.
-- GCM as the authenticated encryption mode.
-- NoPadding as the transformation padding configuration.
-- A 96-bit (12-byte) Initialization Vector (IV).
-- A 128-bit (16-byte) authentication tag.
-- `SecureRandom` to generate a new random IV for each encryption operation.
-
-The encrypted output uses the following format:
-
-```text
-[12-byte IV][Ciphertext + 16-byte Authentication Tag]
-```
-
-The IV is stored alongside the encrypted data because it is required for decryption. It is not a secret key.
-
-A new IV must be generated for every encryption operation and must never be reused with the same AES-GCM key.
-
-### Security considerations
-
-The encryption component currently implements the encryption operation and its input validation.
-
-The following security-related features are still pending:
-
-- Decryption and authentication verification.
-- Secure derivation of encryption keys from a master password.
-- Salt generation and key management.
-- Integration with encrypted local persistence.
-
-AES-GCM alone does not guarantee that the complete application is secure. Key management, password handling and storage design are also essential.
+Key management and derivation will be implemented in a later phase. Overall security will also depend on master password protection, key management and local data storage.
 
 ## 🧪 Testing
 
-The project uses **JUnit 5** for unit testing and **Maven Surefire Plugin** to execute tests.
+The project uses **JUnit 5** for unit testing.
 
-Test methods follow the **Arrange-Act-Assert (AAA)** pattern:
+Tests follow the **Arrange-Act-Assert (AAA)** pattern:
 
-- **Arrange:** prepare the test data, objects and initial conditions.
-- **Act:** execute the behavior being tested.
-- **Assert:** verify that the actual result matches the expected result.
+1. **Arrange:** Prepare the required test data and objects.
+2. **Act:** Execute the behavior being tested.
+3. **Assert:** Verify that the result matches the expected outcome.
 
-### Current test coverage
-
-#### Credential entity (`CredentialTest`)
+Test details are organized by class:
 
 <details>
-<summary>View Credential entity tests</summary>
+<summary>🧪 CredentialTest</summary>
 
-The `Credential` entity tests currently verify:
+<div style="background-color: #f2f2f2; padding: 12px; border-radius: 6px;">
 
-- Creation of credentials with valid data.
-- Correct storage of credential fields.
-- UUID generation and uniqueness.
-- Automatic assignment of creation date and time.
-- Validation of required fields:
-    - `service` cannot be null, empty or contain only whitespace.
-    - `username` cannot be null, empty or contain only whitespace.
-    - `password` cannot be null, empty or contain only whitespace.
-- Optional `notes` field:
-    - `notes` may be null.
-    - `notes` may be an empty string.
-    - `notes` may contain only whitespace.
-- Expected exception types and validation messages.
-- Automatic removal of leading and trailing whitespace from `service` and `username`.
+Unit tests for the `Credential` entity.
 
+- Verify the creation of valid credentials.
+- Check that unique identifiers are generated.
+- Verify the creation timestamp.
+- Validate required fields (`service`, `username` and `password`).
+- Verify that the `notes` field accepts null, empty and blank values.
+- Check the expected exception messages.
+
+</div>
 </details>
-
-#### Application service (`CreateCredentialServiceTest`)
 
 <details>
-<summary>View application service tests</summary>
+<summary>🧪 CreateCredentialServiceTest</summary>
 
-The application service tests currently verify:
+<div style="background-color: #f2f2f2; padding: 12px; border-radius: 6px;">
 
-- Successful credential creation through `CreateCredentialService`.
-- Correct delivery of the created credential to the repository.
-- Returning the created credential after successful execution.
-- Repository `save()` method invocation count.
-- Rejection of invalid `service`, `username` and `password` values:
-    - Null.
-    - Empty.
-    - Whitespace-only.
-- Prevention of repository calls when credential validation fails.
-- Rejection of a null repository dependency during service construction.
-- Expected exception message when a null repository is provided.
+Unit tests for the `CreateCredentialService` application service.
 
+- Verify that a credential is created and saved.
+- Check that the repository receives the created credential.
+- Validate required fields.
+- Verify that invalid credentials are not saved.
+- Check the behavior when the repository is null.
+- Verify the expected exception messages.
+
+A `FakeCredentialRepository` is used to verify repository interactions without requiring a real persistence implementation.
+
+</div>
 </details>
-
-#### Encryption component (`CredentialEncryptorTest`)
 
 <details>
-<summary>View encryption tests</summary>
+<summary>🧪 CredentialEncryptorTest</summary>
 
-The encryption tests currently verify:
+<div style="background-color: #f2f2f2; padding: 12px; border-radius: 6px;">
 
-- Successful encryption of valid plaintext using an AES secret key.
-- Expected encrypted output length, including the IV and authentication tag.
-- Generation of different IVs for successive encryption operations.
-- Different encrypted results when encrypting the same plaintext with the same key.
-- Rejection of null plaintext.
-- Rejection of a null secret key.
+Unit tests for the `CredentialEncryptor` component.
 
+- Verify successful data encryption.
+- Check the expected encrypted output length.
+- Verify that each encryption operation generates a different IV.
+- Check that two encryption operations produce different results.
+- Verify that null plaintext is rejected.
+- Verify that null secret keys are rejected.
+
+</div>
 </details>
 
-### Test doubles
+### Running the Tests
 
-The application service tests use a `FakeCredentialRepository`, a test-only implementation of the `CredentialRepository` interface.
-
-It simulates repository behavior without requiring a real file system or database.
-
-The fake repository keeps track of:
-
-- The last credential received through `save()`.
-- The number of times `save()` has been called.
-
-This allows tests to verify interactions between the application service and its repository dependency.
-
-### Parameterized tests
-
-JUnit 5 parameterized tests are used to verify multiple input scenarios without duplicating test methods.
-
-Currently used annotations:
-
-- `@ParameterizedTest`: executes the same test with different arguments.
-- `@NullSource`: provides a null value.
-- `@ValueSource`: provides predefined values, such as empty strings and whitespace.
-
-### Running tests
-
-To execute all unit tests using Maven:
+To execute all unit tests from the project root directory:
 
 ```bash
 mvn test
 ```
 
-## 📚 Documentation
-
-The project uses **JavaDoc** to document classes, interfaces, constructors and methods.
-
-Documentation includes explanations of responsibilities, parameters, return values, exceptions and relevant design decisions.
-
-To generate the documentation:
-
-```bash
-mvn javadoc:javadoc
-```
-
-The generated documentation is available locally at:
-
-```text
-target/reports/apidocs/index.html
-```
-
-Generated JavaDoc files are excluded from Git through the `target/` entry in `.gitignore`. They are generated locally whenever the Maven command is executed.
-
-## 🛠️ Technologies
-
-### Current technologies
-
-- Java 17
-- Maven
-- JUnit 5
-- Maven Surefire Plugin
-- Java Cryptography Architecture (JCA)
-- AES-GCM
-- IntelliJ IDEA
-- Git and GitHub
-
-### Planned technologies
-
-- Flutter
-- Dart
-
-## 📁 Project structure
+## 📁 Project Structure
 
 <details>
-<summary>View project structure</summary>
+<summary>📂 Show directory structure</summary>
 
 ```text
 password-manager/
+│
 ├── src/
 │   ├── main/
 │   │   └── java/
 │   │       └── com/
 │   │           └── passwordmanager/
+│   │               │
 │   │               ├── Main.java
+│   │               │
 │   │               ├── domain/
 │   │               │   ├── model/
 │   │               │   │   └── Credential.java
+│   │               │   │
 │   │               │   └── repository/
 │   │               │       └── CredentialRepository.java
+│   │               │
 │   │               ├── application/
 │   │               │   └── service/
 │   │               │       └── CreateCredentialService.java
+│   │               │
 │   │               ├── infrastructure/
 │   │               │   ├── persistence/
 │   │               │   └── security/
 │   │               │       └── CredentialEncryptor.java
+│   │               │
 │   │               └── presentation/
 │   │                   └── console/
+│   │
 │   └── test/
 │       └── java/
 │           └── com/
 │               └── passwordmanager/
+│                   │
 │                   ├── domain/
 │                   │   └── model/
 │                   │       └── CredentialTest.java
+│                   │
 │                   ├── application/
 │                   │   └── service/
 │                   │       └── CreateCredentialServiceTest.java
+│                   │
 │                   └── infrastructure/
 │                       └── security/
 │                           └── CredentialEncryptorTest.java
+│
 ├── .gitignore
 ├── pom.xml
 ├── README.md
@@ -316,31 +213,43 @@ password-manager/
 
 </details>
 
-## 🎯 Project goals
+## 🛠️ Technologies
 
-- Improve Java and object-oriented programming knowledge.
-- Apply Clean Architecture and SOLID principles.
-- Develop maintainable and testable software.
-- Understand data protection and cybersecurity fundamentals.
-- Build the application incrementally while understanding each technical decision.
+- **Java 17:** Main development language.
+- **Maven:** Dependency management and project build.
+- **JUnit 5:** Unit testing framework.
+- **Java Cryptography Architecture (JCA):** Java cryptographic API.
+- **AES-GCM:** Authenticated encryption.
+- **Git and GitHub:** Version control and repository hosting.
+- **IntelliJ IDEA:** Integrated development environment.
 
-## 🚀 Long-term vision
+## 📚 Documentation
 
-The final goal is to develop a cross-platform password manager that includes:
+The source code includes JavaDoc documentation in English, describing classes, methods, parameters, return values and exceptions.
 
-- Secure local credential storage.
-- Master password authentication.
-- Strong encryption for stored data.
-- Secure password generation.
-- Search and filtering features.
-- A graphical interface for desktop and mobile devices using Flutter and Dart.
+To generate JavaDoc documentation:
 
-Development will begin with a Java command-line application. Once its core functionality and architecture are established, a graphical cross-platform version will be explored.
+```bash
+mvn javadoc:javadoc
+```
 
-## 🔒 Security notice
+## 🎯 Learning Objectives
 
-This project is under development and is intended for educational purposes.
+This project aims to develop practical knowledge of:
 
-**Do not use it to store real passwords or sensitive information.**
+- Software architecture and separation of concerns.
+- SOLID principles and object-oriented design.
+- Dependency injection.
+- Unit testing and parameterized testing.
+- Secure programming and applied cryptography.
+- Local data persistence.
+- Multiplatform development with Flutter and Dart.
+- Professional Git and GitHub workflows.
 
-Security features must be properly implemented and tested before the application can be considered suitable for real-world use.
+## ⚠️ Security Notice
+
+This project is intended for educational purposes. It should not be used to store real passwords or sensitive information until all necessary security measures have been implemented and reviewed.
+
+---
+
+**Project status:** In development 🚧
