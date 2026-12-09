@@ -8,7 +8,7 @@ A multiplatform application for securely managing credentials. The project start
 ## 🚀 Features
 
 <details>
-<summary>✅ Completed features (21)</summary>
+<summary>✅ Completed features (22)</summary>
 
 - [x] Initial Java project setup with Maven.
 - [x] Git and GitHub repository configuration.
@@ -31,13 +31,14 @@ A multiplatform application for securely managing credentials. The project start
 - [x] Dependency and input validation before saving credentials.
 - [x] AES-GCM encryption implementation.
 - [x] Random IV generation using `SecureRandom`.
+- [x] AES-GCM decryption with authentication verification.
 
 </details>
 
 <details>
 <summary>📋 Planned features (8)</summary>
 
-- [ ] Implement AES-GCM decryption.
+- [ ] Enforce 256-bit AES key validation.
 - [ ] Derive cryptographic keys from a master password using PBKDF2.
 - [ ] Implement local persistence of encrypted credentials.
 - [ ] Implement master password authentication.
@@ -76,9 +77,11 @@ Current implementation characteristics:
 - 128-bit authentication tag.
 - A new random IV generated using `SecureRandom` for every encryption operation.
 - The IV is stored alongside the ciphertext because it does not need to remain secret.
-- Unauthorized modifications are detected through GCM authentication.
+- AES-GCM authentication verification during decryption.
+- Unauthorized modifications to encrypted data are detected.
+- Decryption with an incorrect AES key is rejected.
 
-Key management and derivation will be implemented in a later phase. Overall security will also depend on master password protection, key management and local data storage.
+Key management, AES-256 key-size enforcement and derivation will be implemented in later phases. Overall security will also depend on master password protection, key management and local data storage.
 
 ## 🧪 Testing
 
@@ -127,6 +130,8 @@ A `FakeCredentialRepository` is used to verify repository interactions without r
 
 Unit tests for the `CredentialEncryptor` component.
 
+**Encryption tests:**
+
 - Verify successful data encryption.
 - Check the expected encrypted output length.
 - Verify that each encryption operation generates a different IV.
@@ -135,6 +140,17 @@ Unit tests for the `CredentialEncryptor` component.
 - Verify that null secret keys are rejected.
 - Verify that non-AES secret keys are rejected.
 
+**Decryption tests:**
+
+- Verify successful data decryption.
+- Check that the decrypted data matches the original plaintext.
+- Verify that null encrypted data is rejected.
+- Verify that null secret keys are rejected.
+- Verify that non-AES secret keys are rejected.
+- Verify that encrypted data shorter than the minimum required length is rejected.
+- Verify that modifications to encrypted data are detected.
+- Verify that decryption with a different AES secret key is rejected.
+
 </details>
 
 ### Running the Tests
@@ -142,7 +158,7 @@ Unit tests for the `CredentialEncryptor` component.
 To execute all unit tests from the project root directory:
 
 ```bash
-mvn test
+mvn clean test
 ```
 
 ## 📁 Project Structure

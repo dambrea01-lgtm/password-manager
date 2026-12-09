@@ -271,5 +271,451 @@ class CredentialEncryptorTest {
         );
     }
 
+    /**
+     * Verifies that encrypted data can be decrypted successfully.
+     *
+     * <p>The test encrypts a sample plaintext using a temporary AES key
+     * and then decrypts the resulting data using the same key.</p>
+     *
+     * <p>Finally, it verifies that the decrypted bytes are identical
+     * to the original plaintext bytes.</p>
+     */
+    @Test
+    void shouldDecryptCiphertextSuccessfully() throws GeneralSecurityException {
+
+        // Arrange: Prepare the data and objects required for the test.
+
+        // Define a sample plaintext value that will be encrypted and decrypted.
+        String plaintext = "Test password";
+
+        // Convert the original text into bytes using UTF-8 encoding.
+        // The encryption and decryption methods operate on byte arrays.
+        byte[] plaintextBytes = plaintext.getBytes(StandardCharsets.UTF_8);
+
+        // Create a KeyGenerator configured to generate AES secret keys.
+        KeyGenerator keyGenerator = KeyGenerator.getInstance("AES");
+
+        // Configure the generator to produce a 256-bit AES key.
+        // This key is generated exclusively for this test.
+        keyGenerator.init(256);
+
+        // Generate the secret key that will be used for both operations.
+        // AES is a symmetric algorithm, so the same key encrypts and decrypts.
+        SecretKey key = keyGenerator.generateKey();
+
+        // Create the component responsible for encryption and decryption.
+        CredentialEncryptor encryptor = new CredentialEncryptor();
+
+        // Act: Execute the encryption and decryption operations.
+
+        // Encrypt the original plaintext.
+        // The result contains the IV, ciphertext and authentication tag.
+        byte[] encryptedData = encryptor.encrypt(plaintextBytes, key);
+
+        // Decrypt the encrypted data using the same secret key.
+        // AES-GCM also verifies the authentication tag during this operation.
+        byte[] decryptedData = encryptor.decrypt(encryptedData, key);
+
+        // Assert: Verify that the original plaintext has been recovered.
+
+        // Compare the original and decrypted byte arrays.
+        // assertArrayEquals() checks that both arrays have the same length
+        // and that every byte has the same value in the same position.
+        assertArrayEquals(plaintextBytes, decryptedData);
+    }
+
+    /**
+     * Verifies that decryption rejects null encrypted data.
+     *
+     * <p>The test ensures that the decrypt method throws an
+     * IllegalArgumentException when the encrypted data is null.</p>
+     */
+    @Test
+    void shouldRejectNullEncryptedData() throws GeneralSecurityException {
+
+        // Arrange: Prepare a valid AES secret key and the encryptor.
+
+        // Create a KeyGenerator configured for the AES algorithm.
+        KeyGenerator keyGenerator = KeyGenerator.getInstance("AES");
+
+        // Configure the generator to produce a 256-bit AES key.
+        keyGenerator.init(256);
+
+        // Generate a valid AES secret key.
+        // The key is valid, but the encrypted data supplied to decrypt() will be null.
+        SecretKey key = keyGenerator.generateKey();
+
+        // Create the component responsible for decryption.
+        CredentialEncryptor encryptor = new CredentialEncryptor();
+
+        // Act & Assert: Verify that the expected exception is thrown.
+
+        // Call decrypt() with null encrypted data.
+        // assertThrows() executes the lambda and verifies that the operation
+        // throws the specified exception.
+        //
+        // IllegalArgumentException is expected because decrypt() explicitly
+        // validates that encryptedData is not null.
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> encryptor.decrypt(null, key)
+        );
+    }
+
+    /**
+     * Verifies that decryption rejects a null secret key.
+     *
+     * <p>The test first encrypts valid plaintext using an AES key.
+     * It then attempts to decrypt the encrypted data using a null key.</p>
+     *
+     * <p>An IllegalArgumentException must be thrown because a valid
+     * secret key is required to perform decryption.</p>
+     */
+    @Test
+    void shouldRejectNullSecretKeyDuringDecryption() throws GeneralSecurityException {
+
+        // Arrange: Prepare valid encrypted data.
+
+        // Define sample plaintext for the encryption operation.
+        String plaintext = "Test password";
+
+        // Convert the plaintext into bytes using UTF-8 encoding.
+        byte[] plaintextBytes = plaintext.getBytes(StandardCharsets.UTF_8);
+
+        // Create a KeyGenerator configured for AES.
+        KeyGenerator keyGenerator = KeyGenerator.getInstance("AES");
+
+        // Configure the generator to produce a 256-bit AES key.
+        keyGenerator.init(256);
+
+        // Generate a valid AES secret key.
+        SecretKey key = keyGenerator.generateKey();
+
+        // Create the encryptor instance.
+        CredentialEncryptor encryptor = new CredentialEncryptor();
+
+        // Encrypt the plaintext using the valid secret key.
+        // This ensures that encryptedData contains valid encrypted information.
+        byte[] encryptedData = encryptor.encrypt(plaintextBytes, key);
+
+        // Act & Assert: Attempt decryption without providing a secret key.
+
+        // Pass null as the key while keeping the encrypted data valid.
+        // The method must reject the missing key before attempting decryption.
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> encryptor.decrypt(encryptedData, null)
+        );
+    }
+
+    /**
+     * Verifies that decryption rejects secret keys that do not use AES.
+     *
+     * <p>The test encrypts valid plaintext using an AES key and then
+     * attempts to decrypt the encrypted data using a DES key.</p>
+     *
+     * <p>An IllegalArgumentException must be thrown because the
+     * CredentialEncryptor component only supports AES keys.</p>
+     */
+    @Test
+    void shouldRejectNonAesSecretKeyDuringDecryption() throws GeneralSecurityException {
+
+        // Arrange: Prepare valid encrypted data and an unsupported secret key.
+
+        // Define sample plaintext that will be encrypted.
+        String plaintext = "Test password";
+
+        // Convert the plaintext into a byte array using UTF-8 encoding.
+        byte[] plaintextBytes = plaintext.getBytes(StandardCharsets.UTF_8);
+
+        // Create a KeyGenerator configured for the AES algorithm.
+        KeyGenerator keyGenerator = KeyGenerator.getInstance("AES");
+
+        // Configure the generator to produce a 256-bit AES key.
+        keyGenerator.init(256);
+
+        // Generate a valid AES secret key for the encryption operation.
+        SecretKey aesKey = keyGenerator.generateKey();
+
+        // Create a DES secret key using a byte array of 8 bytes.
+        // SecretKeySpec allows us to represent raw key bytes as a secret key.
+        // This key is only used to verify that the encryptor rejects
+        // algorithms other than AES.
+        SecretKey desKey = new SecretKeySpec(new byte[8], "DES");
+
+        // Create the encryptor instance.
+        CredentialEncryptor encryptor = new CredentialEncryptor();
+
+        // Encrypt the plaintext using the valid AES key.
+        // We need valid encrypted data so that the test isolates
+        // the validation of the decryption key.
+        byte[] encryptedData = encryptor.encrypt(plaintextBytes, aesKey);
+
+        // Act & Assert: Attempt decryption using the unsupported DES key.
+
+        // The method must reject the DES key before attempting decryption.
+        // IllegalArgumentException is expected because the key algorithm
+        // is not AES.
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> encryptor.decrypt(encryptedData, desKey)
+        );
+    }
+
+    /**
+     * Verifies that decryption rejects encrypted data that is too short.
+     *
+     * <p>A valid AES-GCM encrypted result must contain at least
+     * 12 bytes for the Initialization Vector (IV) and 16 bytes
+     * for the authentication tag.</p>
+     *
+     * <p>The test supplies an array shorter than this minimum
+     * and verifies that an IllegalArgumentException is thrown.</p>
+     */
+    @Test
+    void shouldRejectEncryptedDataThatIsTooShort() throws GeneralSecurityException {
+
+        // Arrange: Prepare a valid AES secret key and incomplete encrypted data.
+
+        // Create a KeyGenerator configured for AES.
+        KeyGenerator keyGenerator = KeyGenerator.getInstance("AES");
+
+        // Configure the generator to produce a 256-bit AES key.
+        keyGenerator.init(256);
+
+        // Generate a valid AES secret key.
+        SecretKey key = keyGenerator.generateKey();
+
+        // Create an array containing only 27 bytes.
+        // AES-GCM requires at least 28 bytes:
+        // 12 bytes for the IV and 16 bytes for the authentication tag.
+        // This array is intentionally too short.
+        byte[] encryptedData = new byte[27];
+
+        // Create the encryptor instance.
+        CredentialEncryptor encryptor = new CredentialEncryptor();
+
+        // Act & Assert: Verify that incomplete encrypted data is rejected.
+
+        // Attempt to decrypt the incomplete data.
+        // IllegalArgumentException must be thrown because the input
+        // does not contain enough bytes to hold the IV and authentication tag.
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> encryptor.decrypt(encryptedData, key)
+        );
+    }
+
+    /**
+     * Verifies that AES-GCM detects modifications to encrypted data.
+     *
+     * <p>The test encrypts valid plaintext and then modifies the last byte
+     * of the encrypted result. This byte belongs to the authentication tag.</p>
+     *
+     * <p>During decryption, AES-GCM must detect that the authentication tag
+     * is invalid and throw a GeneralSecurityException.</p>
+     */
+    @Test
+    void shouldRejectModifiedEncryptedData() throws GeneralSecurityException {
+
+        // Arrange: Prepare the plaintext, generate an AES secret key
+        // and create the objects required to perform the test.
+        //
+        // The purpose of this phase is to establish a valid initial state.
+        // We will first encrypt legitimate data and then deliberately modify
+        // the encrypted result to simulate data tampering.
+
+        // Define a sample plaintext value.
+        // This represents the original information that we want to protect.
+        // We use fictitious test data because this is a unit test.
+        String plaintext = "Test password";
+
+        // Convert the plaintext String into a byte array using UTF-8 encoding.
+        //
+        // Java Strings represent text, while cryptographic operations work
+        // directly with bytes. UTF-8 provides a consistent way to convert
+        // the original text into its byte representation.
+        //
+        // These bytes will be supplied to the encryption method.
+        byte[] plaintextBytes = plaintext.getBytes(StandardCharsets.UTF_8);
+
+        // Create a KeyGenerator instance configured for the AES algorithm.
+        //
+        // KeyGenerator is part of Java's Cryptography Architecture (JCA).
+        // It provides a way to generate secret keys suitable for a specific
+        // cryptographic algorithm.
+        //
+        // In this case, we need an AES key because CredentialEncryptor
+        // uses the AES/GCM/NoPadding transformation.
+        KeyGenerator keyGenerator = KeyGenerator.getInstance("AES");
+
+        // Configure the KeyGenerator to produce a 256-bit AES key.
+        //
+        // A bit is a binary unit of information. A 256-bit key contains
+        // 32 bytes because each byte consists of 8 bits.
+        //
+        // The key size determines the length of the secret key.
+        // This test uses AES-256 to exercise the encryption component
+        // with a 256-bit key.
+        keyGenerator.init(256);
+
+        // Generate a new cryptographically random AES secret key.
+        //
+        // The generated key will be used for both encryption and decryption.
+        // AES is a symmetric encryption algorithm, which means that
+        // the same secret key is used for both operations.
+        //
+        // This key exists only during the execution of this test.
+        SecretKey key = keyGenerator.generateKey();
+
+        // Create an instance of CredentialEncryptor.
+        //
+        // This is the component whose behavior we want to verify.
+        // It provides the encrypt() and decrypt() methods implemented
+        // using the AES-GCM authenticated encryption algorithm.
+        CredentialEncryptor encryptor = new CredentialEncryptor();
+
+        // Encrypt the original plaintext using the generated AES key.
+        //
+        // The encrypt() method generates a new random Initialization Vector (IV),
+        // initializes AES-GCM and encrypts the plaintext bytes.
+        //
+        // The returned array contains three logical parts:
+        // - The 12-byte Initialization Vector (IV).
+        // - The ciphertext, which contains the encrypted plaintext.
+        // - The 16-byte Authentication Tag, which allows GCM to verify
+        //   the integrity and authenticity of the encrypted data.
+        //
+        // The IV and ciphertext are stored together so that the decrypt()
+        // method can recover the required parameters later.
+        byte[] encryptedData = encryptor.encrypt(plaintextBytes, key);
+
+        // Create an independent copy of the encrypted data.
+        //
+        // Arrays.copyOf() creates a new byte array containing the same bytes
+        // as the original array.
+        //
+        // We specify encryptedData.length as the new array length so that
+        // the copy contains every byte of the original encrypted result.
+        //
+        // This is important because we want to simulate tampering without
+        // modifying the original encryptedData array.
+        // The original result remains unchanged, while the copy will be altered.
+        byte[] modifiedEncryptedData = Arrays.copyOf(
+                encryptedData,
+                encryptedData.length
+        );
+
+        // Deliberately modify the last byte of the copied encrypted data.
+        //
+        // In our AES-GCM format, the last 16 bytes represent the
+        // Authentication Tag (128 bits).
+        //
+        // The operator ^= performs a bitwise XOR assignment.
+        // The value 0x01 represents a hexadecimal number whose least
+        // significant bit is set to 1.
+        //
+        // XOR with 0x01 flips the least significant bit of the last byte:
+        // - If that bit was 0, it becomes 1.
+        // - If that bit was 1, it becomes 0.
+        //
+        // All other bits remain unchanged.
+        //
+        // As a result, the Authentication Tag no longer matches the
+        // encrypted content. We have intentionally corrupted the data
+        // to simulate an unauthorized modification.
+        modifiedEncryptedData[modifiedEncryptedData.length - 1] ^= 0x01;
+
+        // Act & Assert: Attempt to decrypt the modified data and verify
+        // that AES-GCM detects the unauthorized modification.
+        //
+        // The decrypt() method extracts the IV and encrypted payload,
+        // initializes the cipher in decryption mode and processes the data.
+        //
+        // During this operation, GCM recalculates and verifies the
+        // Authentication Tag using the supplied key, IV and ciphertext.
+        //
+        // Because we modified one bit of the original tag, the calculated
+        // authentication value will not match the supplied tag.
+        //
+        // Therefore, the decryption operation must fail instead of
+        // returning potentially unauthenticated plaintext.
+
+        // assertThrows() executes the supplied lambda expression and checks
+        // whether the expected exception is thrown.
+        //
+        // GeneralSecurityException is used because authentication failures
+        // are reported through a security exception, typically an
+        // AEADBadTagException for AES-GCM.
+        //
+        // If decrypt() unexpectedly returns plaintext, or throws an unrelated
+        // exception, this assertion will fail.
+        assertThrows(
+                GeneralSecurityException.class,
+                () -> encryptor.decrypt(modifiedEncryptedData, key)
+        );
+    }
+
+    /**
+     * Verifies that decryption fails when a different AES secret key is used.
+     *
+     * <p>The test generates two independent AES secret keys.
+     * The first key is used to encrypt the plaintext, while the second
+     * key is used to attempt decryption.</p>
+     *
+     * <p>Although both keys use the AES algorithm and have the same size,
+     * they contain different secret values. AES-GCM must therefore reject
+     * the decryption attempt because the authentication tag cannot be verified.</p>
+     */
+    @Test
+    void shouldRejectDecryptionWithDifferentSecretKey() throws GeneralSecurityException {
+
+        // Arrange: Prepare the plaintext and generate two independent AES keys.
+
+        // Define a sample plaintext value that will be encrypted.
+        String plaintext = "Test password";
+
+        // Convert the plaintext String into bytes using UTF-8 encoding.
+        // The encryption and decryption methods operate on byte arrays.
+        byte[] plaintextBytes = plaintext.getBytes(StandardCharsets.UTF_8);
+
+        // Create a KeyGenerator configured for the AES algorithm.
+        KeyGenerator keyGenerator = KeyGenerator.getInstance("AES");
+
+        // Configure the generator to produce 256-bit AES keys.
+        // Both keys will use the same algorithm and key size.
+        keyGenerator.init(256);
+
+        // Generate the first AES secret key.
+        // This key will be used to encrypt the original plaintext.
+        SecretKey encryptionKey = keyGenerator.generateKey();
+
+        // Generate a second independent AES secret key.
+        // This key is different from encryptionKey and will be used
+        // to attempt decryption.
+        SecretKey differentKey = keyGenerator.generateKey();
+
+        // Create the component responsible for encryption and decryption.
+        CredentialEncryptor encryptor = new CredentialEncryptor();
+
+        // Encrypt the original plaintext using the first AES key.
+        // The encrypted result contains the IV, ciphertext and authentication tag.
+        byte[] encryptedData = encryptor.encrypt(plaintextBytes, encryptionKey);
+
+        // Act & Assert: Attempt decryption using the second AES key.
+
+        // The encrypted data was generated with encryptionKey, but we deliberately
+        // supply differentKey to the decrypt() method.
+        //
+        // AES-GCM must fail to authenticate the encrypted data because the
+        // second key cannot reproduce the expected authentication tag.
+        //
+        // GeneralSecurityException is expected because the authentication
+        // verification fails during the decryption operation.
+        assertThrows(
+                GeneralSecurityException.class,
+                () -> encryptor.decrypt(encryptedData, differentKey)
+        );
+    }
 
 }
