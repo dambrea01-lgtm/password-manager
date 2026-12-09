@@ -14,12 +14,12 @@ Aplicación multiplataforma para gestionar credenciales de forma segura. El proy
 - [x] Configuración del repositorio Git y GitHub.
 - [x] Menú básico de consola.
 - [x] Documentación JavaDoc.
-- [x] Estructura basada en Clean Architecture.
+- [x] Estructura del proyecto basada en Clean Architecture.
 - [x] Entidad `Credential` con validaciones.
 - [x] Generación automática de identificadores UUID.
-- [x] Registro automático de fecha de creación.
+- [x] Registro automático de la fecha de creación.
 - [x] Campo opcional para notas.
-- [x] Normalización de los campos de servicio y usuario.
+- [x] Normalización automática de los campos de servicio y usuario.
 - [x] Configuración de JUnit 5.
 - [x] Pruebas parametrizadas para validar los campos obligatorios.
 - [x] Interfaz `CredentialRepository`.
@@ -44,7 +44,7 @@ Aplicación multiplataforma para gestionar credenciales de forma segura. El proy
 - [ ] Desarrollar un generador seguro de contraseñas.
 - [ ] Implementar búsqueda y filtrado de credenciales.
 - [ ] Desarrollar una interfaz gráfica multiplataforma con Flutter y Dart.
-- [ ] Añadir funcionalidades adicionales de seguridad y gestión.
+- [ ] Añadir funcionalidades adicionales de seguridad y gestión de credenciales.
 
 </details>
 
@@ -74,11 +74,11 @@ Características de la implementación actual:
 - Transformación `AES/GCM/NoPadding`.
 - IV de 96 bits (12 bytes).
 - Etiqueta de autenticación de 128 bits.
-- Generación de un nuevo IV mediante `SecureRandom` para cada operación de cifrado.
+- Generación de un nuevo IV aleatorio mediante `SecureRandom` para cada operación de cifrado.
 - Almacenamiento del IV junto al texto cifrado, ya que no necesita mantenerse en secreto.
 - Detección de modificaciones no autorizadas mediante la autenticación GCM.
 
-La gestión y derivación de claves se implementará en una fase posterior. La seguridad global dependerá también de la protección de la contraseña maestra, la gestión de claves y el almacenamiento local.
+La gestión y derivación de claves se implementará en una fase posterior. La seguridad global dependerá también de la protección de la contraseña maestra, la gestión de claves y el almacenamiento local de los datos.
 
 ## 🧪 Pruebas
 
@@ -86,7 +86,7 @@ El proyecto utiliza **JUnit 5** para realizar pruebas unitarias.
 
 Las pruebas siguen el patrón **Arrange-Act-Assert (AAA)**:
 
-1. **Arrange:** preparar los datos y objetos necesarios.
+1. **Arrange:** preparar los datos y objetos necesarios para la prueba.
 2. **Act:** ejecutar el comportamiento que se quiere probar.
 3. **Assert:** comprobar que el resultado coincide con el esperado.
 
@@ -95,54 +95,46 @@ Los detalles de las pruebas están organizados por clase:
 <details>
 <summary>🧪 CredentialTest</summary>
 
-<div style="background-color: #f2f2f2; padding: 12px; border-radius: 6px;">
-
 Pruebas unitarias de la entidad `Credential`.
 
-- Verificación de la creación de credenciales válidas.
-- Comprobación de la generación de identificadores únicos.
+- Comprobación de la creación de credenciales válidas.
+- Verificación de la generación de identificadores únicos.
 - Verificación de la fecha de creación.
 - Validación de los campos obligatorios (`service`, `username` y `password`).
 - Comprobación de que el campo `notes` admite valores nulos, vacíos y espacios en blanco.
 - Verificación de los mensajes de excepción esperados.
 
-</div>
 </details>
 
 <details>
 <summary>🧪 CreateCredentialServiceTest</summary>
 
-<div style="background-color: #f2f2f2; padding: 12px; border-radius: 6px;">
-
-Pruebas unitarias del servicio `CreateCredentialService`.
+Pruebas unitarias del servicio de aplicación `CreateCredentialService`.
 
 - Comprobación de la creación y almacenamiento de una credencial.
 - Verificación de que el repositorio recibe la credencial creada.
 - Validación de los campos obligatorios.
-- Comprobación de que no se intenta guardar una credencial inválida.
+- Comprobación de que las credenciales inválidas no se guardan.
 - Verificación del comportamiento cuando el repositorio es nulo.
-- Comprobación de los mensajes de excepción.
+- Comprobación de los mensajes de excepción esperados.
 
 Se utiliza un `FakeCredentialRepository` para comprobar las interacciones con el repositorio sin necesitar una implementación real de persistencia.
 
-</div>
 </details>
 
 <details>
 <summary>🧪 CredentialEncryptorTest</summary>
 
-<div style="background-color: #f2f2f2; padding: 12px; border-radius: 6px;">
-
 Pruebas unitarias del componente `CredentialEncryptor`.
 
 - Comprobación del cifrado correcto de datos.
-- Verificación del tamaño del resultado cifrado.
-- Comprobación de que cada operación genera un IV diferente.
+- Verificación del tamaño esperado del resultado cifrado.
+- Comprobación de que cada operación de cifrado genera un IV diferente.
 - Verificación de que dos operaciones de cifrado producen resultados diferentes.
 - Comprobación del rechazo de texto nulo.
-- Comprobación del rechazo de claves nulas.
+- Comprobación del rechazo de claves secretas nulas.
+- Comprobación del rechazo de claves que no utilizan AES.
 
-</div>
 </details>
 
 ### Ejecutar las pruebas
@@ -217,11 +209,11 @@ password-manager/
 
 - **Java 17:** lenguaje principal de desarrollo.
 - **Maven:** gestión de dependencias y construcción del proyecto.
-- **JUnit 5:** pruebas unitarias.
+- **JUnit 5:** framework de pruebas unitarias.
 - **Java Cryptography Architecture (JCA):** API criptográfica de Java.
 - **AES-GCM:** cifrado autenticado.
 - **Git y GitHub:** control de versiones y alojamiento del repositorio.
-- **IntelliJ IDEA:** entorno de desarrollo.
+- **IntelliJ IDEA:** entorno de desarrollo integrado.
 
 ## 📚 Documentación
 

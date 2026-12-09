@@ -6,6 +6,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
+import javax.crypto.spec.SecretKeySpec;
+
 import java.security.GeneralSecurityException;
 import java.nio.charset.StandardCharsets;
 
@@ -231,6 +233,41 @@ class CredentialEncryptorTest {
         assertThrows(
                 IllegalArgumentException.class,
                 () -> encryptor.encrypt(plaintextBytes, null)
+        );
+    }
+
+    /**
+     * Verifies that encryption rejects secret keys that do not use AES.
+     *
+     * <p>The test creates a DES key and attempts to encrypt plaintext
+     * using the CredentialEncryptor. Since the component only accepts
+     * AES keys, an IllegalArgumentException must be thrown.</p>
+     */
+    @Test
+    void shouldRejectNonAesSecretKey() throws GeneralSecurityException {
+
+        // Arrange: Prepare the plaintext and an incompatible secret key.
+
+        // Define sample plaintext data.
+        String plaintext = "Test password";
+
+        // Convert the plaintext into bytes using UTF-8 encoding.
+        byte[] plaintextBytes = plaintext.getBytes(StandardCharsets.UTF_8);
+
+        // Create a DES secret key using sample bytes.
+        // This key is only used to verify that non-AES algorithms are rejected.
+        SecretKey nonAesKey = new SecretKeySpec(new byte[8], "DES");
+
+        // Create the encryptor instance.
+        CredentialEncryptor encryptor = new CredentialEncryptor();
+
+        // Act & Assert: Verify that encryption rejects the incompatible key.
+
+        // The encrypt method must throw IllegalArgumentException because
+        // the provided secret key does not use the AES algorithm.
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> encryptor.encrypt(plaintextBytes, nonAesKey)
         );
     }
 

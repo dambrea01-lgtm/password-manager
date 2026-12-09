@@ -95,8 +95,6 @@ Test details are organized by class:
 <details>
 <summary>🧪 CredentialTest</summary>
 
-<div style="background-color: #f2f2f2; padding: 12px; border-radius: 6px;">
-
 Unit tests for the `Credential` entity.
 
 - Verify the creation of valid credentials.
@@ -106,13 +104,10 @@ Unit tests for the `Credential` entity.
 - Verify that the `notes` field accepts null, empty and blank values.
 - Check the expected exception messages.
 
-</div>
 </details>
 
 <details>
 <summary>🧪 CreateCredentialServiceTest</summary>
-
-<div style="background-color: #f2f2f2; padding: 12px; border-radius: 6px;">
 
 Unit tests for the `CreateCredentialService` application service.
 
@@ -125,13 +120,10 @@ Unit tests for the `CreateCredentialService` application service.
 
 A `FakeCredentialRepository` is used to verify repository interactions without requiring a real persistence implementation.
 
-</div>
 </details>
 
 <details>
 <summary>🧪 CredentialEncryptorTest</summary>
-
-<div style="background-color: #f2f2f2; padding: 12px; border-radius: 6px;">
 
 Unit tests for the `CredentialEncryptor` component.
 
@@ -141,8 +133,8 @@ Unit tests for the `CredentialEncryptor` component.
 - Check that two encryption operations produce different results.
 - Verify that null plaintext is rejected.
 - Verify that null secret keys are rejected.
+- Verify that non-AES secret keys are rejected.
 
-</div>
 </details>
 
 ### Running the Tests
