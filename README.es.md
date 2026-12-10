@@ -4,10 +4,10 @@
 
 Aplicación multiplataforma para gestionar credenciales de forma segura. El proyecto comienza como una aplicación de consola desarrollada en Java y evolucionará hacia una interfaz gráfica multiplataforma utilizando Flutter y Dart.
 
-## 🚀 Características
+## 🚀 Funcionalidades
 
 <details>
-<summary>✅ Características completadas (23)</summary>
+<summary>✅ Funcionalidades completadas (23)</summary>
 
 - [x] Configuración inicial del proyecto Java con Maven.
 - [x] Configuración del repositorio Git y GitHub.
@@ -15,18 +15,18 @@ Aplicación multiplataforma para gestionar credenciales de forma segura. El proy
 - [x] Documentación JavaDoc.
 - [x] Estructura del proyecto basada en Clean Architecture.
 - [x] Entidad `Credential` con validaciones.
-- [x] Generación automática de UUID.
-- [x] Fecha y hora de creación automática.
+- [x] Generación automática de identificadores UUID.
+- [x] Registro automático de la fecha y hora de creación.
 - [x] Campo opcional para notas.
-- [x] Eliminación automática de espacios al principio y al final de los campos de servicio y usuario.
+- [x] Eliminación automática de espacios al principio y al final de los campos de servicio y nombre de usuario.
 - [x] Configuración de JUnit 5.
 - [x] Pruebas parametrizadas para la validación de campos obligatorios.
 - [x] Interfaz `CredentialRepository`.
 - [x] Servicio de aplicación `CreateCredentialService`.
 - [x] Inyección de dependencias mediante constructor.
-- [x] Pruebas unitarias de la entidad `Credential`.
-- [x] Pruebas unitarias de `CreateCredentialService`.
-- [x] Implementación de un repositorio falso para las pruebas.
+- [x] Pruebas unitarias para la entidad `Credential`.
+- [x] Pruebas unitarias para `CreateCredentialService`.
+- [x] Implementación de un repositorio falso (*Fake Repository*) para las pruebas.
 - [x] Validación de dependencias y datos antes de guardar credenciales.
 - [x] Implementación del cifrado AES-GCM.
 - [x] Generación de IV aleatorio mediante `SecureRandom`.
@@ -36,15 +36,15 @@ Aplicación multiplataforma para gestionar credenciales de forma segura. El proy
 </details>
 
 <details>
-<summary>📋 Características planificadas (7)</summary>
+<summary>📋 Funcionalidades planificadas (7)</summary>
 
 - [ ] Derivar claves criptográficas a partir de una contraseña maestra utilizando PBKDF2.
-- [ ] Implementar almacenamiento local de credenciales cifradas.
-- [ ] Implementar autenticación mediante contraseña maestra.
+- [ ] Implementar el almacenamiento local de credenciales cifradas.
+- [ ] Implementar la autenticación mediante contraseña maestra.
 - [ ] Desarrollar un generador seguro de contraseñas.
-- [ ] Implementar búsqueda y filtrado de credenciales.
+- [ ] Implementar la búsqueda y el filtrado de credenciales.
 - [ ] Desarrollar una interfaz gráfica multiplataforma utilizando Flutter y Dart.
-- [ ] Incorporar nuevas funcionalidades de seguridad y gestión de credenciales.
+- [ ] Añadir nuevas funcionalidades de seguridad y gestión de credenciales.
 
 </details>
 
@@ -59,9 +59,9 @@ El proyecto sigue los principios de **Clean Architecture**, separando las respon
 | Infrastructure | Implementaciones técnicas, cifrado y persistencia. |
 | Presentation | Interacción con el usuario e interfaz de consola. |
 
-### Dirección de dependencias
+### Dirección de las dependencias
 
-Las dependencias deben dirigirse hacia el interior de la arquitectura, es decir, hacia su núcleo. Las capas externas pueden depender de las abstracciones internas, pero la capa de dominio no debe depender de detalles de infraestructura o presentación.
+Las dependencias deben dirigirse hacia el núcleo de la arquitectura. Las capas externas pueden depender de las abstracciones internas, pero la capa de dominio no debe depender de los detalles de infraestructura ni de presentación.
 
 ## 🔒 Seguridad y cifrado
 
@@ -76,13 +76,13 @@ Características de la implementación actual:
 - Vector de inicialización (IV) de 96 bits (12 bytes).
 - Etiqueta de autenticación de 128 bits.
 - Generación de un nuevo IV aleatorio mediante `SecureRandom` en cada operación de cifrado.
-- El IV se almacena junto al texto cifrado porque no necesita mantenerse en secreto.
+- El IV se almacena junto al texto cifrado, ya que no necesita mantenerse en secreto.
 - Verificación de autenticidad AES-GCM durante el descifrado.
 - Detección de modificaciones no autorizadas en los datos cifrados.
 - Rechazo del descifrado cuando se utiliza una clave AES incorrecta.
 - Rechazo de claves AES-128 y AES-192 tanto durante el cifrado como durante el descifrado.
 
-La derivación de claves, la protección mediante contraseña maestra y el almacenamiento local cifrado se implementarán en fases posteriores. La seguridad global también dependerá de la gestión de claves y de la protección de los datos almacenados localmente.
+La derivación de claves, la protección de la contraseña maestra y el almacenamiento local cifrado se implementarán en fases posteriores. La seguridad global también dependerá de la gestión de las claves y de la protección de los datos locales.
 
 ## 🧪 Pruebas
 
@@ -90,22 +90,22 @@ El proyecto utiliza **JUnit 5** para realizar pruebas unitarias.
 
 Las pruebas siguen el patrón **Arrange-Act-Assert (AAA)**:
 
-1. **Arrange:** Preparar los datos y objetos necesarios para la prueba.
-2. **Act:** Ejecutar el comportamiento que se quiere comprobar.
-3. **Assert:** Verificar que el resultado coincide con el comportamiento esperado.
+1. **Arrange (Preparar):** Preparar los datos y objetos necesarios para la prueba.
+2. **Act (Ejecutar):** Ejecutar el comportamiento que se desea comprobar.
+3. **Assert (Verificar):** Comprobar que el resultado coincide con el esperado.
 
 Los detalles de las pruebas están organizados por clase:
 
 <details>
 <summary>🧪 CredentialTest</summary>
 
-Pruebas unitarias de la entidad `Credential`.
+Pruebas unitarias para la entidad `Credential`.
 
 - Verificar la creación de credenciales válidas.
 - Comprobar que se generan identificadores únicos.
 - Verificar la fecha y hora de creación.
 - Validar los campos obligatorios (`service`, `username` y `password`).
-- Comprobar que el campo `notes` acepta valores nulos, vacíos y en blanco.
+- Comprobar que el campo `notes` admite valores nulos, vacíos y en blanco.
 - Comprobar los mensajes de excepción esperados.
 
 </details>
@@ -113,12 +113,12 @@ Pruebas unitarias de la entidad `Credential`.
 <details>
 <summary>🧪 CreateCredentialServiceTest</summary>
 
-Pruebas unitarias del servicio de aplicación `CreateCredentialService`.
+Pruebas unitarias para el servicio de aplicación `CreateCredentialService`.
 
-- Verificar que una credencial se crea y se guarda.
+- Verificar que una credencial se crea y se guarda correctamente.
 - Comprobar que el repositorio recibe la credencial creada.
 - Validar los campos obligatorios.
-- Verificar que las credenciales inválidas no se guardan.
+- Verificar que las credenciales no válidas no se guardan.
 - Comprobar el comportamiento cuando el repositorio es nulo.
 - Verificar los mensajes de excepción esperados.
 
@@ -129,7 +129,7 @@ Se utiliza un `FakeCredentialRepository` para comprobar las interacciones con el
 <details>
 <summary>🧪 CredentialEncryptorTest</summary>
 
-Pruebas unitarias del componente `CredentialEncryptor`.
+Pruebas unitarias para el componente `CredentialEncryptor`.
 
 **Pruebas de cifrado:**
 
@@ -139,7 +139,7 @@ Pruebas unitarias del componente `CredentialEncryptor`.
 - Comprobar que dos operaciones de cifrado producen resultados diferentes.
 - Verificar que se rechazan los datos originales nulos.
 - Verificar que se rechazan las claves secretas nulas.
-- Verificar que se rechazan las claves que no utilizan AES.
+- Verificar que se rechazan las claves secretas que no utilizan AES.
 - Verificar que se rechazan las claves AES-128.
 - Verificar que se rechazan las claves AES-192.
 
@@ -149,10 +149,10 @@ Pruebas unitarias del componente `CredentialEncryptor`.
 - Comprobar que los datos descifrados coinciden con el texto original.
 - Verificar que se rechazan los datos cifrados nulos.
 - Verificar que se rechazan las claves secretas nulas.
-- Verificar que se rechazan las claves que no utilizan AES.
+- Verificar que se rechazan las claves secretas que no utilizan AES.
 - Verificar que se rechazan los datos cifrados cuya longitud es inferior al mínimo requerido.
 - Verificar que se detectan las modificaciones en los datos cifrados.
-- Verificar que se rechaza el descifrado con una clave AES diferente.
+- Verificar que se rechaza el descifrado cuando se utiliza una clave AES diferente.
 - Verificar que se rechazan las claves AES-128.
 - Verificar que se rechazan las claves AES-192.
 
