@@ -82,7 +82,19 @@ Current implementation characteristics:
 - Decryption with an incorrect AES key is rejected.
 - AES-128 and AES-192 keys are rejected during both encryption and decryption.
 
-Key derivation, master password protection and local encrypted persistence will be implemented in later phases. Overall security will also depend on key management and the protection of local data.
+### Master Key Derivation
+
+The `MasterKeyDeriver` component has been introduced as the foundation for password-based cryptographic key derivation.
+
+Current implementation:
+
+- Generates random 16-byte (128-bit) salts using `SecureRandom`.
+- Provides input validation methods for master passwords and salts.
+- Includes unit tests for salt length and consecutive salt generation.
+
+PBKDF2 key derivation using HMAC-SHA-256 and master password authentication have not yet been implemented.
+
+Overall security will also depend on key management and the protection of local data.
 
 ## 🧪 Testing
 
@@ -158,6 +170,21 @@ Unit tests for the `CredentialEncryptor` component.
 
 </details>
 
+<details>
+<summary>🧪 MasterKeyDeriverTest</summary>
+
+Unit tests for the `MasterKeyDeriver` component.
+
+**Salt generation tests:**
+
+- Verify that generated salts are not null.
+- Check that generated salts contain exactly 16 bytes (128 bits).
+- Verify that consecutive salt generation operations produce different values.
+
+These tests verify the expected behavior of the random salt generation mechanism. Random generation cannot mathematically guarantee that collisions will never occur.
+
+</details>
+
 ### Running the Tests
 
 To execute all unit tests from the project root directory:
@@ -218,7 +245,8 @@ password-manager/
 │                   │
 │                   └── infrastructure/
 │                       └── security/
-│                           └── CredentialEncryptorTest.java
+│                           ├── CredentialEncryptorTest.java
+│                           └── MasterKeyDeriverTest.java
 │
 ├── .gitignore
 ├── pom.xml
