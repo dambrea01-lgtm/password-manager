@@ -195,8 +195,10 @@ password-manager/
 │   │               │
 │   │               ├── infrastructure/
 │   │               │   ├── persistence/
+│   │               │   │
 │   │               │   └── security/
-│   │               │       └── CredentialEncryptor.java
+│   │               │       ├── CredentialEncryptor.java
+│   │               │       └── MasterKeyDeriver.java
 │   │               │
 │   │               └── presentation/
 │   │                   └── console/
@@ -239,6 +241,8 @@ password-manager/
 ## 📚 Documentación
 
 El código fuente incluye documentación JavaDoc en inglés, que describe las clases, métodos, parámetros, valores de retorno y excepciones.
+
+La configuración de JavaDoc incluye también los miembros privados para permitir consultar la documentación de la implementación interna.
 
 Para generar la documentación JavaDoc:
 
