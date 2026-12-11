@@ -85,20 +85,41 @@ public class MasterKeyDeriver {
     private final SecureRandom secureRandom = new SecureRandom();
 
     /**
-     * Generates a cryptographically secure random salt.
+     * Generates a cryptographically secure random salt for a new
+     * password-based key derivation context.
      *
-     * <p>The generated salt contains 16 bytes (128 bits) and is used
-     * during the PBKDF2 key derivation process.</p>
+     * <p>The method creates a salt containing exactly
+     * {@value #SALT_LENGTH_BYTES} bytes (128 bits) using the
+     * {@link SecureRandom} class.</p>
      *
-     * <p>A new salt should be generated for each independent key
-     * derivation. Using a different salt prevents identical master
-     * passwords from automatically producing identical derived keys.</p>
+     * <p><strong>Salt lifecycle:</strong></p>
+     * <ul>
+     *     <li>When a new vault is created, generate a fresh salt and
+     *         store it alongside the vault's encrypted data or metadata.</li>
      *
-     * <p>The salt is not a secret value. It must be stored alongside
-     * the encrypted vault data because the same salt is required
-     * to derive the original key again.</p>
+     *     <li>When the same vault is unlocked again, reuse its previously
+     *         stored salt together with the supplied master password.
+     *         This is necessary to derive the same encryption key.</li>
      *
-     * @return a newly generated 16-byte random salt.
+     *     <li>Do not generate a new salt every time the vault is unlocked.
+     *         Doing so would produce a different derived key, preventing
+     *         the application from decrypting the existing data.</li>
+     *
+     *     <li>When creating a new vault or intentionally changing its
+     *         encryption key, generate a new salt and coordinate its
+     *         storage with the corresponding key derivation and encryption
+     *         process.</li>
+     * </ul>
+     *
+     * <p>The salt is not a secret and does not need to be encrypted.
+     * Its purpose is to ensure that identical master passwords can
+     * produce different derived keys when different salts are used.</p>
+     *
+     * @return a newly generated random salt containing exactly
+     *         {@value #SALT_LENGTH_BYTES} bytes.
+     *
+     * @see SecureRandom
+     * @see #deriveKey(char[], byte[])
      */
     public byte[] generateSalt() {
 

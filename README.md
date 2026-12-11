@@ -7,7 +7,7 @@ A multiplatform application for securely managing credentials. The project start
 ## 🚀 Features
 
 <details>
-<summary>✅ Completed features (24)</summary>
+<summary>✅ Completed features (28)</summary>
 
 - [x] Initial Java project setup with Maven.
 - [x] Git and GitHub repository configuration.
@@ -33,6 +33,10 @@ A multiplatform application for securely managing credentials. The project start
 - [x] AES-GCM decryption with authentication verification.
 - [x] AES-256 key validation, rejecting keys with other sizes.
 - [x] PBKDF2-HMAC-SHA-256 master key derivation implementation.
+- [x] Unit tests for `CredentialEncryptor`.
+- [x] Unit tests for PBKDF2 key derivation and salt generation.
+- [x] Master password and salt validation tests.
+- [x] Integration tests between `MasterKeyDeriver` and `CredentialEncryptor`.
 
 </details>
 
@@ -65,6 +69,11 @@ Dependencies should point inward towards the core of the architecture. Outer lay
 
 ## 🔒 Security and Encryption
 
+The project implements two complementary cryptographic components: authenticated encryption using AES-256-GCM and master key derivation using PBKDF2-HMAC-SHA-256.
+
+<details>
+<summary>🔐 AES-256-GCM Encryption and Decryption</summary>
+
 The project uses **AES-256-GCM** as its authenticated encryption algorithm.
 
 Current implementation characteristics:
@@ -82,7 +91,18 @@ Current implementation characteristics:
 - Decryption with an incorrect AES key is rejected.
 - AES-128 and AES-192 keys are rejected during both encryption and decryption.
 
-### Master Key Derivation
+The encrypted data format is:
+
+```text
+[12-byte IV][Ciphertext + 128-bit Authentication Tag]
+```
+
+The `CredentialEncryptor` component is responsible for encryption and decryption operations.
+
+</details>
+
+<details>
+<summary>🔑 Master Key Derivation with PBKDF2</summary>
 
 The `MasterKeyDeriver` component derives AES-256 secret keys from a master password using **PBKDF2 with HMAC-SHA-256**.
 
@@ -92,6 +112,7 @@ Current implementation characteristics:
 - Validates master passwords, rejecting null, empty and whitespace-only values.
 - Validates salts, requiring exactly 16 bytes.
 - Uses `PBKDF2WithHmacSHA256` as the key derivation algorithm.
+- Uses an iteration count of 600,000.
 - Derives a 256-bit (32-byte) key compatible with `CredentialEncryptor`.
 - Uses `PBEKeySpec` to provide the password, salt, iteration count and requested key length to the derivation algorithm.
 - Uses `SecretKeyFactory` to perform the PBKDF2 derivation.
@@ -100,13 +121,30 @@ Current implementation characteristics:
 - Overwrites the temporary derived key byte array after creating the AES secret key.
 - Converts cryptographic failures into `IllegalStateException`, preserving the original exception as the cause.
 
+### Salt Management
+
+The salt is not secret and can be stored alongside the encrypted vault data or its metadata.
+
+- A new random salt is generated when creating a new vault.
+- The previously stored salt must be reused when unlocking the same vault.
+- A new salt should be generated when creating a different vault or intentionally establishing a new key derivation context.
+- Generating a new salt for every unlock attempt would produce a different derived key and prevent decryption of the existing data.
+
+### Iteration Count
+
 The current iteration count is set to 600,000 as an initial configuration value. It has not yet been benchmarked or established as the final project setting. Its suitability must be reviewed against current security guidance and measured on the target environment.
 
-The caller remains responsible for clearing the original master password `char[]` when it is no longer required. Clearing temporary arrays reduces exposure of sensitive data in memory, but does not guarantee that every internal copy has been erased.
+### Sensitive Data Handling
+
+The caller remains responsible for clearing the original master password `char[]` when it is no longer required.
+
+Clearing temporary arrays reduces exposure of sensitive data in memory, but does not guarantee that every internal copy has been erased.
 
 Master password authentication and local persistence of encrypted credentials have not yet been implemented.
 
 Overall security will also depend on key management and the protection of local data.
+
+</details>
 
 ## 🧪 Testing
 
@@ -189,13 +227,34 @@ Unit tests for the `MasterKeyDeriver` component.
 
 **Salt generation tests:**
 
-- Verify that generated salts are not null.
-- Check that generated salts contain exactly 16 bytes (128 bits).
+- Verify that generated salts contain exactly 16 bytes (128 bits).
 - Verify that consecutive salt generation operations produce different values.
+- Verify that each salt generation operation returns an independent array.
 
 These tests verify the expected behavior of the random salt generation mechanism. Random generation cannot mathematically guarantee that collisions will never occur.
 
-Unit tests for PBKDF2 key derivation and master password validation are still pending.
+**Key derivation tests:**
+
+- Verify that a valid AES-256 secret key is returned.
+- Verify that the same master password and salt produce the same derived key.
+- Verify that different salts produce different derived keys.
+- Verify that the derived key always contains 256 bits (32 bytes).
+- Verify that the original master password array is not modified.
+- Verify that repeated key derivation does not modify the original master password.
+
+**Master password and salt validation tests:**
+
+- Verify that null master passwords are rejected.
+- Verify that empty master passwords are rejected.
+- Verify that whitespace-only master passwords are rejected.
+- Verify that null salts are rejected.
+- Verify that salts with an invalid length are rejected.
+- Verify that an invalid salt does not cause the original master password to be modified.
+
+**Integration tests:**
+
+- Verify that a derived AES-256 key works correctly with `CredentialEncryptor` for encryption and decryption.
+- Verify that a key derived from a different master password cannot decrypt data encrypted with the original derived key.
 
 </details>
 
@@ -287,11 +346,13 @@ The source code includes JavaDoc documentation in English, describing classes, m
 
 The JavaDoc configuration includes private members to make the implementation documentation available.
 
-To generate JavaDoc documentation:
+To generate JavaDoc documentation from the project root directory:
 
 ```bash
-mvn javadoc:javadoc
+mvn clean javadoc:javadoc
 ```
+
+The `clean` goal removes previously generated build files before generating fresh documentation. This helps prevent outdated JavaDoc files from remaining in the output directory.
 
 The generated documentation is available at:
 
