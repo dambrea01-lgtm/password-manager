@@ -192,6 +192,175 @@ public class MasterKeyDeriver {
     }
 
 
+    /**
+     * Derives an AES-256 secret key from a master password and a salt
+     * using the PBKDF2 key derivation function with HMAC-SHA-256.
+     *
+     * <p>The master password is processed together with the provided
+     * salt and a configurable iteration count to derive a
+     * cryptographic key containing 256 bits (32 bytes).</p>
+     *
+     * <p>The resulting key is compatible with the AES-256-GCM
+     * encryption mechanism implemented by {@link CredentialEncryptor}.</p>
+     *
+     * <p>The supplied password array is not modified by this method.
+     * The caller remains responsible for clearing its contents
+     * when they are no longer required.</p>
+     *
+     * @param masterPassword the master password used as the input
+     *                       for key derivation.
+     * @param salt the 16-byte random salt used during derivation.
+     * @return an AES secret key containing 256 bits.
+     * @throws IllegalArgumentException if the password or salt
+     *                                  does not satisfy the validation rules.
+     * @throws IllegalStateException if the configured key derivation
+     *                               algorithm is unavailable or fails.
+     *
+     * <p><strong>Classes involved in key derivation:</strong></p>
+     *
+     * <ul>
+     *     <li>{@link PBEKeySpec}: Holds the master password, salt,
+     *         iteration count and requested key length. Its
+     *         {@link PBEKeySpec#clearPassword()} method clears its
+     *         internal password copy when it is no longer needed.</li>
+     *
+     *     <li>{@link SecretKeyFactory}: Creates a secret key using
+     *         the configured PBKDF2-HMAC-SHA-256 algorithm.</li>
+     *
+     *     <li>{@link SecretKeySpec}: Wraps the derived key bytes
+     *         in an object that represents an AES secret key.</li>
+     *
+     *     <li>{@link GeneralSecurityException}: Represents security-related
+     *         failures that may occur while obtaining the key factory
+     *         or deriving the secret key.</li>
+     *
+     *     <li>{@link Arrays}: Provides methods such as
+     *         {@link Arrays#fill(byte[], byte)} to overwrite temporary
+     *         key material after it has been used.</li>
+     * </ul>
+     */
+    public SecretKey deriveKey(char[] masterPassword, byte[] salt) {
+
+        // Validate the master password before starting the derivation process.
+        // This prevents null, empty or whitespace-only passwords from being used.
+        validateMasterPassword(masterPassword);
+
+        // Validate the salt to ensure it has the required length of 16 bytes.
+        // A valid salt is necessary for the PBKDF2 derivation process.
+        validateSalt(salt);
+
+        // Create a PBEKeySpec containing all parameters required by PBKDF2:
+        //
+        // - masterPassword: the password from which the key will be derived.
+        // - salt: a random value that helps prevent identical passwords
+        //   from producing identical derived keys.
+        // - ITERATION_COUNT: the number of derivation iterations.
+        // - KEY_LENGTH_BITS: the desired length of the resulting key (256 bits).
+        //
+        // PBEKeySpec maintains its own internal copy of the password.
+        // This copy must be cleared with clearPassword() when no longer needed.
+        PBEKeySpec keySpec = new PBEKeySpec(
+                masterPassword,
+                salt,
+                ITERATION_COUNT,
+                KEY_LENGTH_BITS
+        );
+
+        // Initialize the temporary key byte array to null.
+        // It will receive the derived key material inside the try block.
+        // Initializing it here allows the finally block to access it safely,
+        // even if an exception occurs before key derivation is completed.
+        byte[] derivedKeyBytes = null;
+
+        try {
+
+            // Obtain a SecretKeyFactory configured with PBKDF2 and HMAC-SHA-256.
+            // This factory provides the cryptographic implementation
+            // responsible for deriving a secret key from the supplied parameters.
+            SecretKeyFactory secretKeyFactory =
+                    SecretKeyFactory.getInstance(DERIVATION_ALGORITHM);
+
+            // Execute the PBKDF2 key derivation process using the parameters
+            // stored in the PBEKeySpec object.
+            //
+            // 1. generateSecret(keySpec):
+            //    Performs the actual PBKDF2 derivation using the master password,
+            //    salt, iteration count and requested key length.
+            //
+            // 2. getEncoded():
+            //    Extracts the raw binary representation of the derived secret key
+            //    as a byte array.
+            //
+            // The resulting byte array contains the derived key material.
+            // These bytes are sensitive cryptographic data and must be cleared
+            // when they are no longer needed.
+            derivedKeyBytes =
+                    secretKeyFactory.generateSecret(keySpec).getEncoded();
+
+            // Verify that the cryptographic provider returned encoded key material.
+            // A null result means that the derived key cannot be represented
+            // as a byte array, so it cannot be used to construct an AES key.
+            if (derivedKeyBytes == null) {
+                throw new IllegalStateException(
+                        "The key derivation provider returned no encoded key material."
+                );
+            }
+
+            // Verify that the derived key contains exactly 32 bytes (256 bits).
+            // This ensures that the resulting key has the expected AES-256 length.
+            if (derivedKeyBytes.length != KEY_LENGTH_BITS / Byte.SIZE) {
+                throw new IllegalStateException(
+                        "The key derivation provider returned an invalid key length."
+                );
+            }
+
+            // Create an AES secret key from the derived key bytes.
+            //
+            // SecretKeySpec implements the SecretKey interface and associates
+            // the supplied byte array with the AES algorithm.
+            //
+            // Its constructor copies the supplied key bytes, allowing the temporary
+            // derivedKeyBytes array to be cleared later without affecting the AES key.
+            SecretKey secretKey = new SecretKeySpec(derivedKeyBytes, "AES");
+
+            // Return the derived AES-256 secret key.
+            //
+            // The finally block will still execute before the method returns,
+            // ensuring that temporary sensitive data is cleaned up.
+            return secretKey;
+
+        }catch(GeneralSecurityException exception){
+
+            // Convert checked cryptographic exceptions into IllegalStateException.
+            //
+            // This provides a consistent exception contract for callers of this method.
+            // The original exception is preserved as the cause to retain diagnostic
+            // information without exposing sensitive password or key material.
+            throw new IllegalStateException(
+                    "Unable to derive the master encryption key.",
+                    exception
+            );
+
+        } finally{
+
+            // Clear the internal password copy maintained by PBEKeySpec.
+            // This reduces the time that the copied password remains in memory.
+            keySpec.clearPassword();
+
+            // Overwrite the temporary derived key byte array with zeros.
+            //
+            // SecretKeySpec has already copied the key bytes into its own storage,
+            // so clearing this temporary array does not invalidate the returned key.
+            //
+            // The null check prevents an error if key derivation failed before
+            // the temporary array was initialized with key material.
+            if (derivedKeyBytes != null) {
+                Arrays.fill(derivedKeyBytes, (byte) 0);
+            }
+        }
+    }
+
+
 
 
 

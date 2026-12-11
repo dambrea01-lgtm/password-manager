@@ -7,7 +7,7 @@ A multiplatform application for securely managing credentials. The project start
 ## 🚀 Features
 
 <details>
-<summary>✅ Completed features (23)</summary>
+<summary>✅ Completed features (24)</summary>
 
 - [x] Initial Java project setup with Maven.
 - [x] Git and GitHub repository configuration.
@@ -32,13 +32,13 @@ A multiplatform application for securely managing credentials. The project start
 - [x] Random IV generation using `SecureRandom`.
 - [x] AES-GCM decryption with authentication verification.
 - [x] AES-256 key validation, rejecting keys with other sizes.
+- [x] PBKDF2-HMAC-SHA-256 master key derivation implementation.
 
 </details>
 
 <details>
-<summary>📋 Planned features (7)</summary>
+<summary>📋 Planned features (6)</summary>
 
-- [ ] Derive cryptographic keys from a master password using PBKDF2.
 - [ ] Implement local persistence of encrypted credentials.
 - [ ] Implement master password authentication.
 - [ ] Develop a secure password generator.
@@ -84,15 +84,27 @@ Current implementation characteristics:
 
 ### Master Key Derivation
 
-The `MasterKeyDeriver` component has been introduced as the foundation for password-based cryptographic key derivation.
+The `MasterKeyDeriver` component derives AES-256 secret keys from a master password using **PBKDF2 with HMAC-SHA-256**.
 
-Current implementation:
+Current implementation characteristics:
 
-- Generates random 16-byte (128-bit) salts using `SecureRandom`.
-- Provides input validation methods for master passwords and salts.
-- Includes unit tests for salt length and consecutive salt generation.
+- Generates cryptographically secure random salts containing 16 bytes (128 bits) using `SecureRandom`.
+- Validates master passwords, rejecting null, empty and whitespace-only values.
+- Validates salts, requiring exactly 16 bytes.
+- Uses `PBKDF2WithHmacSHA256` as the key derivation algorithm.
+- Derives a 256-bit (32-byte) key compatible with `CredentialEncryptor`.
+- Uses `PBEKeySpec` to provide the password, salt, iteration count and requested key length to the derivation algorithm.
+- Uses `SecretKeyFactory` to perform the PBKDF2 derivation.
+- Uses `SecretKeySpec` to represent the derived bytes as an AES secret key.
+- Clears the internal password copy held by `PBEKeySpec` after the derivation attempt.
+- Overwrites the temporary derived key byte array after creating the AES secret key.
+- Converts cryptographic failures into `IllegalStateException`, preserving the original exception as the cause.
 
-PBKDF2 key derivation using HMAC-SHA-256 and master password authentication have not yet been implemented.
+The current iteration count is set to 600,000 as an initial configuration value. It has not yet been benchmarked or established as the final project setting. Its suitability must be reviewed against current security guidance and measured on the target environment.
+
+The caller remains responsible for clearing the original master password `char[]` when it is no longer required. Clearing temporary arrays reduces exposure of sensitive data in memory, but does not guarantee that every internal copy has been erased.
+
+Master password authentication and local persistence of encrypted credentials have not yet been implemented.
 
 Overall security will also depend on key management and the protection of local data.
 
@@ -183,6 +195,8 @@ Unit tests for the `MasterKeyDeriver` component.
 
 These tests verify the expected behavior of the random salt generation mechanism. Random generation cannot mathematically guarantee that collisions will never occur.
 
+Unit tests for PBKDF2 key derivation and master password validation are still pending.
+
 </details>
 
 ### Running the Tests
@@ -262,13 +276,14 @@ password-manager/
 - **Maven:** Dependency management and project build.
 - **JUnit 5:** Unit testing framework.
 - **Java Cryptography Architecture (JCA):** Java cryptographic API.
+- **PBKDF2-HMAC-SHA-256:** Password-based key derivation.
 - **AES-256-GCM:** Authenticated encryption.
 - **Git and GitHub:** Version control and repository hosting.
 - **IntelliJ IDEA:** Integrated development environment.
 
 ## 📚 Documentation
 
-The source code includes JavaDoc documentation in English, describing classes, methods, parameters, return values and exceptions.
+The source code includes JavaDoc documentation in English, describing classes, methods, parameters, return values, exceptions and relevant implementation details.
 
 The JavaDoc configuration includes private members to make the implementation documentation available.
 
@@ -276,6 +291,12 @@ To generate JavaDoc documentation:
 
 ```bash
 mvn javadoc:javadoc
+```
+
+The generated documentation is available at:
+
+```text
+target/reports/apidocs/index.html
 ```
 
 ## 🎯 Learning Objectives
@@ -287,13 +308,14 @@ This project aims to develop practical knowledge of:
 - Dependency injection.
 - Unit testing and parameterized testing.
 - Secure programming and applied cryptography.
+- Password-based cryptographic key derivation.
 - Local data persistence.
 - Multiplatform development with Flutter and Dart.
 - Professional Git and GitHub workflows.
 
 ## ⚠️ Security Notice
 
-This project is intended for educational purposes. It should not be used to store real passwords or sensitive information until all necessary security measures have been implemented and reviewed.
+This project is intended for educational purposes. It should not be used to store real passwords or sensitive information until all necessary security measures have been implemented, tested and reviewed.
 
 ---
 
