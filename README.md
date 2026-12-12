@@ -7,7 +7,7 @@ A multiplatform application for securely managing credentials. The project start
 ## 🚀 Features
 
 <details>
-<summary>✅ Completed features (31)</summary>
+<summary>✅ Completed features (32)</summary>
 
 - [x] Initial Java project setup with Maven.
 - [x] Git and GitHub repository configuration.
@@ -40,13 +40,14 @@ A multiplatform application for securely managing credentials. The project start
 - [x] Integration tests between `MasterKeyDeriver` and `CredentialEncryptor`.
 - [x] `InMemoryCredentialRepository` implementation.
 - [x] Unit tests for `InMemoryCredentialRepository`.
+- [x] Jackson Databind dependency added for JSON processing.
 
 </details>
 
 <details>
 <summary>📋 Planned features (6)</summary>
 
-- [ ] Implement local persistence of encrypted credentials.
+- [ ] Implement local persistence of encrypted credentials using JSON.
 - [ ] Implement master password authentication.
 - [ ] Develop a secure password generator.
 - [ ] Implement credential search and filtering.
@@ -107,17 +108,55 @@ This implementation allows application services to work with a concrete reposito
 
 ### Local File Persistence
 
-The next stage will introduce local persistence.
+The next stage will introduce local file persistence using JSON as the storage format.
 
 The goal is to store encrypted credential data so that it remains available after the application terminates.
 
-The local persistence implementation will need to work together with the cryptographic components:
+**Jackson Databind** has been added as a Maven dependency to support JSON serialization and deserialization. The project has successfully compiled after adding this dependency.
+
+The planned JSON structure is:
+
+```json
+{
+  "formatVersion": 1,
+  "salt": "BASE64_ENCODED_SALT",
+  "credentials": [
+    {
+      "id": "CREDENTIAL_UUID",
+      "encryptedData": "BASE64_ENCODED_ENCRYPTED_DATA"
+    }
+  ]
+}
+```
+
+**Planned structure fields:**
+
+- `formatVersion`: identifies the storage format version and allows future format changes.
+- `salt`: contains the Base64-encoded salt required to derive the master key when unlocking the vault.
+- `credentials`: contains the encrypted credential records.
+- `id`: identifies each credential using its UUID.
+- `encryptedData`: contains the encrypted credential information, encoded in Base64 for JSON storage.
+
+The complete credential information, including service, username, password and notes, is intended to be encrypted before storage. The UUID is retained as an identifier outside the encrypted data.
+
+The encrypted binary data will preserve the format already implemented by `CredentialEncryptor`:
+
+```text
+[12-byte IV][Ciphertext + 128-bit Authentication Tag]
+```
+
+The IV is included with the encrypted data because it is required for decryption and does not need to be secret.
+
+**Planned responsibilities of the cryptographic components:**
 
 - `MasterKeyDeriver` will derive the AES-256 key from the master password and the vault salt.
 - `CredentialEncryptor` will encrypt and decrypt credential data.
-- The salt and encrypted data will need to be stored and retrieved consistently.
+- Jackson will serialize and deserialize the JSON storage structure.
+- The persistence implementation will store and retrieve the salt and encrypted credential records.
 
-Permanent local file persistence has not yet been implemented.
+The master password and derived AES key must never be stored in the JSON file.
+
+Local JSON file persistence has not yet been implemented. The structure above is the planned design, not an existing file format.
 
 ## 🔒 Security and Encryption
 
@@ -347,7 +386,7 @@ To clean previous build files and compile the project:
 mvn clean compile
 ```
 
-The project compiles successfully with Java 17, and the complete test suite passes.
+The project compiles successfully with Java 17. The complete test suite has passed in the previous verification cycle. Jackson's addition has also been verified with a successful Maven compilation.
 
 ## 📁 Project Structure
 
@@ -420,6 +459,7 @@ password-manager/
 
 - **Java 17:** Main development language.
 - **Maven:** Dependency management and project build.
+- **Jackson Databind:** JSON serialization and deserialization (added for the upcoming local persistence implementation).
 - **JUnit 5:** Unit testing framework.
 - **Java Cryptography Architecture (JCA):** Java cryptographic API.
 - **PBKDF2-HMAC-SHA-256:** Password-based key derivation.
@@ -457,6 +497,7 @@ This project aims to develop practical knowledge of:
 - Unit testing and parameterized testing.
 - Secure programming and applied cryptography.
 - Password-based cryptographic key derivation.
+- JSON serialization and deserialization.
 - Local data persistence.
 - Multiplatform development with Flutter and Dart.
 - Professional Git and GitHub workflows.

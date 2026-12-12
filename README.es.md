@@ -1,13 +1,13 @@
-# 🔐 Gestor de Contraseñas
+# 🔐 Password Manager
 
 [🇬🇧 English](README.md) | [🇪🇸 Español](README.es.md)
 
-Una aplicación multiplataforma para gestionar credenciales de forma segura. El proyecto comienza como una aplicación de línea de comandos desarrollada en Java y evolucionará hacia una interfaz gráfica multiplataforma utilizando Flutter y Dart.
+Una aplicación multiplataforma para gestionar credenciales de forma segura. El proyecto comienza como una aplicación de consola desarrollada en Java y evolucionará hacia una interfaz gráfica multiplataforma utilizando Flutter y Dart.
 
 ## 🚀 Características
 
 <details>
-<summary>✅ Características completadas (31)</summary>
+<summary>✅ Características completadas (32)</summary>
 
 - [x] Configuración inicial del proyecto Java con Maven.
 - [x] Configuración del repositorio Git y GitHub.
@@ -16,9 +16,9 @@ Una aplicación multiplataforma para gestionar credenciales de forma segura. El 
 - [x] Estructura del proyecto basada en Clean Architecture.
 - [x] Entidad `Credential` con validaciones.
 - [x] Generación automática de UUID.
-- [x] Marca de tiempo de creación automática.
+- [x] Fecha de creación automática.
 - [x] Campo opcional para notas.
-- [x] Eliminación automática de espacios al principio y al final de los campos de servicio y nombre de usuario.
+- [x] Eliminación automática de espacios al principio y al final de los campos de servicio y usuario.
 - [x] Configuración de JUnit 5.
 - [x] Tests parametrizados para la validación de campos obligatorios.
 - [x] Interfaz `CredentialRepository`.
@@ -27,41 +27,42 @@ Una aplicación multiplataforma para gestionar credenciales de forma segura. El 
 - [x] Inyección de dependencias mediante constructor.
 - [x] Tests unitarios para la entidad `Credential`.
 - [x] Tests unitarios para `CreateCredentialService`.
-- [x] Implementación de un repositorio falso para los tests.
+- [x] Implementación de un Fake Repository para los tests.
 - [x] Validación de dependencias y datos de entrada antes de guardar credenciales.
 - [x] Implementación del cifrado AES-GCM.
 - [x] Generación de IV aleatorios mediante `SecureRandom`.
-- [x] Descifrado AES-GCM con verificación de autenticación.
+- [x] Descifrado AES-GCM con verificación de autenticidad.
 - [x] Validación de claves AES-256, rechazando claves de otros tamaños.
 - [x] Implementación de derivación de claves maestras mediante PBKDF2-HMAC-SHA-256.
 - [x] Tests unitarios para `CredentialEncryptor`.
-- [x] Tests unitarios para la derivación de claves PBKDF2 y la generación de salts.
+- [x] Tests unitarios para la derivación de claves PBKDF2 y la generación de salt.
 - [x] Tests de validación de contraseña maestra y salt.
 - [x] Tests de integración entre `MasterKeyDeriver` y `CredentialEncryptor`.
 - [x] Implementación de `InMemoryCredentialRepository`.
 - [x] Tests unitarios para `InMemoryCredentialRepository`.
+- [x] Incorporación de la dependencia Jackson Databind para el procesamiento JSON.
 
 </details>
 
 <details>
 <summary>📋 Características planificadas (6)</summary>
 
-- [ ] Implementar persistencia local de credenciales cifradas.
+- [ ] Implementar persistencia local de credenciales cifradas utilizando JSON.
 - [ ] Implementar autenticación mediante contraseña maestra.
 - [ ] Desarrollar un generador seguro de contraseñas.
 - [ ] Implementar búsqueda y filtrado de credenciales.
 - [ ] Desarrollar una interfaz gráfica multiplataforma utilizando Flutter y Dart.
-- [ ] Añadir más funcionalidades de seguridad y gestión de credenciales.
+- [ ] Añadir nuevas funcionalidades de seguridad y gestión de credenciales.
 
 </details>
 
 ## 🏗️ Arquitectura del Proyecto
 
-El proyecto sigue los principios de **Clean Architecture**, separando las responsabilidades en diferentes capas para mejorar la mantenibilidad, la capacidad de realizar tests y el desarrollo futuro.
+El proyecto sigue los principios de **Clean Architecture**, separando las responsabilidades en diferentes capas para mejorar el mantenimiento, la capacidad de realizar tests y el desarrollo futuro.
 
 | Capa | Responsabilidad |
 |---|---|
-| Domain | Entidades, reglas de negocio e interfaces de repositorio. |
+| Domain | Entidades, reglas de negocio e interfaces de repositorios. |
 | Application | Casos de uso y lógica de aplicación. |
 | Infrastructure | Implementaciones técnicas, cifrado y persistencia. |
 | Presentation | Interacción con el usuario e interfaz de línea de comandos. |
@@ -78,17 +79,17 @@ La implementación de la persistencia se está desarrollando de forma incrementa
 
 La primera implementación concreta del repositorio es `InMemoryCredentialRepository`, ubicada en el paquete de persistencia de infraestructura.
 
-Su propósito es proporcionar una implementación sencilla del repositorio que almacena credenciales en memoria mientras la aplicación está en ejecución.
+Su propósito es proporcionar una implementación sencilla del repositorio que almacena las credenciales en memoria mientras la aplicación está en ejecución.
 
 Esta implementación permite que los servicios de aplicación trabajen con un repositorio concreto sin introducir todavía gestión de archivos ni almacenamiento permanente.
 
-**Características actuales de la implementación:**
+**Características de la implementación actual:**
 
 <details>
 <summary>📦 Características del repositorio en memoria</summary>
 
 - Implementa la interfaz `CredentialRepository`.
-- Utiliza un `ArrayList` para almacenar credenciales en memoria.
+- Utiliza un `ArrayList` para almacenar las credenciales en memoria.
 - Implementa `save()` para añadir credenciales a la colección interna.
 - Rechaza credenciales nulas mediante `Objects.requireNonNull()`.
 - Implementa `findAll()` para recuperar todas las credenciales almacenadas.
@@ -96,8 +97,8 @@ Esta implementación permite que los servicios de aplicación trabajen con un re
 - Devuelve una lista vacía cuando no hay credenciales almacenadas.
 - Conserva el orden de inserción.
 - No proporciona almacenamiento permanente.
-- Los datos almacenados se pierden cuando finaliza la aplicación.
-- No es thread-safe y está pensado para el flujo de trabajo actual de la aplicación, que es de un único hilo.
+- Los datos almacenados se pierden cuando termina la aplicación.
+- No es thread-safe y está diseñado para el flujo de trabajo actual, que es de un único hilo.
 
 </details>
 
@@ -107,17 +108,55 @@ Esta implementación permite que los servicios de aplicación trabajen con un re
 
 ### Persistencia en Archivos Locales
 
-La siguiente etapa consistirá en introducir persistencia local.
+La siguiente etapa introducirá persistencia en archivos locales utilizando JSON como formato de almacenamiento.
 
-El objetivo es almacenar los datos de las credenciales cifrados para que sigan estando disponibles después de cerrar la aplicación.
+El objetivo es almacenar los datos de las credenciales cifrados para que sigan disponibles después de cerrar la aplicación.
 
-La implementación de persistencia local tendrá que trabajar conjuntamente con los componentes criptográficos:
+Se ha añadido **Jackson Databind** como dependencia de Maven para permitir la serialización y deserialización de JSON. El proyecto ha compilado correctamente después de incorporar esta dependencia.
 
-- `MasterKeyDeriver` derivará la clave AES-256 a partir de la contraseña maestra y el salt del almacén.
+La estructura JSON prevista es la siguiente:
+
+```json
+{
+  "formatVersion": 1,
+  "salt": "BASE64_ENCODED_SALT",
+  "credentials": [
+    {
+      "id": "CREDENTIAL_UUID",
+      "encryptedData": "BASE64_ENCODED_ENCRYPTED_DATA"
+    }
+  ]
+}
+```
+
+**Campos de la estructura prevista:**
+
+- `formatVersion`: identifica la versión del formato de almacenamiento y permite realizar cambios en el futuro.
+- `salt`: contiene el salt codificado en Base64, necesario para derivar la clave maestra al desbloquear la bóveda.
+- `credentials`: contiene los registros de credenciales cifrados.
+- `id`: identifica cada credencial mediante su UUID.
+- `encryptedData`: contiene la información cifrada de la credencial, codificada en Base64 para poder almacenarla en JSON.
+
+Toda la información de la credencial, incluidos el servicio, el usuario, la contraseña y las notas, está prevista para ser cifrada antes de almacenarse. El UUID se conservará como identificador fuera de los datos cifrados.
+
+Los datos binarios cifrados mantendrán el formato que ya implementa `CredentialEncryptor`:
+
+```text
+[IV de 12 bytes][Texto cifrado + etiqueta de autenticación de 128 bits]
+```
+
+El IV se incluye junto con los datos cifrados porque es necesario para el descifrado y no necesita mantenerse en secreto.
+
+**Responsabilidades previstas de los componentes criptográficos:**
+
+- `MasterKeyDeriver` derivará la clave AES-256 a partir de la contraseña maestra y el salt de la bóveda.
 - `CredentialEncryptor` cifrará y descifrará los datos de las credenciales.
-- El salt y los datos cifrados deberán almacenarse y recuperarse de forma coherente.
+- Jackson serializará y deserializará la estructura JSON de almacenamiento.
+- La implementación de persistencia almacenará y recuperará el salt y los registros de credenciales cifrados.
 
-La persistencia permanente en archivos locales todavía no está implementada.
+La contraseña maestra y la clave AES derivada nunca deben almacenarse en el archivo JSON.
+
+La persistencia en archivos JSON todavía no está implementada. La estructura anterior representa el diseño previsto, no un formato de archivo que ya esté funcionando.
 
 ## 🔒 Seguridad y Cifrado
 
@@ -140,13 +179,13 @@ Características actuales de la implementación:
 - El IV se almacena junto al texto cifrado porque no necesita mantenerse en secreto.
 - Verificación de autenticación AES-GCM durante el descifrado.
 - Se detectan las modificaciones no autorizadas de los datos cifrados.
-- Se rechaza el descifrado con una clave AES incorrecta.
+- Se rechaza el descifrado cuando se utiliza una clave AES incorrecta.
 - Se rechazan las claves AES-128 y AES-192 tanto durante el cifrado como durante el descifrado.
 
 El formato de los datos cifrados es:
 
 ```text
-[IV de 12 bytes][Texto cifrado + Etiqueta de autenticación de 128 bits]
+[IV de 12 bytes][Texto cifrado + etiqueta de autenticación de 128 bits]
 ```
 
 El componente `CredentialEncryptor` es responsable de las operaciones de cifrado y descifrado.
@@ -154,47 +193,47 @@ El componente `CredentialEncryptor` es responsable de las operaciones de cifrado
 </details>
 
 <details>
-<summary>🔑 Derivación de Claves Maestras con PBKDF2</summary>
+<summary>🔑 Derivación de Claves Maestras mediante PBKDF2</summary>
 
 El componente `MasterKeyDeriver` deriva claves secretas AES-256 a partir de una contraseña maestra utilizando **PBKDF2 con HMAC-SHA-256**.
 
 Características actuales de la implementación:
 
 - Genera salts aleatorios criptográficamente seguros de 16 bytes (128 bits) mediante `SecureRandom`.
-- Valida las contraseñas maestras y rechaza valores nulos, vacíos o que contengan únicamente espacios en blanco.
-- Valida los salts y exige que tengan exactamente 16 bytes.
+- Valida las contraseñas maestras, rechazando valores nulos, vacíos y compuestos únicamente por espacios en blanco.
+- Valida los salts, exigiendo exactamente 16 bytes.
 - Utiliza `PBKDF2WithHmacSHA256` como algoritmo de derivación de claves.
 - Utiliza un número de iteraciones de 600.000.
 - Deriva una clave de 256 bits (32 bytes) compatible con `CredentialEncryptor`.
 - Utiliza `PBEKeySpec` para proporcionar la contraseña, el salt, el número de iteraciones y la longitud de clave solicitada al algoritmo de derivación.
 - Utiliza `SecretKeyFactory` para realizar la derivación PBKDF2.
 - Utiliza `SecretKeySpec` para representar los bytes derivados como una clave secreta AES.
-- Limpia la copia interna de la contraseña almacenada por `PBEKeySpec` después del intento de derivación.
+- Limpia la copia interna de la contraseña mantenida por `PBEKeySpec` después del intento de derivación.
 - Sobrescribe el array temporal de bytes de la clave derivada después de crear la clave secreta AES.
-- Convierte los errores criptográficos en `IllegalStateException`, conservando la excepción original como causa.
+- Convierte los fallos criptográficos en `IllegalStateException`, conservando la excepción original como causa.
 
 ### Gestión del Salt
 
-El salt no es secreto y puede almacenarse junto a los datos cifrados del almacén o sus metadatos.
+El salt no es secreto y puede almacenarse junto a los datos cifrados de la bóveda o sus metadatos.
 
-- Se genera un nuevo salt aleatorio al crear un nuevo almacén.
-- Se debe reutilizar el salt almacenado anteriormente al desbloquear el mismo almacén.
-- Se debe generar un nuevo salt al crear un almacén diferente o establecer intencionadamente un nuevo contexto de derivación de claves.
+- Se genera un nuevo salt aleatorio al crear una nueva bóveda.
+- Debe reutilizarse el salt almacenado anteriormente al desbloquear esa misma bóveda.
+- Debe generarse un nuevo salt al crear una bóveda diferente o establecer intencionadamente un nuevo contexto de derivación de claves.
 - Generar un nuevo salt en cada intento de desbloqueo produciría una clave derivada diferente e impediría descifrar los datos existentes.
 
 ### Número de Iteraciones
 
-El número actual de iteraciones está establecido en 600.000 como valor de configuración inicial. Todavía no se ha evaluado su rendimiento ni se ha establecido como configuración definitiva del proyecto. Su idoneidad deberá revisarse de acuerdo con las recomendaciones de seguridad actuales y medirse en el entorno de destino.
+El número actual de iteraciones está establecido en 600.000 como valor de configuración inicial. Todavía no se ha evaluado mediante pruebas de rendimiento ni se ha establecido como configuración definitiva del proyecto. Su idoneidad deberá revisarse de acuerdo con las recomendaciones de seguridad actuales y medirse en el entorno de destino.
 
 ### Gestión de Datos Sensibles
 
-El código que llama al componente sigue siendo responsable de limpiar el array original de la contraseña maestra `char[]` cuando ya no sea necesario.
+El código que llama al componente sigue siendo responsable de limpiar el array original de contraseña `char[]` cuando ya no sea necesario.
 
-Limpiar los arrays temporales reduce la exposición de datos sensibles en memoria, pero no garantiza que todas las copias internas hayan sido borradas.
+La limpieza de arrays temporales reduce la exposición de datos sensibles en memoria, pero no garantiza que todas las copias internas hayan sido eliminadas.
 
 La autenticación mediante contraseña maestra y la persistencia local de credenciales cifradas todavía no están implementadas.
 
-La seguridad general también dependerá de la gestión de claves y de la protección de los datos locales.
+La seguridad global también dependerá de la gestión de claves y de la protección de los datos locales.
 
 </details>
 
@@ -205,7 +244,7 @@ El proyecto utiliza **JUnit 5** para realizar tests unitarios.
 Los tests siguen el patrón **Arrange-Act-Assert (AAA)**:
 
 1. **Arrange:** Preparar los datos y objetos necesarios para el test.
-2. **Act:** Ejecutar el comportamiento que se quiere comprobar.
+2. **Act:** Ejecutar el comportamiento que se está probando.
 3. **Assert:** Verificar que el resultado coincide con el esperado.
 
 Los detalles de los tests están organizados por clase:
@@ -215,12 +254,12 @@ Los detalles de los tests están organizados por clase:
 
 Tests unitarios para la entidad `Credential`.
 
-- Verificar la creación de credenciales válidas.
-- Comprobar que se generan identificadores únicos.
-- Verificar la fecha y hora de creación.
-- Validar los campos obligatorios (`service`, `username` y `password`).
-- Verificar que el campo `notes` acepta valores nulos, vacíos y en blanco.
-- Comprobar los mensajes de excepción esperados.
+- Verifican la creación de credenciales válidas.
+- Comprueban que se generan identificadores únicos.
+- Verifican la fecha de creación.
+- Validan los campos obligatorios (`service`, `username` y `password`).
+- Verifican que el campo `notes` acepta valores nulos, vacíos y compuestos por espacios en blanco.
+- Comprueban los mensajes de excepción esperados.
 
 </details>
 
@@ -229,14 +268,14 @@ Tests unitarios para la entidad `Credential`.
 
 Tests unitarios para el servicio de aplicación `CreateCredentialService`.
 
-- Verificar que una credencial se crea y se guarda.
-- Comprobar que el repositorio recibe la credencial creada.
-- Validar los campos obligatorios.
-- Verificar que las credenciales no válidas no se guardan.
-- Comprobar el comportamiento cuando el repositorio es nulo.
-- Verificar los mensajes de excepción esperados.
+- Verifican que una credencial se crea y se guarda.
+- Comprueban que el repositorio recibe la credencial creada.
+- Validan los campos obligatorios.
+- Verifican que las credenciales no válidas no se guardan.
+- Comprueban el comportamiento cuando el repositorio es nulo.
+- Verifican los mensajes de excepción esperados.
 
-Se utiliza un `FakeCredentialRepository` para comprobar las interacciones con el repositorio sin necesitar una implementación real de persistencia. Implementa `findAll()` devolviendo una lista vacía, ya que estos tests del servicio no necesitan recuperar credenciales.
+Se utiliza un `FakeCredentialRepository` para comprobar las interacciones con el repositorio sin necesitar una implementación real de persistencia. Implementa `findAll()` devolviendo una lista vacía, ya que la recuperación de credenciales no es necesaria en estos tests del servicio.
 
 </details>
 
@@ -247,28 +286,28 @@ Tests unitarios para el componente `CredentialEncryptor`.
 
 **Tests de cifrado:**
 
-- Verificar que el cifrado de datos se realiza correctamente.
-- Comprobar la longitud esperada de los datos cifrados.
-- Verificar que cada operación de cifrado genera un IV diferente.
-- Comprobar que dos operaciones de cifrado producen resultados diferentes.
-- Verificar que se rechaza un texto plano nulo.
-- Verificar que se rechazan las claves secretas nulas.
-- Verificar que se rechazan las claves secretas que no son AES.
-- Verificar que se rechazan las claves AES-128.
-- Verificar que se rechazan las claves AES-192.
+- Verifican que el cifrado de datos se realiza correctamente.
+- Comprueban la longitud esperada de los datos cifrados.
+- Verifican que cada operación de cifrado genera un IV diferente.
+- Comprueban que dos operaciones de cifrado producen resultados diferentes.
+- Verifican que se rechaza un texto original nulo.
+- Verifican que se rechazan claves secretas nulas.
+- Verifican que se rechazan claves secretas que no son AES.
+- Verifican que se rechazan claves AES-128.
+- Verifican que se rechazan claves AES-192.
 
 **Tests de descifrado:**
 
-- Verificar que el descifrado de datos se realiza correctamente.
-- Comprobar que los datos descifrados coinciden con el texto plano original.
-- Verificar que se rechazan los datos cifrados nulos.
-- Verificar que se rechazan las claves secretas nulas.
-- Verificar que se rechazan las claves secretas que no son AES.
-- Verificar que se rechazan los datos cifrados cuya longitud es inferior al mínimo requerido.
-- Verificar que se detectan las modificaciones en los datos cifrados.
-- Verificar que se rechaza el descifrado con una clave secreta AES diferente.
-- Verificar que se rechazan las claves AES-128.
-- Verificar que se rechazan las claves AES-192.
+- Verifican que el descifrado de datos se realiza correctamente.
+- Comprueban que los datos descifrados coinciden con el texto original.
+- Verifican que se rechazan datos cifrados nulos.
+- Verifican que se rechazan claves secretas nulas.
+- Verifican que se rechazan claves secretas que no son AES.
+- Verifican que se rechazan datos cifrados cuya longitud es inferior al mínimo requerido.
+- Verifican que se detectan las modificaciones realizadas sobre los datos cifrados.
+- Verifican que se rechaza el descifrado con una clave secreta AES diferente.
+- Verifican que se rechazan claves AES-128.
+- Verifican que se rechazan claves AES-192.
 
 </details>
 
@@ -277,36 +316,36 @@ Tests unitarios para el componente `CredentialEncryptor`.
 
 Tests unitarios para el componente `MasterKeyDeriver`.
 
-**Tests de generación de salts:**
+**Tests de generación de salt:**
 
-- Verificar que los salts generados contienen exactamente 16 bytes (128 bits).
-- Verificar que dos operaciones consecutivas de generación de salts producen valores diferentes.
-- Verificar que cada operación de generación de salts devuelve un array independiente.
+- Verifican que los salts generados contienen exactamente 16 bytes (128 bits).
+- Verifican que operaciones consecutivas de generación de salt producen valores diferentes.
+- Verifican que cada operación de generación de salt devuelve un array independiente.
 
 Estos tests verifican el comportamiento esperado del mecanismo de generación aleatoria de salts. La generación aleatoria no puede garantizar matemáticamente que nunca se produzcan colisiones.
 
 **Tests de derivación de claves:**
 
-- Verificar que se devuelve una clave secreta AES-256 válida.
-- Verificar que la misma contraseña maestra y el mismo salt producen la misma clave derivada.
-- Verificar que diferentes salts producen claves derivadas diferentes.
-- Verificar que la clave derivada siempre contiene 256 bits (32 bytes).
-- Verificar que el array original de la contraseña maestra no se modifica.
-- Verificar que las operaciones repetidas de derivación de claves no modifican la contraseña maestra original.
+- Verifican que se devuelve una clave secreta AES-256 válida.
+- Verifican que la misma contraseña maestra y el mismo salt producen la misma clave derivada.
+- Verifican que salts diferentes producen claves derivadas diferentes.
+- Verifican que la clave derivada siempre contiene 256 bits (32 bytes).
+- Verifican que el array original de contraseña maestra no se modifica.
+- Verifican que las operaciones repetidas de derivación de claves no modifican la contraseña maestra original.
 
 **Tests de validación de contraseña maestra y salt:**
 
-- Verificar que se rechazan las contraseñas maestras nulas.
-- Verificar que se rechazan las contraseñas maestras vacías.
-- Verificar que se rechazan las contraseñas maestras que contienen únicamente espacios en blanco.
-- Verificar que se rechazan los salts nulos.
-- Verificar que se rechazan los salts con una longitud no válida.
-- Verificar que un salt no válido no provoca que se modifique el array original de la contraseña maestra.
+- Verifican que se rechazan las contraseñas maestras nulas.
+- Verifican que se rechazan las contraseñas maestras vacías.
+- Verifican que se rechazan las contraseñas maestras compuestas únicamente por espacios en blanco.
+- Verifican que se rechazan los salts nulos.
+- Verifican que se rechazan los salts con una longitud no válida.
+- Verifican que un salt no válido no provoca modificaciones en el array original de contraseña maestra.
 
 **Tests de integración:**
 
-- Verificar que una clave AES-256 derivada funciona correctamente con `CredentialEncryptor` para cifrar y descifrar.
-- Verificar que una clave derivada de una contraseña maestra diferente no puede descifrar los datos cifrados con la clave derivada original.
+- Verifican que una clave AES-256 derivada funciona correctamente con `CredentialEncryptor` para cifrar y descifrar datos.
+- Verifican que una clave derivada de una contraseña maestra diferente no puede descifrar datos cifrados con la clave derivada original.
 
 </details>
 
@@ -315,19 +354,19 @@ Estos tests verifican el comportamiento esperado del mecanismo de generación al
 
 Tests unitarios para la implementación `InMemoryCredentialRepository`.
 
-- Verificar que un repositorio recién creado devuelve una lista vacía.
-- Verificar que una credencial válida se almacena correctamente.
-- Verificar que se pueden almacenar varias credenciales.
-- Verificar que se conserva el orden de inserción.
-- Verificar que se rechaza el almacenamiento de una credencial nula.
-- Verificar que la lista devuelta por `findAll()` no se puede modificar.
-- Verificar que cada lista devuelta es una instantánea independiente de la colección del repositorio.
+- Verifican que un repositorio recién creado devuelve una lista vacía.
+- Verifican que una credencial válida se almacena correctamente.
+- Verifican que se pueden almacenar múltiples credenciales.
+- Verifican que se conserva el orden de inserción.
+- Verifican que se rechaza guardar una credencial nula.
+- Verifican que la lista devuelta por `findAll()` no puede modificarse.
+- Verifican que cada lista devuelta es una instantánea independiente de la colección del repositorio.
 
 </details>
 
 ### Ejecutar los Tests
 
-Para ejecutar todos los tests desde el directorio raíz del proyecto:
+Para ejecutar todos los tests unitarios desde el directorio raíz del proyecto:
 
 ```bash
 mvn clean test
@@ -341,13 +380,13 @@ mvn -Dtest=InMemoryCredentialRepositoryTest test
 
 ### Compilar el Proyecto
 
-Para limpiar los archivos de compilación anteriores y compilar el proyecto:
+Para limpiar los archivos de compilaciones anteriores y compilar el proyecto:
 
 ```bash
 mvn clean compile
 ```
 
-El proyecto compila correctamente con Java 17 y toda la suite de tests se ejecuta satisfactoriamente.
+El proyecto compila correctamente con Java 17. La suite completa de tests ha pasado en el ciclo de verificación anterior. La incorporación de Jackson también se ha comprobado mediante una compilación Maven satisfactoria.
 
 ## 📁 Estructura del Proyecto
 
@@ -420,6 +459,7 @@ password-manager/
 
 - **Java 17:** Lenguaje principal de desarrollo.
 - **Maven:** Gestión de dependencias y compilación del proyecto.
+- **Jackson Databind:** Serialización y deserialización JSON (incorporado para la próxima implementación de persistencia local).
 - **JUnit 5:** Framework de tests unitarios.
 - **Java Cryptography Architecture (JCA):** API criptográfica de Java.
 - **PBKDF2-HMAC-SHA-256:** Derivación de claves basada en contraseñas.
@@ -431,7 +471,7 @@ password-manager/
 
 El código fuente incluye documentación JavaDoc en inglés, que describe las clases, métodos, parámetros, valores de retorno, excepciones y detalles relevantes de implementación.
 
-La configuración de JavaDoc incluye los miembros privados para que la documentación de la implementación también esté disponible.
+La configuración de JavaDoc incluye los miembros privados para que la documentación de implementación también esté disponible.
 
 Para generar la documentación JavaDoc desde el directorio raíz del proyecto:
 
@@ -439,7 +479,7 @@ Para generar la documentación JavaDoc desde el directorio raíz del proyecto:
 mvn clean javadoc:javadoc
 ```
 
-El objetivo `clean` elimina los archivos de compilación generados anteriormente antes de crear la documentación nueva. Esto ayuda a evitar que permanezcan archivos JavaDoc obsoletos en el directorio de salida.
+El objetivo `clean` elimina los archivos generados anteriormente antes de crear la nueva documentación. Esto ayuda a evitar que permanezcan archivos JavaDoc desactualizados en el directorio de salida.
 
 La documentación generada está disponible en:
 
@@ -456,8 +496,9 @@ Este proyecto tiene como objetivo desarrollar conocimientos prácticos sobre:
 - Inyección de dependencias.
 - Tests unitarios y tests parametrizados.
 - Programación segura y criptografía aplicada.
-- Derivación criptográfica de claves basada en contraseñas.
-- Persistencia local de datos.
+- Derivación de claves criptográficas basada en contraseñas.
+- Serialización y deserialización JSON.
+- Persistencia de datos local.
 - Desarrollo multiplataforma con Flutter y Dart.
 - Flujos de trabajo profesionales con Git y GitHub.
 
