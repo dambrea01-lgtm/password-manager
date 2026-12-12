@@ -41,8 +41,9 @@ A multiplatform application for securely managing credentials. The project start
 </details>
 
 <details>
-<summary>📋 Planned features (6)</summary>
+<summary>📋 Planned features (7)</summary>
 
+- [ ] Implement an in-memory `CredentialRepository` for development and testing.
 - [ ] Implement local persistence of encrypted credentials.
 - [ ] Implement master password authentication.
 - [ ] Develop a secure password generator.
@@ -66,6 +67,40 @@ The project follows **Clean Architecture** principles, separating responsibiliti
 ### Dependency Direction
 
 Dependencies should point inward towards the core of the architecture. Outer layers may depend on inner abstractions, but the domain layer must not depend on infrastructure or presentation details.
+
+## 💾 Persistence Strategy
+
+The persistence implementation will be developed incrementally to keep the architecture testable and easy to understand.
+
+### In-Memory Repository
+
+The first planned implementation is `InMemoryCredentialRepository`, located in the infrastructure persistence package.
+
+Its purpose is to provide a simple repository implementation that stores credentials in memory while the application is running.
+
+This intermediate implementation will allow the repository abstraction and application services to be tested without introducing file handling or permanent storage yet.
+
+**Important characteristics:**
+
+- Implements the existing `CredentialRepository` interface.
+- Stores credentials in application memory.
+- Does not provide permanent storage.
+- Stored data is lost when the application terminates.
+- Intended as an intermediate development and testing implementation.
+
+### Local File Persistence
+
+After validating the in-memory implementation, the next stage will introduce local persistence.
+
+The goal is to store encrypted credential data so that it remains available after the application terminates.
+
+The local persistence implementation will need to work together with the cryptographic components:
+
+- `MasterKeyDeriver` will derive the AES-256 key from the master password and the vault salt.
+- `CredentialEncryptor` will encrypt and decrypt credential data.
+- The salt and encrypted data will need to be stored and retrieved consistently.
+
+Neither in-memory repository storage nor permanent local file persistence has been implemented yet.
 
 ## 🔒 Security and Encryption
 
@@ -295,6 +330,7 @@ password-manager/
 │   │               │
 │   │               ├── infrastructure/
 │   │               │   ├── persistence/
+│   │               │   │   └── InMemoryCredentialRepository.java (planned)
 │   │               │   │
 │   │               │   └── security/
 │   │               │       ├── CredentialEncryptor.java
