@@ -7,7 +7,7 @@ A multiplatform application for securely managing credentials. The project start
 ## 🚀 Features
 
 <details>
-<summary>✅ Completed features (33)</summary>
+<summary>✅ Completed features (34)</summary>
 
 - [x] Initial Java project setup with Maven.
 - [x] Git and GitHub repository configuration.
@@ -42,6 +42,8 @@ A multiplatform application for securely managing credentials. The project start
 - [x] Unit tests for `InMemoryCredentialRepository`.
 - [x] Jackson Databind dependency added for JSON processing.
 - [x] `EncryptedCredentialData` storage model with defensive copying of encrypted data.
+- [x] `VaultFile` data model with format version, salt and encrypted credentials.
+- [x] `VaultFile` validation and defensive copying of its salt and credentials collection.
 
 </details>
 
@@ -135,6 +137,39 @@ This model keeps the persistence representation separate from the domain entity 
 
 The defensive copying mechanism is particularly important because Java arrays are mutable. Although records have final component fields, the contents of an array can still be modified. Copying the array during construction and when returning it prevents external code from directly modifying the internal encrypted data.
 
+### Vault File Data Model
+
+`VaultFile` represents the overall structure of a password vault. It is located in the infrastructure persistence package and is designed to serve as the root data model for the future JSON storage implementation.
+
+It brings together the vault format version, the cryptographic salt and the collection of encrypted credentials.
+
+**Current implementation characteristics:**
+
+<details>
+<summary>🗄️ Vault file data model</summary>
+
+- Uses a Java record to represent the vault structure.
+- Stores the vault format version as an integer.
+- Stores the cryptographic salt as a byte array.
+- Stores encrypted credentials as a list of `EncryptedCredentialData` objects.
+- Rejects format versions that are not positive.
+- Rejects null salts.
+- Requires the salt to contain exactly 16 bytes, matching `MasterKeyDeriver`.
+- Creates a defensive copy of the salt during construction.
+- Returns a defensive copy through the `salt()` accessor.
+- Uses `List.copyOf()` to create an unmodifiable copy of the credentials collection.
+- Rejects null credential lists and null elements.
+- Allows an empty credentials list, supporting newly created vaults.
+- Does not perform JSON serialization or file operations itself.
+
+</details>
+
+The defensive copying of the salt is important because Java arrays are mutable. The constructor protects the internal array from modifications to the original input, while the overridden `salt()` accessor prevents callers from modifying the internal array through the returned reference.
+
+The credentials collection is also protected using `List.copyOf()`, which prevents external code from adding or removing elements through the original or returned list.
+
+The `EncryptedCredentialData` elements provide their own defensive copying for encrypted byte arrays.
+
 ### Local File Persistence
 
 The next stage will introduce local file persistence using JSON as the storage format.
@@ -176,10 +211,12 @@ The encrypted binary data will preserve the format already implemented by `Crede
 
 The IV is included with the encrypted data because it is required for decryption and does not need to be secret.
 
-**Planned responsibilities of the cryptographic components:**
+**Planned responsibilities of the cryptographic and persistence components:**
 
 - `MasterKeyDeriver` will derive the AES-256 key from the master password and the vault salt.
 - `CredentialEncryptor` will encrypt and decrypt credential data.
+- `EncryptedCredentialData` will represent individual encrypted credentials.
+- `VaultFile` will represent the complete vault data structure.
 - Jackson will serialize and deserialize the JSON storage structure.
 - The persistence implementation will store and retrieve the salt and encrypted credential records.
 
@@ -393,6 +430,10 @@ Unit tests for the `InMemoryCredentialRepository` implementation.
 
 </details>
 
+**Upcoming tests:**
+
+Unit tests for `EncryptedCredentialData` and `VaultFile` are planned. Their implementations have been added and successfully compiled, but their individual test suites have not yet been created.
+
 ### Running the Tests
 
 To execute all unit tests from the project root directory:
@@ -415,7 +456,7 @@ To clean previous build files and compile the project:
 mvn clean compile
 ```
 
-The project compiles successfully with Java 17. The complete test suite has passed in the previous verification cycle. Jackson's addition and the `EncryptedCredentialData` implementation have also been verified through successful Maven compilation.
+The project compiles successfully with Java 17. Previous test suites have passed their verification cycles. The latest `EncryptedCredentialData` and `VaultFile` implementations have also been verified through successful Maven compilation.
 
 ## 📁 Project Structure
 
@@ -447,7 +488,8 @@ password-manager/
 │   │               ├── infrastructure/
 │   │               │   ├── persistence/
 │   │               │   │   ├── EncryptedCredentialData.java
-│   │               │   │   └── InMemoryCredentialRepository.java
+│   │               │   │   ├── InMemoryCredentialRepository.java
+│   │               │   │   └── VaultFile.java
 │   │               │   │
 │   │               │   └── security/
 │   │               │       ├── CredentialEncryptor.java
