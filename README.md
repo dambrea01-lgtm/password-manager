@@ -7,7 +7,7 @@ A multiplatform application for securely managing credentials. The project start
 ## 🚀 Features
 
 <details>
-<summary>✅ Completed features (28)</summary>
+<summary>✅ Completed features (30)</summary>
 
 - [x] Initial Java project setup with Maven.
 - [x] Git and GitHub repository configuration.
@@ -22,6 +22,7 @@ A multiplatform application for securely managing credentials. The project start
 - [x] JUnit 5 configuration.
 - [x] Parameterized tests for required field validation.
 - [x] `CredentialRepository` interface.
+- [x] `CredentialRepository.findAll()` operation.
 - [x] `CreateCredentialService` application service.
 - [x] Constructor-based dependency injection.
 - [x] Unit tests for the `Credential` entity.
@@ -37,13 +38,13 @@ A multiplatform application for securely managing credentials. The project start
 - [x] Unit tests for PBKDF2 key derivation and salt generation.
 - [x] Master password and salt validation tests.
 - [x] Integration tests between `MasterKeyDeriver` and `CredentialEncryptor`.
+- [x] `InMemoryCredentialRepository` implementation.
 
 </details>
 
 <details>
-<summary>📋 Planned features (7)</summary>
+<summary>📋 Planned features (6)</summary>
 
-- [ ] Implement an in-memory `CredentialRepository` for development and testing.
 - [ ] Implement local persistence of encrypted credentials.
 - [ ] Implement master password authentication.
 - [ ] Develop a secure password generator.
@@ -70,27 +71,37 @@ Dependencies should point inward towards the core of the architecture. Outer lay
 
 ## 💾 Persistence Strategy
 
-The persistence implementation will be developed incrementally to keep the architecture testable and easy to understand.
+The persistence implementation is being developed incrementally to keep the architecture testable and easy to understand.
 
 ### In-Memory Repository
 
-The first planned implementation is `InMemoryCredentialRepository`, located in the infrastructure persistence package.
+The first concrete repository implementation is `InMemoryCredentialRepository`, located in the infrastructure persistence package.
 
 Its purpose is to provide a simple repository implementation that stores credentials in memory while the application is running.
 
-This intermediate implementation will allow the repository abstraction and application services to be tested without introducing file handling or permanent storage yet.
+This implementation allows application services to work with a concrete repository without introducing file handling or permanent storage yet.
 
-**Important characteristics:**
+**Current implementation characteristics:**
 
-- Implements the existing `CredentialRepository` interface.
-- Stores credentials in application memory.
+- Implements the `CredentialRepository` interface.
+- Uses an `ArrayList` to store credentials in memory.
+- Implements `save()` to add credentials to the internal collection.
+- Rejects null credentials using `Objects.requireNonNull()`.
+- Implements `findAll()` to retrieve all stored credentials.
+- Returns an unmodifiable snapshot of the collection using `List.copyOf()`.
+- Returns an empty list when no credentials are stored.
+- Preserves insertion order.
 - Does not provide permanent storage.
 - Stored data is lost when the application terminates.
-- Intended as an intermediate development and testing implementation.
+- Is not thread-safe and is intended for the current single-threaded application workflow.
+
+**Important implementation detail:**
+
+`List.copyOf()` prevents callers from adding or removing elements through the returned list. However, it creates a shallow copy: the individual `Credential` objects are not cloned.
 
 ### Local File Persistence
 
-After validating the in-memory implementation, the next stage will introduce local persistence.
+The next stage will introduce local persistence.
 
 The goal is to store encrypted credential data so that it remains available after the application terminates.
 
@@ -100,7 +111,7 @@ The local persistence implementation will need to work together with the cryptog
 - `CredentialEncryptor` will encrypt and decrypt credential data.
 - The salt and encrypted data will need to be stored and retrieved consistently.
 
-Neither in-memory repository storage nor permanent local file persistence has been implemented yet.
+Permanent local file persistence has not yet been implemented.
 
 ## 🔒 Security and Encryption
 
@@ -301,6 +312,16 @@ To execute all unit tests from the project root directory:
 mvn clean test
 ```
 
+### Compiling the Project
+
+To clean previous build files and compile the project:
+
+```bash
+mvn clean compile
+```
+
+The in-memory repository implementation has successfully compiled with Java 17. Dedicated unit tests for this repository are still pending.
+
 ## 📁 Project Structure
 
 <details>
@@ -330,7 +351,7 @@ password-manager/
 │   │               │
 │   │               ├── infrastructure/
 │   │               │   ├── persistence/
-│   │               │   │   └── InMemoryCredentialRepository.java (planned)
+│   │               │   │   └── InMemoryCredentialRepository.java
 │   │               │   │
 │   │               │   └── security/
 │   │               │       ├── CredentialEncryptor.java
