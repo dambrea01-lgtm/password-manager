@@ -7,7 +7,7 @@ A multiplatform application for securely managing credentials. The project start
 ## 🚀 Features
 
 <details>
-<summary>✅ Completed features (32)</summary>
+<summary>✅ Completed features (33)</summary>
 
 - [x] Initial Java project setup with Maven.
 - [x] Git and GitHub repository configuration.
@@ -41,6 +41,7 @@ A multiplatform application for securely managing credentials. The project start
 - [x] `InMemoryCredentialRepository` implementation.
 - [x] Unit tests for `InMemoryCredentialRepository`.
 - [x] Jackson Databind dependency added for JSON processing.
+- [x] `EncryptedCredentialData` storage model with defensive copying of encrypted data.
 
 </details>
 
@@ -105,6 +106,34 @@ This implementation allows application services to work with a concrete reposito
 **Important implementation detail:**
 
 `List.copyOf()` prevents callers from adding or removing elements through the returned list. However, it creates a shallow copy: the individual `Credential` objects are not cloned.
+
+### Encrypted Credential Storage Model
+
+The first storage model introduced for the JSON persistence implementation is `EncryptedCredentialData`, located in the infrastructure persistence package.
+
+Its responsibility is to represent an individual credential in encrypted form, separating the persistence structure from the domain model.
+
+**Current implementation characteristics:**
+
+<details>
+<summary>🔐 Encrypted credential storage model</summary>
+
+- Uses a Java record to represent an encrypted credential.
+- Stores the original credential UUID as an identifier.
+- Stores the encrypted credential data as a byte array.
+- Includes the Initialization Vector (IV) as part of the encrypted data.
+- Rejects null credential identifiers.
+- Rejects null encrypted data.
+- Creates a defensive copy of the encrypted data during construction.
+- Returns a defensive copy through the `encryptedData()` accessor.
+- Does not perform encryption or decryption itself.
+- Delegates cryptographic operations to `CredentialEncryptor`.
+
+</details>
+
+This model keeps the persistence representation separate from the domain entity `Credential`.
+
+The defensive copying mechanism is particularly important because Java arrays are mutable. Although records have final component fields, the contents of an array can still be modified. Copying the array during construction and when returning it prevents external code from directly modifying the internal encrypted data.
 
 ### Local File Persistence
 
@@ -386,7 +415,7 @@ To clean previous build files and compile the project:
 mvn clean compile
 ```
 
-The project compiles successfully with Java 17. The complete test suite has passed in the previous verification cycle. Jackson's addition has also been verified with a successful Maven compilation.
+The project compiles successfully with Java 17. The complete test suite has passed in the previous verification cycle. Jackson's addition and the `EncryptedCredentialData` implementation have also been verified through successful Maven compilation.
 
 ## 📁 Project Structure
 
@@ -417,6 +446,7 @@ password-manager/
 │   │               │
 │   │               ├── infrastructure/
 │   │               │   ├── persistence/
+│   │               │   │   ├── EncryptedCredentialData.java
 │   │               │   │   └── InMemoryCredentialRepository.java
 │   │               │   │
 │   │               │   └── security/
