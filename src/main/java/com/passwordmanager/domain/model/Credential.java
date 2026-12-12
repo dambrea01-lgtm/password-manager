@@ -86,6 +86,92 @@ public class Credential{
 
     }
 
+
+    /**
+     * Reconstructs an existing credential using its original information.
+     *
+     * <p>Unlike the standard constructor, this constructor does not generate
+     * a new UUID or creation timestamp. Instead, it receives the identifier
+     * and creation date that were previously stored with the credential.</p>
+     *
+     * <p>This constructor is intended for persistence operations, especially
+     * when restoring credentials from an encrypted vault. Preserving the
+     * original UUID ensures that the credential retains its identity, while
+     * preserving the original timestamp prevents its creation date from
+     * being incorrectly reset during restoration.</p>
+     *
+     * <p>The required text fields are validated using the same private
+     * validation method as the standard constructor. This ensures that
+     * credentials reconstructed from persistence follow the same domain
+     * rules as newly created credentials.</p>
+     *
+     * <p>All fields remain immutable after construction because they are
+     * declared as {@code final}. This constructor therefore restores
+     * an existing credential without compromising encapsulation.</p>
+     *
+     * @param id the original unique identifier of the credential
+     * @param service the name of the platform or service
+     * @param username the username associated with the account
+     * @param password the password associated with the account
+     * @param notes additional information about the credential
+     * @param createdAt the original date and time when the credential
+     *                   was created
+     * @throws IllegalArgumentException if id or createdAt is null,
+     * or if service, username, or password is null, empty, or contains
+     * only whitespace characters
+     */
+    public Credential(
+            UUID id,
+            String service,
+            String username,
+            String password,
+            String notes,
+            LocalDateTime createdAt
+    ) {
+
+        // Validate the original identifier before assigning it.
+        if (id == null) {
+            throw new IllegalArgumentException(
+                    "Credential ID must not be null."
+            );
+        }
+
+        // Validate the required service name.
+        validateRequiredField(service, "Service");
+
+        // Validate the required username.
+        validateRequiredField(username, "Username");
+
+        // Validate the required password.
+        validateRequiredField(password, "Password");
+
+        // Validate the original creation timestamp.
+        if (createdAt == null) {
+            throw new IllegalArgumentException(
+                    "Credential creation date must not be null."
+            );
+        }
+
+        // Preserve the original UUID instead of generating a new one.
+        this.id = id;
+
+        // Remove leading and trailing whitespace from the service name.
+        this.service = service.trim();
+
+        // Remove leading and trailing whitespace from the username.
+        this.username = username.trim();
+
+        // Preserve the original password without modifying its contents.
+        this.password = password;
+
+        // Preserve the optional notes, including null values.
+        this.notes = notes;
+
+        // Preserve the original creation date instead of using LocalDateTime.now().
+        this.createdAt = createdAt;
+    }
+
+
     /**
      * Validates a required text field.
      *
