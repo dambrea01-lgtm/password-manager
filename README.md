@@ -1,4 +1,3 @@
-
 # 🔐 Password Manager
 
 [🇬🇧 English](README.md) | [🇪🇸 Español](README.es.md)
@@ -87,6 +86,8 @@ The first concrete repository implementation is `InMemoryCredentialRepository`, 
 
 Its purpose is to provide a simple repository implementation that stores credentials in memory while the application is running.
 
+This implementation allows application services to work with a concrete repository without introducing file handling or permanent storage yet.
+
 **Current implementation characteristics:**
 
 <details>
@@ -106,9 +107,107 @@ Its purpose is to provide a simple repository implementation that stores credent
 
 </details>
 
+### Understanding the `save()` Flow
+
+The `save()` operation is responsible for adding a credential to the repository.
+
+In the current implementation, the repository is in memory. This means that the credential is added to an internal Java collection, not written to a file or database.
+
+<details>
+<summary>➕ Show the save() flow</summary>
+
+1. **The application requests that a credential be saved.**
+
+   An application service, such as `CreateCredentialService`, receives the credential information and creates a `Credential` domain object.
+
+2. **The service calls the repository.**
+
+   The service uses the `CredentialRepository` abstraction and invokes `save()` with the newly created credential.
+
+3. **The repository validates the input.**
+
+   `InMemoryCredentialRepository` uses `Objects.requireNonNull()` to reject a null credential.
+
+4. **The credential is added to the internal collection.**
+
+   The repository calls `credentials.add(credential)`, storing the object in its internal `ArrayList`.
+
+5. **The operation finishes.**
+
+   The credential remains available through that repository instance while the application is running.
+
+**Important:** this implementation does not encrypt the credential or save it permanently. It is an in-memory implementation used to establish and test the repository contract.
+
+</details>
+
+### Understanding the `findAll()` Flow
+
+The `findAll()` operation retrieves all credentials currently stored in the repository.
+
+The implementation returns a snapshot rather than exposing the internal collection directly.
+
+<details>
+<summary>📥 Show the findAll() flow</summary>
+
+1. **The application requests all stored credentials.**
+
+   A component that needs to retrieve credentials invokes `findAll()` through the `CredentialRepository` interface.
+
+2. **The repository accesses its internal collection.**
+
+   `InMemoryCredentialRepository` reads the credentials stored in its internal `ArrayList`.
+
+3. **The repository creates a snapshot.**
+
+   It uses `List.copyOf(credentials)` to create an unmodifiable list containing the elements currently stored in the repository.
+
+4. **The snapshot is returned.**
+
+   The caller receives the list and can iterate over its credentials, but cannot add or remove elements through that returned list.
+
+5. **The repository retains control of its collection.**
+
+   Changes made to the repository after the snapshot was created do not change the contents of the previously returned list.
+
+If no credentials have been stored, `findAll()` returns an empty list rather than `null`.
+
+**Important:** `List.copyOf()` creates a shallow copy. The list structure is independent and unmodifiable, but the individual `Credential` objects are not cloned.
+
+</details>
+
 **Important implementation detail:**
 
 `List.copyOf()` prevents callers from adding or removing elements through the returned list. However, it creates a shallow copy: the individual `Credential` objects are not cloned.
+
+### Understanding the Vault Concept
+
+A **vault** is the logical container that holds the information required to manage a collection of credentials securely.
+
+Instead of treating every credential as an independent file, the application will use one vault structure to organize the encrypted credential records and the cryptographic information required to access them.
+
+The vault is designed to contain:
+
+- A format version, identifying the structure of the stored data.
+- A cryptographic salt, used to derive the encryption key from the master password.
+- A collection of encrypted credential records.
+
+The vault does **not** need to store the master password or the derived encryption key.
+
+#### How the Vault Is Intended to Work
+
+The planned workflow is:
+
+1. **Vault creation:** when a new vault is created, the application generates a random cryptographic salt.
+2. **Master password input:** the user provides the master password that will protect access to the vault.
+3. **Key derivation:** `MasterKeyDeriver` combines the master password with the vault's salt using PBKDF2-HMAC-SHA-256 to derive an AES-256 key.
+4. **Credential encryption:** `CredentialEncryptor` uses the derived key to encrypt credential information.
+5. **Vault storage:** the vault structure stores the salt and encrypted credential records.
+6. **Vault unlocking:** when the user later opens the same vault, the application reads the existing salt and derives the key again using the supplied master password.
+7. **Credential decryption:** after deriving the correct key, the application can decrypt the stored credentials.
+
+The salt must be reused when unlocking the same vault. Generating a new salt during every unlock would produce a different derived key and prevent the existing encrypted data from being decrypted.
+
+This describes the intended design. The complete vault creation, unlocking and file persistence workflows have not yet been implemented.
 
 ### Encrypted Credential Storage Model
 
@@ -140,7 +239,7 @@ The defensive copying mechanism is particularly important because Java arrays ar
 
 ### Vault File Data Model
 
-`VaultFile` represents the overall structure of a password vault. It is located in the infrastructure persistence package and is designed to serve as the root data model for the JSON storage implementation.
+`VaultFile` represents the overall structure of a password vault. It is located in the infrastructure persistence package and is designed to serve as the root data model for the future JSON storage implementation.
 
 It brings together the vault format version, the cryptographic salt and the collection of encrypted credentials.
 
@@ -179,9 +278,7 @@ The goal is to store encrypted credential data so that it remains available afte
 
 **Jackson Databind** has been added as a Maven dependency to support JSON serialization and deserialization. The project has successfully compiled after adding this dependency.
 
-#### Planned JSON structure
-
-The intended JSON structure is:
+The planned JSON structure is:
 
 ```json
 {
@@ -214,100 +311,18 @@ The encrypted binary data will preserve the format already implemented by `Crede
 
 The IV is included with the encrypted data because it is required for decryption and does not need to be secret.
 
-#### Planned JSON repository
+**Planned responsibilities of the cryptographic and persistence components:**
 
-The planned implementation is `JsonCredentialRepository`, which will be located in the infrastructure persistence package.
-
-It will implement the existing `CredentialRepository` interface, allowing application services to use the JSON implementation without depending on its technical details.
-
-Its constructor is planned to receive five parameters:
-
-| Parameter | Type | Responsibility |
-|---|---|---|
-| `filePath` | `Path` | Identifies the location of the JSON vault file. |
-| `encryptionKey` | `SecretKey` | Provides the previously derived AES-256 key. |
-| `salt` | `byte[]` | Preserves the salt associated with the vault. |
-| `credentialEncryptor` | `CredentialEncryptor` | Performs credential encryption and decryption. |
-| `objectMapper` | `ObjectMapper` | Handles JSON serialization and deserialization. |
-
-The repository will receive an already-derived encryption key. Master password handling and key derivation will remain outside the repository.
-
-The salt will also be supplied by the component responsible for opening or creating the vault. This is important because an existing vault must be read before deriving its key: its stored salt must be reused to derive the correct AES key.
-
-#### New vault and existing vault behavior
-
-The planned repository behavior is:
-
-- If the JSON file does not exist, a new vault will be initialized with the supplied salt and an empty credentials collection.
-- If the file already exists, its stored information will be loaded.
-- Existing vault data must not be overwritten with a newly generated salt.
-- The same salt must be retained when updating an existing vault.
-- A missing file will be treated as a new vault, while malformed or invalid existing data must produce an error rather than silently returning an empty collection.
-
-A new salt will be generated by the vault creation workflow, not by the repository every time a credential is saved or retrieved.
-
-#### Planned `save()` operation
-
-The repository will implement the `save(Credential credential)` operation defined by `CredentialRepository`.
-
-Its planned workflow is:
-
-1. Validate the incoming credential.
-2. Convert the credential information into a byte representation.
-3. Encrypt that information using `CredentialEncryptor` and the supplied AES-256 key.
-4. Create an `EncryptedCredentialData` instance using the original credential UUID and encrypted bytes.
-5. Preserve all previously stored encrypted credentials.
-6. Add the new encrypted record to the collection.
-7. Create an updated `VaultFile`, retaining the original format version and salt.
-8. Serialize the complete vault using Jackson.
-9. Write the updated JSON file.
-
-The implementation is intended to use a temporary file before replacing the existing vault file. This reduces the risk of leaving the original file partially written if an error occurs during an update. The exact replacement guarantees will depend on filesystem support.
-
-#### Planned `findAll()` operation
-
-The repository will implement the `findAll()` operation defined by `CredentialRepository`.
-
-Its planned workflow is:
-
-1. Check whether the vault file exists.
-2. Return an empty list if no vault file exists yet.
-3. Read the JSON file using Jackson.
-4. Reconstruct the `VaultFile` object.
-5. Retrieve its encrypted credential records.
-6. Decrypt each credential using `CredentialEncryptor` and the supplied key.
-7. Reconstruct the original `Credential` objects.
-8. Return the resulting list.
-
-An existing file that is empty, corrupted or contains invalid data must not be silently treated as an empty vault. Appropriate errors will be reported instead.
-
-#### Reconstructing domain credentials
-
-The current `Credential` constructor automatically generates a UUID and creation timestamp.
-
-However, retrieving an existing credential requires preserving its original UUID and `createdAt` value.
-
-Therefore, the domain model will need a suitable reconstruction mechanism that accepts the original identifier and timestamp while retaining the existing validation rules.
-
-This mechanism must not generate a new identity or creation date when restoring previously stored credentials.
-
-#### Separation of responsibilities
-
-The planned responsibilities are:
-
-| Component | Responsibility |
-|---|---|
-| `MasterKeyDeriver` | Derives the AES-256 key from the master password and vault salt. |
-| `CredentialEncryptor` | Encrypts and decrypts credential data. |
-| `EncryptedCredentialData` | Represents an individual encrypted credential. |
-| `VaultFile` | Represents the complete vault data structure. |
-| `ObjectMapper` | Serializes and deserializes JSON. |
-| `JsonCredentialRepository` | Implements credential storage and retrieval. |
-| Vault initialization workflow | Creates a new salt or reads an existing vault salt before key derivation. |
+- `MasterKeyDeriver` will derive the AES-256 key from the master password and the vault salt.
+- `CredentialEncryptor` will encrypt and decrypt credential data.
+- `EncryptedCredentialData` will represent individual encrypted credentials.
+- `VaultFile` will represent the complete vault data structure.
+- Jackson will serialize and deserialize the JSON storage structure.
+- The persistence implementation will store and retrieve the salt and encrypted credential records.
 
 The master password and derived AES key must never be stored in the JSON file.
 
-**Implementation status:** Jackson is already included as a dependency, and the persistence data models have been implemented and tested. However, `JsonCredentialRepository`, JSON file operations, credential reconstruction and complete local persistence are still planned and have not yet been implemented.
+Local JSON file persistence has not yet been implemented. The structure above is the planned design, not an existing file format.
 
 ## 🔒 Security and Encryption
 
