@@ -7,7 +7,7 @@ A multiplatform application for securely managing credentials. The project start
 ## 🚀 Features
 
 <details>
-<summary>✅ Completed features (34)</summary>
+<summary>✅ Completed features (37)</summary>
 
 - [x] Initial Java project setup with Maven.
 - [x] Git and GitHub repository configuration.
@@ -44,6 +44,8 @@ A multiplatform application for securely managing credentials. The project start
 - [x] `EncryptedCredentialData` storage model with defensive copying of encrypted data.
 - [x] `VaultFile` data model with format version, salt and encrypted credentials.
 - [x] `VaultFile` validation and defensive copying of its salt and credentials collection.
+- [x] Unit tests for `EncryptedCredentialData`, covering validation and defensive copying.
+- [x] Unit tests for `VaultFile`, covering validation, defensive copying and immutable credentials collection.
 
 </details>
 
@@ -430,9 +432,44 @@ Unit tests for the `InMemoryCredentialRepository` implementation.
 
 </details>
 
-**Upcoming tests:**
+<details>
+<summary>🧪 EncryptedCredentialDataTest</summary>
 
-Unit tests for `EncryptedCredentialData` and `VaultFile` are planned. Their implementations have been added and successfully compiled, but their individual test suites have not yet been created.
+Unit tests for the `EncryptedCredentialData` record.
+
+- Verify that a record can be created with a valid UUID and encrypted data.
+- Verify that null credential identifiers are rejected with `IllegalArgumentException`.
+- Verify that null encrypted data is rejected with `IllegalArgumentException`.
+- Verify that the constructor creates a defensive copy of the encrypted data array.
+- Verify that the `encryptedData()` accessor returns a defensive copy and does not expose the internal array.
+
+These tests ensure that encrypted credential data cannot be modified through external array references.
+
+**Total: 5 tests.**
+
+</details>
+
+<details>
+<summary>🧪 VaultFileTest</summary>
+
+Unit tests for the `VaultFile` record.
+
+- Verify that a vault can be created with a valid format version, salt and credentials list.
+- Verify that zero and negative format versions are rejected.
+- Verify that a null cryptographic salt is rejected.
+- Verify that salts shorter or longer than 16 bytes are rejected.
+- Verify that a null credentials list is rejected.
+- Verify that a credentials list containing a null element is rejected.
+- Verify that the constructor creates a defensive copy of the cryptographic salt.
+- Verify that the `salt()` accessor returns a defensive copy.
+- Verify that the credentials collection returned by the record is unmodifiable.
+- Verify that a vault can be created with an empty credentials list.
+
+These tests ensure that the vault data structure validates its required components and protects its mutable data from unintended external modifications.
+
+**Total: 10 tests.**
+
+</details>
 
 ### Running the Tests
 
@@ -448,6 +485,18 @@ To execute only the in-memory repository tests:
 mvn -Dtest=InMemoryCredentialRepositoryTest test
 ```
 
+To execute only the encrypted credential data tests:
+
+```bash
+mvn -Dtest=EncryptedCredentialDataTest test
+```
+
+To execute only the vault file tests:
+
+```bash
+mvn -Dtest=VaultFileTest test
+```
+
 ### Compiling the Project
 
 To clean previous build files and compile the project:
@@ -456,7 +505,7 @@ To clean previous build files and compile the project:
 mvn clean compile
 ```
 
-The project compiles successfully with Java 17. Previous test suites have passed their verification cycles. The latest `EncryptedCredentialData` and `VaultFile` implementations have also been verified through successful Maven compilation.
+The project compiles successfully with Java 17. The existing unit test suites, including the 5 tests for `EncryptedCredentialData` and the 10 tests for `VaultFile`, have passed their verification cycles.
 
 ## 📁 Project Structure
 
@@ -513,7 +562,9 @@ password-manager/
 │                   │
 │                   └── infrastructure/
 │                       ├── persistence/
-│                       │   └── InMemoryCredentialRepositoryTest.java
+│                       │   ├── EncryptedCredentialDataTest.java
+│                       │   ├── InMemoryCredentialRepositoryTest.java
+│                       │   └── VaultFileTest.java
 │                       │
 │                       └── security/
 │                           ├── CredentialEncryptorTest.java
