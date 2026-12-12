@@ -1,4 +1,3 @@
-
 # 🔐 Password Manager
 
 [🇬🇧 English](README.md) | [🇪🇸 Español](README.es.md)
@@ -33,6 +32,7 @@ A multiplatform application for securely managing credentials. The project start
 - [x] Unit and integration tests for the security components.
 - [x] `InMemoryCredentialRepository` implementation and tests.
 - [x] Jackson Databind dependency for JSON processing.
+- [x] Jackson Datatype JSR-310 dependency for Java date and time support.
 - [x] `EncryptedCredentialData` record with validation and defensive copying.
 - [x] `VaultFile` record with format version, salt and encrypted credentials.
 - [x] `VaultFile` validation and defensive copying.
@@ -41,14 +41,16 @@ A multiplatform application for securely managing credentials. The project start
 - [x] Conversion from `Credential` to `CredentialData` using `fromCredential()`.
 - [x] Conversion from `CredentialData` to `Credential` using `toCredential()`.
 - [x] Additional `Credential` constructor for restoring existing credentials while preserving their original UUID and creation timestamp.
+- [x] Unit tests for `CredentialData`, including conversion, validation, JSON serialization and deserialization.
+- [x] Complete restoration test from JSON to the domain `Credential` object.
 
 </details>
 
 <details>
 <summary>📋 Planned features</summary>
 
-- [ ] Unit tests for `CredentialData`.
-- [ ] Implement local persistence of encrypted credentials using JSON.
+- [ ] Implement JSON mapping for the vault using `VaultJsonMapper`.
+- [ ] Implement local persistence of encrypted credentials using JSON through `JsonCredentialRepository`.
 - [ ] Implement master password authentication and vault unlocking.
 - [ ] Develop a secure password generator.
 - [ ] Implement credential search and filtering.
@@ -202,7 +204,9 @@ The reconstructed credential uses the additional `Credential` constructor, prese
 
 ### Local JSON File Persistence
 
-Jackson Databind has been added to the project for JSON serialization and deserialization. The complete file persistence implementation is still planned.
+Jackson Databind and Jackson Datatype JSR-310 have been added to the project for JSON processing and Java date and time support.
+
+The complete file persistence implementation is still planned.
 
 The intended JSON structure is:
 
@@ -229,7 +233,7 @@ The encrypted binary format is:
 
 Base64 allows binary data to be represented safely in JSON. It does not provide encryption; confidentiality is provided by AES-256-GCM.
 
-**Current status:** the data models and conversion operations are implemented, but JSON file reading and writing through a persistent repository are not yet implemented.
+**Current status:** the data models, conversion operations and JSON serialization/deserialization tests are implemented. The JSON mapper and persistent repository responsible for file reading and writing are not yet implemented.
 
 ## 🔒 Security and Encryption
 
@@ -343,7 +347,29 @@ The project uses **JUnit 5** and follows the **Arrange-Act-Assert (AAA)** patter
 <details>
 <summary>🧪 CredentialDataTest</summary>
 
-Unit tests for the conversion methods are planned. They will verify that all six fields, including the original UUID and creation timestamp, are preserved when converting in both directions.
+The `CredentialDataTest` class verifies conversion, validation and JSON processing.
+
+**Conversion tests:**
+
+- Copies all six fields when converting from `Credential` to `CredentialData`.
+- Restores all six fields when converting from `CredentialData` to `Credential`.
+- Rejects a null `Credential` during `fromCredential()`.
+
+**Validation tests:**
+
+- Rejects a null UUID when converting to a domain credential.
+- Rejects a null creation timestamp.
+- Rejects null and blank service values.
+- Rejects null and blank username values.
+- Rejects null and blank password values.
+
+**JSON processing tests:**
+
+- Serializes `CredentialData` into JSON.
+- Deserializes JSON into `CredentialData`.
+- Restores a domain `Credential` from JSON while preserving all six fields.
+
+Jackson is configured with `JavaTimeModule` to support `LocalDateTime`. The `WRITE_DATES_AS_TIMESTAMPS` serialization feature is disabled to use the ISO-8601 string representation for date and time values.
 
 </details>
 
@@ -359,11 +385,13 @@ Run a specific test class:
 
 ```bash
 mvn -Dtest=CredentialTest test
+mvn -Dtest=CreateCredentialServiceTest test
 mvn -Dtest=CredentialEncryptorTest test
 mvn -Dtest=MasterKeyDeriverTest test
 mvn -Dtest=InMemoryCredentialRepositoryTest test
 mvn -Dtest=EncryptedCredentialDataTest test
 mvn -Dtest=VaultFileTest test
+mvn -Dtest=CredentialDataTest test
 ```
 
 ### Compiling the Project
@@ -415,6 +443,7 @@ password-manager/
 │               │   └── CreateCredentialServiceTest.java
 │               └── infrastructure/
 │                   ├── persistence/
+│                   │   ├── CredentialDataTest.java
 │                   │   ├── EncryptedCredentialDataTest.java
 │                   │   ├── InMemoryCredentialRepositoryTest.java
 │                   │   └── VaultFileTest.java
@@ -438,6 +467,7 @@ password-manager/
 - **Java 17:** main development language.
 - **Maven:** dependency management and project build.
 - **Jackson Databind:** JSON serialization and deserialization.
+- **Jackson Datatype JSR-310:** Jackson support for Java date and time API types, including `LocalDateTime`.
 - **JUnit 5:** unit testing framework.
 - **Java Cryptography Architecture (JCA):** Java cryptographic API.
 - **PBKDF2-HMAC-SHA-256:** password-based key derivation.
