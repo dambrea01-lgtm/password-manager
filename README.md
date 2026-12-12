@@ -7,7 +7,7 @@ A multiplatform application for securely managing credentials. The project start
 ## 🚀 Features
 
 <details>
-<summary>✅ Completed features (30)</summary>
+<summary>✅ Completed features (31)</summary>
 
 - [x] Initial Java project setup with Maven.
 - [x] Git and GitHub repository configuration.
@@ -39,6 +39,7 @@ A multiplatform application for securely managing credentials. The project start
 - [x] Master password and salt validation tests.
 - [x] Integration tests between `MasterKeyDeriver` and `CredentialEncryptor`.
 - [x] `InMemoryCredentialRepository` implementation.
+- [x] Unit tests for `InMemoryCredentialRepository`.
 
 </details>
 
@@ -83,6 +84,9 @@ This implementation allows application services to work with a concrete reposito
 
 **Current implementation characteristics:**
 
+<details>
+<summary>📦 In-memory repository characteristics</summary>
+
 - Implements the `CredentialRepository` interface.
 - Uses an `ArrayList` to store credentials in memory.
 - Implements `save()` to add credentials to the internal collection.
@@ -94,6 +98,8 @@ This implementation allows application services to work with a concrete reposito
 - Does not provide permanent storage.
 - Stored data is lost when the application terminates.
 - Is not thread-safe and is intended for the current single-threaded application workflow.
+
+</details>
 
 **Important implementation detail:**
 
@@ -230,7 +236,7 @@ Unit tests for the `CreateCredentialService` application service.
 - Check the behavior when the repository is null.
 - Verify the expected exception messages.
 
-A `FakeCredentialRepository` is used to verify repository interactions without requiring a real persistence implementation.
+A `FakeCredentialRepository` is used to verify repository interactions without requiring a real persistence implementation. It implements `findAll()` by returning an empty list because retrieval is not required by these service tests.
 
 </details>
 
@@ -304,12 +310,33 @@ These tests verify the expected behavior of the random salt generation mechanism
 
 </details>
 
+<details>
+<summary>🧪 InMemoryCredentialRepositoryTest</summary>
+
+Unit tests for the `InMemoryCredentialRepository` implementation.
+
+- Verify that a newly created repository returns an empty list.
+- Verify that a valid credential is stored correctly.
+- Verify that multiple credentials can be stored.
+- Verify that insertion order is preserved.
+- Verify that saving a null credential is rejected.
+- Verify that the list returned by `findAll()` is unmodifiable.
+- Verify that each returned list is an independent snapshot of the repository collection.
+
+</details>
+
 ### Running the Tests
 
 To execute all unit tests from the project root directory:
 
 ```bash
 mvn clean test
+```
+
+To execute only the in-memory repository tests:
+
+```bash
+mvn -Dtest=InMemoryCredentialRepositoryTest test
 ```
 
 ### Compiling the Project
@@ -320,7 +347,7 @@ To clean previous build files and compile the project:
 mvn clean compile
 ```
 
-The in-memory repository implementation has successfully compiled with Java 17. Dedicated unit tests for this repository are still pending.
+The project compiles successfully with Java 17, and the complete test suite passes.
 
 ## 📁 Project Structure
 
@@ -374,6 +401,9 @@ password-manager/
 │                   │       └── CreateCredentialServiceTest.java
 │                   │
 │                   └── infrastructure/
+│                       ├── persistence/
+│                       │   └── InMemoryCredentialRepositoryTest.java
+│                       │
 │                       └── security/
 │                           ├── CredentialEncryptorTest.java
 │                           └── MasterKeyDeriverTest.java

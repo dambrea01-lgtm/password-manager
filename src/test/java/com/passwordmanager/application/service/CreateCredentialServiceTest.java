@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import java.util.List;
 
 
 /**
@@ -76,6 +77,17 @@ class CreateCredentialServiceTest {
         public void save(Credential credential) {
             this.savedCredential = credential;
             this.saveCallCount++;
+        }
+
+        /**
+         * Returns an empty list because this test repository
+         * does not need to retrieve credentials.
+         *
+         * @return an empty list of credentials
+         */
+        @Override
+        public List<Credential> findAll() {
+            return List.of();
         }
 
         /**
