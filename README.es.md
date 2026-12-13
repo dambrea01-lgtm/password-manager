@@ -1,4 +1,3 @@
-
 # 🔐 Password Manager
 
 [🇬🇧 English](README.md) | [🇪🇸 Español](README.es.md)
@@ -8,32 +7,32 @@ Aplicación multiplataforma para gestionar credenciales de forma segura. El proy
 ## 🚀 Funcionalidades
 
 <details>
-<summary>✅ Funcionalidades completadas (48)</summary>
+<summary>✅ Funcionalidades completadas (50)</summary>
 
 - [x] Configuración inicial del proyecto Java con Maven.
 - [x] Configuración del repositorio Git y GitHub.
 - [x] Menú básico de consola.
 - [x] Documentación JavaDoc.
-- [x] Estructura de proyecto basada en Clean Architecture.
+- [x] Estructura del proyecto basada en Clean Architecture.
 - [x] Entidad de dominio `Credential` con validaciones.
 - [x] Generación automática de UUID y fecha de creación.
-- [x] Campo opcional para notas.
-- [x] Eliminación automática de espacios al principio y al final de los campos service y username.
+- [x] Campo de notas opcional.
+- [x] Eliminación automática de espacios al principio y al final de los campos de servicio y nombre de usuario.
 - [x] Configuración de JUnit 5 y tests parametrizados.
-- [x] Interfaz `CredentialRepository` con `save()` y `findAll()`.
+- [x] Interfaz `CredentialRepository` con los métodos `save()` y `findAll()`.
 - [x] Servicio de aplicación `CreateCredentialService`.
 - [x] Inyección de dependencias mediante constructor.
 - [x] Tests unitarios para `Credential` y `CreateCredentialService`.
-- [x] Implementación de repositorio falso para testing.
+- [x] Implementación de un repositorio falso para los tests.
 - [x] Cifrado AES-256-GCM y descifrado autenticado.
-- [x] Generación de IV aleatorio mediante `SecureRandom`.
+- [x] Generación de IV aleatorios mediante `SecureRandom`.
 - [x] Validación de claves AES-256.
-- [x] Derivación de clave maestra mediante PBKDF2-HMAC-SHA-256.
-- [x] Generación y validación de salt aleatorio.
+- [x] Derivación de claves maestras mediante PBKDF2-HMAC-SHA-256.
+- [x] Generación y validación de sales aleatorias.
 - [x] Tests unitarios y de integración para los componentes de seguridad.
 - [x] Implementación y tests de `InMemoryCredentialRepository`.
-- [x] Dependencia Jackson Databind para procesamiento JSON.
-- [x] Dependencia Jackson Datatype JSR-310 para soporte de fechas y horas de Java.
+- [x] Dependencia Jackson Databind para el procesamiento JSON.
+- [x] Dependencia Jackson Datatype JSR-310 para la compatibilidad con fechas y horas de Java.
 - [x] Record `EncryptedCredentialData` con validaciones y copias defensivas.
 - [x] Record `VaultFile` con versión del formato, salt y credenciales cifradas.
 - [x] Validaciones y copias defensivas de `VaultFile`.
@@ -41,29 +40,32 @@ Aplicación multiplataforma para gestionar credenciales de forma segura. El proy
 - [x] Modelo de persistencia `CredentialData`.
 - [x] Conversión de `Credential` a `CredentialData` mediante `fromCredential()`.
 - [x] Conversión de `CredentialData` a `Credential` mediante `toCredential()`.
-- [x] Constructor adicional de `Credential` para restaurar credenciales existentes preservando su UUID y fecha de creación originales.
-- [x] Tests unitarios de `CredentialData`, incluyendo conversión, validación, serialización y deserialización JSON.
-- [x] Test completo de restauración desde JSON hasta el objeto de dominio `Credential`.
+- [x] Constructor adicional de `Credential` para restaurar credenciales existentes conservando su UUID y fecha de creación originales.
+- [x] Tests unitarios para `CredentialData`, incluyendo conversión, validación y serialización y deserialización JSON.
+- [x] Test completo de restauración de un objeto de dominio `Credential` a partir de JSON.
 - [x] Clase `VaultJsonMapper` con inyección de dependencias mediante constructor.
-- [x] Serialización de `VaultFile` a JSON mediante `toJson()`.
-- [x] Validación de argumentos nulos durante la serialización del vault.
+- [x] Serialización JSON de `VaultFile` mediante `toJson()`.
+- [x] Validación de entradas nulas durante la serialización del vault.
 - [x] Gestión de errores de serialización mediante `IllegalStateException`.
-- [x] Serialización automática de arrays binarios `byte[]` mediante Base64 con Jackson.
-- [x] Tests unitarios de serialización para `VaultJsonMapper`.
+- [x] Serialización automática en Base64 de datos binarios `byte[]` mediante Jackson.
+- [x] Tests unitarios para la serialización de `VaultJsonMapper`.
+- [x] Deserialización JSON de `VaultFile` mediante `fromJson()`.
+- [x] Validación de entradas JSON nulas o vacías durante la deserialización.
+- [x] Gestión de errores de deserialización mediante `IllegalArgumentException`.
+- [x] Validación de los datos del vault durante la deserialización JSON.
+- [x] Tests unitarios para la deserialización de `VaultJsonMapper`.
 
 </details>
 
 <details>
-<summary>📋 Funcionalidades pendientes (8)</summary>
+<summary>📋 Funcionalidades planificadas (6)</summary>
 
-- [ ] Implementar la deserialización JSON mediante `VaultJsonMapper.fromJson()`.
-- [ ] Añadir tests unitarios para la deserialización del vault.
-- [ ] Implementar la persistencia local de credenciales cifradas mediante JSON con `JsonCredentialRepository`.
+- [ ] Implementar la persistencia local de credenciales cifradas mediante JSON utilizando `JsonCredentialRepository`.
 - [ ] Implementar la autenticación mediante contraseña maestra y el desbloqueo del vault.
 - [ ] Desarrollar un generador seguro de contraseñas.
-- [ ] Implementar búsqueda y filtrado de credenciales.
+- [ ] Implementar la búsqueda y el filtrado de credenciales.
 - [ ] Desarrollar una interfaz gráfica multiplataforma utilizando Flutter y Dart.
-- [ ] Añadir nuevas funcionalidades de seguridad y gestión de credenciales.
+- [ ] Añadir funcionalidades adicionales de seguridad y gestión de credenciales.
 
 </details>
 
@@ -82,7 +84,7 @@ Las dependencias apuntan hacia el interior: la capa de dominio no depende de los
 
 ## 💾 Estrategia de persistencia
 
-La persistencia se está desarrollando progresivamente. Las implementaciones actuales establecen el contrato del repositorio y las estructuras de datos necesarias para el almacenamiento cifrado.
+La persistencia se está desarrollando de forma incremental. Las implementaciones actuales establecen el contrato del repositorio y las estructuras de datos necesarias para el almacenamiento cifrado.
 
 ### Repositorio en memoria
 
@@ -96,27 +98,27 @@ La persistencia se está desarrollando progresivamente. Las implementaciones act
 - Un repositorio vacío devuelve una lista vacía, nunca `null`.
 - Se conserva el orden de inserción.
 - El repositorio no proporciona almacenamiento permanente.
-- Los datos se pierden cuando termina la aplicación.
+- Los datos se pierden cuando termina la ejecución de la aplicación.
 - No es seguro para uso concurrente (*thread-safe*).
 
 </details>
 
-### Funcionamiento de `save()`
+### Funcionamiento del flujo `save()`
 
 <details>
 <summary>➕ Mostrar el flujo de save()</summary>
 
-1. `CreateCredentialService` crea una `Credential` de dominio.
+1. `CreateCredentialService` crea una `Credential` del dominio.
 2. El servicio llama a `save()` a través de la interfaz `CredentialRepository`.
 3. `InMemoryCredentialRepository` rechaza una credencial nula.
 4. La credencial se añade a su `ArrayList` interno.
-5. La credencial permanece disponible mediante esa instancia del repositorio mientras la aplicación está en ejecución.
+5. La credencial permanece disponible a través de esa instancia del repositorio mientras la aplicación está en ejecución.
 
 **Importante:** esta implementación almacena objetos únicamente en memoria. No los cifra ni los escribe en un archivo permanente.
 
 </details>
 
-### Funcionamiento de `findAll()`
+### Funcionamiento del flujo `findAll()`
 
 <details>
 <summary>📥 Mostrar el flujo de findAll()</summary>
@@ -125,22 +127,22 @@ La persistencia se está desarrollando progresivamente. Las implementaciones act
 2. El repositorio consulta su colección interna.
 3. `List.copyOf()` crea una instantánea no modificable.
 4. El llamante recibe la instantánea y puede recorrer sus elementos.
-5. Los cambios posteriores en el repositorio no modifican la lista devuelta anteriormente.
+5. Los cambios posteriores en el repositorio no modifican la lista que se devolvió anteriormente.
 
 Si no existen credenciales, se devuelve una lista vacía.
 
-**Importante:** se trata de una copia superficial. La estructura de la lista es independiente y no modificable, pero los objetos `Credential` individuales no se clonan.
+**Importante:** se trata de una copia superficial (*shallow copy*). La estructura de la lista es independiente y no modificable, pero los objetos `Credential` individuales no se clonan.
 
 </details>
 
-### Concepto de Vault
+### Comprendiendo el concepto de Vault
 
-Un **vault** es el contenedor lógico que organiza la información necesaria para gestionar de forma segura una colección de credenciales.
+Un **vault** (bóveda) es un contenedor lógico que organiza la información necesaria para gestionar de forma segura una colección de credenciales.
 
 La estructura del vault contiene:
 
 - `formatVersion`: identifica la versión del formato de almacenamiento.
-- `salt`: el salt criptográfico utilizado para derivar la clave maestra.
+- `salt`: la sal criptográfica utilizada para derivar la clave maestra.
 - `credentials`: una colección de registros de credenciales cifradas.
 
 El vault nunca debe almacenar la contraseña maestra ni la clave de cifrado derivada.
@@ -148,15 +150,15 @@ El vault nunca debe almacenar la contraseña maestra ni la clave de cifrado deri
 <details>
 <summary>🗄️ Flujo previsto del vault</summary>
 
-1. **Creación:** generar un salt aleatorio de 16 bytes para el nuevo vault.
-2. **Contraseña maestra:** el usuario proporciona la contraseña que protege el vault.
-3. **Derivación de clave:** `MasterKeyDeriver` deriva una clave AES-256 mediante PBKDF2-HMAC-SHA-256 y el salt del vault.
+1. **Creación:** generar una sal aleatoria de 16 bytes para el nuevo vault.
+2. **Contraseña maestra:** el usuario proporciona la contraseña que protegerá el vault.
+3. **Derivación de clave:** `MasterKeyDeriver` deriva una clave AES-256 utilizando PBKDF2-HMAC-SHA-256 y la sal del vault.
 4. **Cifrado:** `CredentialEncryptor` cifra la información de las credenciales.
-5. **Almacenamiento:** el vault contiene el salt y los registros de credenciales cifradas.
-6. **Desbloqueo:** la aplicación lee el salt existente y vuelve a derivar la clave a partir de la contraseña proporcionada.
+5. **Almacenamiento:** el vault contiene la sal y los registros de credenciales cifradas.
+6. **Desbloqueo:** la aplicación lee la sal existente y vuelve a derivar la clave a partir de la contraseña maestra proporcionada.
 7. **Descifrado:** la clave derivada se utiliza para descifrar las credenciales almacenadas.
 
-Debe reutilizarse el mismo salt al desbloquear un vault existente. Generar un salt nuevo produciría una clave derivada diferente.
+La misma sal debe reutilizarse al desbloquear un vault existente. Generar una sal nueva produciría una clave derivada diferente.
 
 </details>
 
@@ -168,7 +170,7 @@ Debe reutilizarse el mismo salt al desbloquear un vault existente. Generar un sa
 <summary>🔐 Características de EncryptedCredentialData</summary>
 
 - Almacena el UUID original de la credencial.
-- Almacena los datos cifrados mediante un `byte[]`.
+- Almacena los datos cifrados como un `byte[]`.
 - Los datos cifrados incluyen el IV necesario para el descifrado.
 - Rechaza identificadores nulos y datos cifrados nulos.
 - Copia el array cifrado durante la construcción.
@@ -179,42 +181,42 @@ Debe reutilizarse el mismo salt al desbloquear un vault existente. Generar un sa
 
 ### Modelo de datos del archivo Vault
 
-`VaultFile` representa la estructura completa del vault y está diseñado para ser el modelo raíz de la persistencia JSON.
+`VaultFile` representa la estructura completa del vault y está diseñado para ser el modelo de datos raíz de la persistencia JSON.
 
 <details>
 <summary>🗄️ Características de VaultFile</summary>
 
 - Almacena una versión de formato positiva.
-- Almacena un salt criptográfico de 16 bytes.
+- Almacena una sal criptográfica de 16 bytes.
 - Almacena una lista de registros `EncryptedCredentialData`.
-- Rechaza salts nulos, longitudes incorrectas, listas nulas y elementos nulos.
-- Copia el salt durante la construcción y mediante el accessor `salt()`.
+- Rechaza sales nulas, longitudes de sal no válidas, listas nulas y elementos nulos.
+- Copia la sal durante la construcción y mediante el accesor `salt()`.
 - Utiliza `List.copyOf()` para proteger la colección de credenciales.
-- Permite una lista vacía de credenciales para un vault nuevo.
+- Permite una lista de credenciales vacía para un vault nuevo.
 - No realiza operaciones JSON ni operaciones de archivo por sí mismo.
 
 </details>
 
-### Modelo de persistencia Credential
+### Modelo de persistencia de credenciales
 
 `CredentialData` es una representación intermedia entre el modelo de dominio `Credential` y el proceso de serialización JSON de Jackson.
 
-Contiene los mismos seis campos que `Credential`: UUID, service, username, password, notes y fecha de creación.
+Contiene los mismos seis campos que `Credential`: UUID, servicio, nombre de usuario, contraseña, notas y fecha de creación.
 
 Sus dos métodos de conversión tienen responsabilidades complementarias:
 
-- `fromCredential()`: copia la información de una credencial de dominio a un objeto `CredentialData`.
-- `toCredential()`: reconstruye una credencial de dominio a partir de la representación de persistencia.
+- `fromCredential()`: copia la información de una credencial del dominio a un objeto `CredentialData`.
+- `toCredential()`: reconstruye una credencial del dominio a partir de la representación de persistencia.
 
-La credencial reconstruida utiliza el constructor adicional de `Credential`, preservando su UUID y fecha de creación originales en lugar de generar valores nuevos.
+La credencial reconstruida utiliza el constructor adicional de `Credential`, conservando su UUID y fecha de creación originales en lugar de generar valores nuevos.
 
-**Nota de seguridad:** `CredentialData` contiene información sensible legible. Está destinado a procesamiento temporal en memoria antes del cifrado o después del descifrado. Nunca debe escribirse directamente en el archivo del vault.
+**Nota de seguridad:** `CredentialData` contiene información sensible en texto legible. Está destinado al procesamiento temporal en memoria antes del cifrado o después del descifrado. Nunca debe escribirse directamente en el archivo del vault.
 
 ### Mapeo JSON del Vault
 
-`VaultJsonMapper` es responsable de convertir los objetos de datos del vault a JSON y, posteriormente, reconstruirlos desde JSON.
+`VaultJsonMapper` es responsable de convertir los objetos de datos del vault a JSON y reconstruirlos a partir de JSON.
 
-La clase recibe un `ObjectMapper` de Jackson mediante inyección de dependencias por constructor. Esto mantiene la configuración JSON fuera del mapper y facilita su testing.
+La clase recibe un `ObjectMapper` de Jackson mediante inyección de dependencias por constructor. Esto mantiene la configuración JSON fuera del mapper y facilita las pruebas del componente.
 
 <details>
 <summary>📝 Funcionalidades actuales de VaultJsonMapper</summary>
@@ -224,27 +226,37 @@ La clase recibe un `ObjectMapper` de Jackson mediante inyección de dependencias
 - `toJson(VaultFile)`: convierte un `VaultFile` válido en una cadena JSON.
 - Rechaza objetos vault nulos mediante `IllegalArgumentException`.
 - Convierte los errores de serialización de Jackson en `IllegalStateException`.
-- Utiliza la representación Base64 predeterminada de Jackson para los campos `byte[]`.
+- Utiliza la representación Base64 predeterminada de Jackson para los campos Java `byte[]`.
+- `fromJson(String)`: reconstruye un `VaultFile` a partir de una cadena JSON.
+- Rechaza entradas JSON nulas o vacías mediante `IllegalArgumentException`.
+- Convierte los errores de deserialización de Jackson en `IllegalArgumentException`, conservando la excepción original como causa.
+- Delega en las validaciones de `VaultFile` el rechazo de versiones de formato no válidas, longitudes de sal incorrectas y colecciones de credenciales no válidas.
 
-**Tests implementados actualmente:**
+**Tests implementados:**
 
 - Serialización correcta de un vault válido.
 - Rechazo de un vault nulo.
 - Verificación de la codificación Base64 de los datos binarios.
+- Deserialización correcta de un vault válido.
+- Rechazo de una entrada JSON nula.
+- Rechazo de una entrada JSON vacía.
+- Rechazo de JSON malformado.
+- Rechazo de versiones de formato del vault no válidas.
+- Rechazo de longitudes de sal no válidas.
+- Rechazo de elementos de credenciales nulos.
 
-**Pendiente:**
+**Todavía planificado:**
 
-- `fromJson(String)`: reconstruye un `VaultFile` a partir de JSON.
-- Validación y gestión de errores durante la deserialización.
-- Tests unitarios para la deserialización JSON.
+- Integración con el repositorio persistente responsable de leer y escribir el archivo del vault.
+- Persistencia local en JSON mediante `JsonCredentialRepository`.
 
 </details>
 
-### Persistencia local mediante JSON
+### Persistencia local en archivos JSON
 
-Se han añadido Jackson Databind y Jackson Datatype JSR-310 al proyecto para el procesamiento JSON y el soporte de fechas y horas de Java.
+Se han añadido al proyecto Jackson Databind y Jackson Datatype JSR-310 para el procesamiento JSON y la compatibilidad con las fechas y horas de Java.
 
-La implementación completa de persistencia en archivos sigue pendiente.
+La implementación completa de la persistencia en archivos sigue estando planificada.
 
 La estructura JSON prevista es:
 
@@ -261,17 +273,17 @@ La estructura JSON prevista es:
 }
 ```
 
-Los campos service, username, password, notes y la fecha de creación de cada credencial se serializarán en una representación temporal, se convertirán a bytes y se cifrarán antes de almacenarse.
+Los campos de servicio, nombre de usuario, contraseña, notas y fecha de creación de cada credencial se serializarán en una representación temporal, se convertirán a bytes y se cifrarán antes de su almacenamiento.
 
 El formato binario cifrado es:
 
 ```text
-[12-byte IV][Ciphertext + 128-bit Authentication Tag]
+[IV de 12 bytes][Texto cifrado + etiqueta de autenticación de 128 bits]
 ```
 
 Base64 permite representar datos binarios de forma segura dentro de JSON. No proporciona cifrado; la confidencialidad la proporciona AES-256-GCM.
 
-**Estado actual:** están implementados los modelos de datos, las operaciones de conversión de credenciales, `VaultJsonMapper.toJson()` y sus correspondientes tests. La deserialización JSON y el repositorio persistente responsable de leer y escribir archivos todavía no están implementados.
+**Estado actual:** los modelos de datos, las operaciones de conversión de credenciales, `VaultJsonMapper.toJson()`, `VaultJsonMapper.fromJson()` y sus correspondientes tests están implementados. El repositorio persistente responsable de leer y escribir archivos todavía no está implementado.
 
 ## 🔒 Seguridad y cifrado
 
@@ -293,7 +305,7 @@ El proyecto implementa dos componentes criptográficos complementarios.
 Formato de los datos cifrados:
 
 ```text
-[12-byte IV][Ciphertext + 128-bit Authentication Tag]
+[IV de 12 bytes][Texto cifrado + etiqueta de autenticación de 128 bits]
 ```
 
 </details>
@@ -305,36 +317,36 @@ Formato de los datos cifrados:
 
 - Utiliza `PBKDF2WithHmacSHA256`.
 - Utiliza 600.000 iteraciones.
-- Genera salts aleatorios de 16 bytes.
+- Genera sales aleatorias de 16 bytes.
 - Rechaza contraseñas nulas, vacías y compuestas únicamente por espacios en blanco.
-- Valida que los salts tengan exactamente 16 bytes.
+- Valida que las sales contengan exactamente 16 bytes.
 - Utiliza `PBEKeySpec`, `SecretKeyFactory` y `SecretKeySpec`.
-- Limpia la copia interna de la contraseña mantenida por `PBEKeySpec`.
+- Limpia la copia interna de la contraseña almacenada por `PBEKeySpec`.
 - Sobrescribe el array temporal de bytes de la clave derivada después de crear la clave AES.
 
-**Gestión del salt:** generar un salt nuevo al crear un vault y reutilizar el salt almacenado al desbloquear ese mismo vault.
+**Gestión de sales:** generar una sal nueva al crear un vault y reutilizar la sal almacenada al desbloquear ese mismo vault.
 
-**Nota de configuración:** 600.000 iteraciones es la configuración actual del proyecto. Todavía no se ha evaluado mediante pruebas de rendimiento como configuración definitiva.
+**Nota de configuración:** 600.000 iteraciones es la configuración actual del proyecto. Todavía no se ha evaluado su rendimiento para determinar si será la configuración definitiva.
 
-**Datos sensibles:** el llamante sigue siendo responsable de limpiar el array original de contraseña maestra `char[]` cuando ya no sea necesario. Limpiar los arrays temporales no garantiza que todas las copias internas hayan sido eliminadas.
+**Datos sensibles:** el llamante sigue siendo responsable de limpiar el array original de contraseña maestra `char[]` cuando ya no sea necesario. Limpiar los arrays temporales no garantiza que se hayan eliminado todas las copias internas.
 
 </details>
 
-## 🧪 Testing
+## 🧪 Tests
 
 El proyecto utiliza **JUnit 5** y sigue el patrón **Arrange-Act-Assert (AAA)**:
 
 1. **Arrange:** preparar los datos y objetos necesarios para el test.
 2. **Act:** ejecutar el comportamiento que se quiere comprobar.
-3. **Assert:** verificar que el resultado coincide con el esperado.
+3. **Assert:** verificar el resultado esperado.
 
 <details>
 <summary>🧪 CredentialTest y CreateCredentialServiceTest</summary>
 
-- Creación válida de credenciales y generación automática de metadatos.
+- Creación de credenciales válidas y generación automática de metadatos.
 - Validación de campos obligatorios y notas opcionales.
 - Creación de credenciales e interacción con el repositorio.
-- Rechazo de entradas inválidas y repositorios nulos.
+- Rechazo de entradas no válidas y repositorios nulos.
 
 </details>
 
@@ -342,8 +354,8 @@ El proyecto utiliza **JUnit 5** y sigue el patrón **Arrange-Act-Assert (AAA)**:
 <summary>🧪 CredentialEncryptorTest</summary>
 
 - Cifrado y descifrado correctos.
-- Generación de IV aleatorio.
-- Rechazo de entradas nulas y claves inválidas.
+- Generación de IV aleatorios.
+- Rechazo de entradas nulas y claves no válidas.
 - Rechazo de claves AES-128 y AES-192.
 - Detección de datos cifrados modificados y claves incorrectas.
 
@@ -352,19 +364,19 @@ El proyecto utiliza **JUnit 5** y sigue el patrón **Arrange-Act-Assert (AAA)**:
 <details>
 <summary>🧪 MasterKeyDeriverTest</summary>
 
-- Generación y validación de salts.
+- Generación y validación de sales.
 - Validación de contraseñas.
 - Longitud de clave y derivación determinista.
-- Diferentes salts producen claves derivadas diferentes.
+- Sales diferentes que producen claves derivadas diferentes.
 - Integración con `CredentialEncryptor`.
-- Conservación del array original de contraseña del llamante.
+- Conservación del array de contraseña original del llamante.
 
 </details>
 
 <details>
 <summary>🧪 InMemoryCredentialRepositoryTest</summary>
 
-- Comportamiento del repositorio vacío.
+- Comportamiento de un repositorio vacío.
 - Almacenamiento de una o varias credenciales.
 - Conservación del orden de inserción.
 - Rechazo de credenciales nulas.
@@ -375,8 +387,8 @@ El proyecto utiliza **JUnit 5** y sigue el patrón **Arrange-Act-Assert (AAA)**:
 <details>
 <summary>🧪 EncryptedCredentialDataTest y VaultFileTest</summary>
 
-- Validación de identificadores, datos cifrados, versiones de formato y salts.
-- Copias defensivas de arrays mutables.
+- Validación de identificadores, datos cifrados, versiones de formato y sales.
+- Copias defensivas de arrays de bytes mutables.
 - Colección de credenciales no modificable.
 - Compatibilidad con un vault vacío.
 
@@ -385,44 +397,56 @@ El proyecto utiliza **JUnit 5** y sigue el patrón **Arrange-Act-Assert (AAA)**:
 <details>
 <summary>🧪 CredentialDataTest</summary>
 
-La clase `CredentialDataTest` verifica la conversión, validación y procesamiento JSON.
+La clase `CredentialDataTest` verifica las conversiones, las validaciones y el procesamiento JSON.
 
 **Tests de conversión:**
 
-- Copia de los seis campos al convertir de `Credential` a `CredentialData`.
-- Restauración de los seis campos al convertir de `CredentialData` a `Credential`.
-- Rechazo de una `Credential` nula durante `fromCredential()`.
+- Copia los seis campos al convertir de `Credential` a `CredentialData`.
+- Restaura los seis campos al convertir de `CredentialData` a `Credential`.
+- Rechaza una `Credential` nula durante `fromCredential()`.
 
 **Tests de validación:**
 
-- Rechazo de UUID nulo al convertir a una credencial de dominio.
-- Rechazo de fecha de creación nula.
-- Rechazo de valores service nulos o vacíos.
-- Rechazo de valores username nulos o vacíos.
-- Rechazo de valores password nulos o vacíos.
+- Rechaza un UUID nulo al convertir a una credencial del dominio.
+- Rechaza una fecha de creación nula.
+- Rechaza valores de servicio nulos o vacíos.
+- Rechaza nombres de usuario nulos o vacíos.
+- Rechaza contraseñas nulas o vacías.
 
 **Tests de procesamiento JSON:**
 
-- Serialización de `CredentialData` a JSON.
-- Deserialización de JSON a `CredentialData`.
-- Restauración de una `Credential` de dominio desde JSON preservando los seis campos.
+- Serializa `CredentialData` en JSON.
+- Deserializa JSON en `CredentialData`.
+- Restaura una `Credential` del dominio a partir de JSON conservando los seis campos.
 
-Jackson está configurado con `JavaTimeModule` para admitir `LocalDateTime`. La característica de serialización `WRITE_DATES_AS_TIMESTAMPS` está desactivada para utilizar la representación de fecha y hora ISO-8601 en formato de cadena.
+Jackson está configurado con `JavaTimeModule` para admitir `LocalDateTime`. La característica de serialización `WRITE_DATES_AS_TIMESTAMPS` está desactivada para utilizar la representación de fecha y hora como cadena ISO-8601.
 
 </details>
 
 <details>
 <summary>🧪 VaultJsonMapperTest</summary>
 
-La clase `VaultJsonMapperTest` verifica actualmente la serialización JSON.
+La clase `VaultJsonMapperTest` contiene **10 tests** que cubren la serialización y deserialización JSON.
 
-- Serialización correcta de un `VaultFile` válido a JSON.
-- Rechazo de una entrada vault nula.
-- Verificación de que Jackson representa los datos binarios `byte[]` mediante codificación Base64.
+**Tests de serialización:**
+
+- Serializa correctamente un `VaultFile` válido en JSON.
+- Rechaza una entrada vault nula.
+- Verifica que Jackson representa los datos binarios `byte[]` mediante codificación Base64.
+
+**Tests de deserialización:**
+
+- Deserializa correctamente una cadena JSON válida en un `VaultFile`.
+- Rechaza una entrada JSON nula.
+- Rechaza una entrada JSON vacía.
+- Rechaza JSON malformado.
+- Rechaza versiones de formato del vault no válidas.
+- Rechaza longitudes de sal no válidas.
+- Rechaza elementos de credenciales nulos.
 
 </details>
 
-### Ejecución de los tests
+### Ejecutar los tests
 
 Ejecutar todos los tests:
 
@@ -444,13 +468,13 @@ mvn -Dtest=CredentialDataTest test
 mvn -Dtest=VaultJsonMapperTest test
 ```
 
-### Compilación del proyecto
+### Compilar el proyecto
 
 ```bash
 mvn clean compile
 ```
 
-El proyecto utiliza Java 17.
+El proyecto utiliza Java 17 como versión objetivo.
 
 ## 📁 Estructura del proyecto
 
@@ -519,8 +543,8 @@ password-manager/
 - **Java 17:** lenguaje principal de desarrollo.
 - **Maven:** gestión de dependencias y construcción del proyecto.
 - **Jackson Databind:** serialización y deserialización JSON.
-- **Jackson Datatype JSR-310:** soporte de Jackson para tipos de la API de fechas y horas de Java, incluyendo `LocalDateTime`.
-- **JUnit 5:** framework de testing.
+- **Jackson Datatype JSR-310:** compatibilidad de Jackson con los tipos de la API de fechas y horas de Java, incluido `LocalDateTime`.
+- **JUnit 5:** framework de tests unitarios.
 - **Java Cryptography Architecture (JCA):** API criptográfica de Java.
 - **PBKDF2-HMAC-SHA-256:** derivación de claves basada en contraseñas.
 - **AES-256-GCM:** cifrado autenticado.
@@ -532,17 +556,17 @@ password-manager/
 
 ## 📚 Documentación
 
-El código fuente incluye JavaDoc detallado en inglés, que cubre clases, métodos, parámetros, valores de retorno, excepciones y decisiones relevantes de implementación.
+El código fuente incluye JavaDoc detallado en inglés, que cubre clases, métodos, parámetros, valores de retorno, excepciones y decisiones de implementación relevantes.
 
-Los miembros privados también se incluyen en la documentación JavaDoc generada.
+Los miembros privados también se incluyen en el JavaDoc generado.
 
-Generar la documentación mediante:
+Generar la documentación con:
 
 ```bash
 mvn clean javadoc:javadoc
 ```
 
-Resultado:
+Ubicación del resultado:
 
 ```text
 target/reports/apidocs/index.html
@@ -568,7 +592,7 @@ target/reports/apidocs/index.html
 
 ## ⚠️ Aviso de seguridad
 
-Este proyecto tiene fines educativos. No debe utilizarse para almacenar contraseñas reales ni información sensible hasta que se hayan implementado, probado y revisado todas las medidas de seguridad necesarias.
+Este proyecto tiene fines educativos. No lo utilices para almacenar contraseñas reales ni información sensible hasta que se hayan implementado, probado y revisado todas las medidas de seguridad necesarias.
 
 ---
 

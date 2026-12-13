@@ -1,4 +1,3 @@
-
 # 🔐 Password Manager
 
 [🇬🇧 English](README.md) | [🇪🇸 Español](README.es.md)
@@ -8,8 +7,7 @@ A multiplatform application for securely managing credentials. The project start
 ## 🚀 Features
 
 <details>
-<summary>✅ Completed features (48)</summary>
-
+<summary>✅ Completed features (50)</summary>
 
 - [x] Initial Java project setup with Maven.
 - [x] Git and GitHub repository configuration.
@@ -51,14 +49,17 @@ A multiplatform application for securely managing credentials. The project start
 - [x] Serialization error handling using `IllegalStateException`.
 - [x] Automatic Base64 serialization of binary `byte[]` data by Jackson.
 - [x] Unit tests for `VaultJsonMapper` serialization.
+- [x] `VaultFile` JSON deserialization using `fromJson()`.
+- [x] Null and blank JSON input validation during vault deserialization.
+- [x] Deserialization error handling using `IllegalArgumentException`.
+- [x] Vault data validation during JSON deserialization.
+- [x] Unit tests for `VaultJsonMapper` deserialization.
 
 </details>
 
 <details>
-<summary>📋 Planned features (8)</summary>
+<summary>📋 Planned features (6)</summary>
 
-- [ ] Implement JSON deserialization using `VaultJsonMapper.fromJson()`.
-- [ ] Add unit tests for vault JSON deserialization.
 - [ ] Implement local persistence of encrypted credentials using JSON through `JsonCredentialRepository`.
 - [ ] Implement master password authentication and vault unlocking.
 - [ ] Develop a secure password generator.
@@ -213,7 +214,7 @@ The reconstructed credential uses the additional `Credential` constructor, prese
 
 ### Vault JSON Mapping
 
-`VaultJsonMapper` is responsible for converting vault data objects into JSON and, eventually, reconstructing them from JSON.
+`VaultJsonMapper` is responsible for converting vault data objects into JSON and reconstructing them from JSON.
 
 The class receives a Jackson `ObjectMapper` through constructor-based dependency injection. This keeps JSON configuration outside the mapper and makes the component easier to test.
 
@@ -226,18 +227,28 @@ The class receives a Jackson `ObjectMapper` through constructor-based dependency
 - Rejects null vault objects using `IllegalArgumentException`.
 - Converts Jackson serialization errors into `IllegalStateException`.
 - Uses Jackson's default Base64 representation for Java `byte[]` fields.
+- `fromJson(String)`: reconstructs a `VaultFile` from a JSON string.
+- Rejects null and blank JSON input using `IllegalArgumentException`.
+- Converts Jackson deserialization errors into `IllegalArgumentException`, preserving the original exception as the cause.
+- Relies on `VaultFile` validation to reject invalid format versions, invalid salt lengths and invalid credential collections.
 
 **Tests currently implemented:**
 
 - Successful serialization of a valid vault.
 - Rejection of a null vault.
 - Verification of Base64 encoding for binary data.
+- Successful deserialization of a valid vault.
+- Rejection of null JSON input.
+- Rejection of blank JSON input.
+- Rejection of malformed JSON.
+- Rejection of invalid vault format versions.
+- Rejection of invalid salt lengths.
+- Rejection of null credential entries.
 
 **Still planned:**
 
-- `fromJson(String)`: reconstructs a `VaultFile` from JSON.
-- Validation and error handling during deserialization.
-- Unit tests for JSON deserialization.
+- Integration with the persistent repository responsible for reading and writing the vault file.
+- Local JSON file persistence through `JsonCredentialRepository`.
 
 </details>
 
@@ -272,7 +283,7 @@ The encrypted binary format is:
 
 Base64 allows binary data to be represented safely in JSON. It does not provide encryption; confidentiality is provided by AES-256-GCM.
 
-**Current status:** the data models, credential conversion operations, `VaultJsonMapper.toJson()` and their corresponding tests are implemented. JSON deserialization and the persistent repository responsible for file reading and writing are not yet implemented.
+**Current status:** the data models, credential conversion operations, `VaultJsonMapper.toJson()`, `VaultJsonMapper.fromJson()` and their corresponding tests are implemented. The persistent repository responsible for file reading and writing is not yet implemented.
 
 ## 🔒 Security and Encryption
 
@@ -415,11 +426,23 @@ Jackson is configured with `JavaTimeModule` to support `LocalDateTime`. The `WRI
 <details>
 <summary>🧪 VaultJsonMapperTest</summary>
 
-The `VaultJsonMapperTest` class currently verifies JSON serialization.
+The `VaultJsonMapperTest` class contains **10 tests** covering JSON serialization and deserialization.
+
+**Serialization tests:**
 
 - Successfully serializes a valid `VaultFile` into JSON.
 - Rejects null vault input.
 - Verifies that Jackson represents binary `byte[]` data using Base64 encoding.
+
+**Deserialization tests:**
+
+- Successfully deserializes a valid JSON string into a `VaultFile`.
+- Rejects null JSON input.
+- Rejects blank JSON input.
+- Rejects malformed JSON.
+- Rejects invalid vault format versions.
+- Rejects invalid salt lengths.
+- Rejects null credential entries.
 
 </details>
 

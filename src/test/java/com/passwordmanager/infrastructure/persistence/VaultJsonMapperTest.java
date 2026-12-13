@@ -1,6 +1,9 @@
 
 package com.passwordmanager.infrastructure.persistence;
 
+import java.util.UUID;
+
+
 // Import Jackson's ObjectMapper class.
 // ObjectMapper is the central Jackson component used to convert Java objects
 // into JSON representations and JSON content back into Java objects.
@@ -39,6 +42,8 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
  * Unit tests for the {@link VaultJsonMapper} class.
@@ -336,4 +341,330 @@ class VaultJsonMapperTest {
         // expected textual representation during serialization.
         assertTrue(json.contains(expectedBase64));
     }
+
+    /**
+     * Verifies that a valid JSON document can be deserialized
+     * into a VaultFile object while preserving its data.
+     *
+     * <p>This test checks the complete deserialization process:
+     * Jackson must reconstruct the VaultFile record, including
+     * its byte arrays and encrypted credential collection.</p>
+     */
+    @Test
+    void shouldDeserializeVaultFileFromJson() {
+
+        // Arrange
+
+        // Create an ObjectMapper configured with the modules
+        // and serialization settings used by the application.
+        ObjectMapper objectMapper = new ObjectMapper();
+
+        // Create the mapper responsible for converting JSON
+        // strings into VaultFile objects.
+        VaultJsonMapper vaultJsonMapper = new VaultJsonMapper(objectMapper);
+
+        // Create sample binary data representing the vault salt.
+        // These are fictitious test bytes, not real security credentials.
+        byte[] salt = new byte[16];
+
+        // Create a fictitious identifier for the encrypted credential.
+        UUID credentialId = UUID.randomUUID();
+
+        // Create sample encrypted data.
+        byte[] encryptedData = {10, 20, 30, 40};
+
+        // Build the expected VaultFile object.
+        VaultFile expectedVaultFile = new VaultFile(
+                1,
+                salt,
+                List.of(new EncryptedCredentialData(credentialId, encryptedData))
+        );
+
+        // Serialize the expected object to JSON.
+        // This gives us a valid JSON document for the test.
+        String json = vaultJsonMapper.toJson(expectedVaultFile);
+
+        // Act
+
+        // Deserialize the JSON document into a new VaultFile object.
+        VaultFile actualVaultFile = vaultJsonMapper.fromJson(json);
+
+        // Assert
+
+        // Verify that the reconstructed vault preserves its format version.
+        assertEquals(expectedVaultFile.formatVersion(), actualVaultFile.formatVersion());
+
+        // Verify that the original salt is preserved.
+        assertArrayEquals(expectedVaultFile.salt(), actualVaultFile.salt());
+
+        // Verify that the credential collection has the same number of entries.
+        assertEquals(
+                expectedVaultFile.credentials().size(),
+                actualVaultFile.credentials().size()
+        );
+
+        // Verify that the credential identifier is preserved.
+        assertEquals(
+                expectedVaultFile.credentials().get(0).id(),
+                actualVaultFile.credentials().get(0).id()
+        );
+
+        // Verify that the encrypted binary data is preserved.
+        assertArrayEquals(
+                expectedVaultFile.credentials().get(0).encryptedData(),
+                actualVaultFile.credentials().get(0).encryptedData()
+        );
+    }
+
+    /**
+     * Verifies that deserialization rejects a null JSON reference.
+     *
+     * <p>A null reference does not represent a JSON document.
+     * Therefore, the mapper must reject it before passing
+     * the value to Jackson.</p>
+     */
+    @Test
+    void shouldRejectNullJsonWhenDeserializing() {
+
+        // Arrange
+
+        // Create an ObjectMapper for JSON processing.
+        ObjectMapper objectMapper = new ObjectMapper();
+
+        // Create the VaultJsonMapper using the configured ObjectMapper.
+        VaultJsonMapper vaultJsonMapper = new VaultJsonMapper(objectMapper);
+
+        // Act and Assert
+
+        // Verify that passing null causes an IllegalArgumentException.
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> vaultJsonMapper.fromJson(null)
+        );
+
+        // Verify that the exception contains the expected message.
+        assertEquals("JSON must not be null.", exception.getMessage());
+    }
+
+    /**
+     * Verifies that deserialization rejects an empty or blank JSON string.
+     *
+     * <p>A valid JSON document must contain actual content.
+     * Empty strings and strings containing only whitespace
+     * cannot represent valid vault data.</p>
+     */
+    @Test
+    void shouldRejectBlankJsonWhenDeserializing() {
+
+        // Arrange
+
+        // Create an ObjectMapper for JSON processing.
+        ObjectMapper objectMapper = new ObjectMapper();
+
+        // Create the VaultJsonMapper using the configured ObjectMapper.
+        VaultJsonMapper vaultJsonMapper = new VaultJsonMapper(objectMapper);
+
+        // Act and Assert
+
+        // Verify that an empty string causes an IllegalArgumentException.
+        IllegalArgumentException emptyException = assertThrows(
+                IllegalArgumentException.class,
+                () -> vaultJsonMapper.fromJson("")
+        );
+
+        // Verify the exception message for an empty string.
+        assertEquals("JSON must not be blank.", emptyException.getMessage());
+
+        // Verify that a string containing only spaces is also rejected.
+        IllegalArgumentException whitespaceException = assertThrows(
+                IllegalArgumentException.class,
+                () -> vaultJsonMapper.fromJson("   ")
+        );
+
+        // Verify the exception message for a whitespace-only string.
+        assertEquals("JSON must not be blank.", whitespaceException.getMessage());
+    }
+
+    /**
+     * Verifies that deserialization rejects malformed JSON.
+     *
+     * <p>Malformed JSON does not follow the expected JSON syntax.
+     * Jackson cannot reconstruct a VaultFile from such input,
+     * so the mapper must convert Jackson's exception into
+     * an IllegalArgumentException.</p>
+     */
+    @Test
+    void shouldRejectMalformedJsonWhenDeserializing() {
+
+        // Arrange
+
+        // Create an ObjectMapper for JSON processing.
+        ObjectMapper objectMapper = new ObjectMapper();
+
+        // Create the VaultJsonMapper using the configured ObjectMapper.
+        VaultJsonMapper vaultJsonMapper = new VaultJsonMapper(objectMapper);
+
+        // Define a malformed JSON document.
+        // The opening brace has no corresponding closing brace.
+        String malformedJson = "{";
+
+        // Act and Assert
+
+        // Verify that malformed JSON causes an IllegalArgumentException.
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> vaultJsonMapper.fromJson(malformedJson)
+        );
+
+        // Verify that the mapper provides the expected error message.
+        assertEquals(
+                "Failed to deserialize JSON into vault data.",
+                exception.getMessage()
+        );
+
+        // Verify that the original Jackson exception is preserved as the cause.
+        assertNotNull(exception.getCause());
+    }
+
+    /**
+     * Verifies that deserialization rejects JSON containing
+     * an invalid vault format version.
+     *
+     * <p>The JSON document is syntactically valid, but its data
+     * violates the validation rules defined by VaultFile.</p>
+     */
+    @Test
+    void shouldRejectInvalidVaultDataWhenDeserializing() {
+
+        // Arrange
+
+        // Create an ObjectMapper for JSON processing.
+        ObjectMapper objectMapper = new ObjectMapper();
+
+        // Create the VaultJsonMapper using the configured ObjectMapper.
+        VaultJsonMapper vaultJsonMapper = new VaultJsonMapper(objectMapper);
+
+        // Define valid JSON syntax with an invalid format version.
+        // VaultFile requires formatVersion to be greater than zero.
+        String json = """
+            {
+                "formatVersion": 0,
+                "salt": "AAAAAAAAAAAAAAAAAAAAAA==",
+                "credentials": []
+            }
+            """;
+
+        // Act and Assert
+
+        // Verify that invalid vault data causes an IllegalArgumentException.
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> vaultJsonMapper.fromJson(json)
+        );
+
+        // Verify that the mapper reports the deserialization failure.
+        assertEquals(
+                "Failed to deserialize JSON into vault data.",
+                exception.getMessage()
+        );
+
+        // Verify that the original Jackson exception is preserved.
+        assertNotNull(exception.getCause());
+    }
+
+    /**
+     * Verifies that deserialization rejects a vault containing
+     * a salt whose length is different from 16 bytes.
+     *
+     * <p>The JSON syntax and Base64 representation are valid,
+     * but the decoded salt does not satisfy the VaultFile
+     * constructor validation rules.</p>
+     */
+    @Test
+    void shouldRejectInvalidSaltLengthWhenDeserializing() {
+
+        // Arrange
+
+        // Create an ObjectMapper for JSON processing.
+        ObjectMapper objectMapper = new ObjectMapper();
+
+        // Create the VaultJsonMapper using the configured ObjectMapper.
+        VaultJsonMapper vaultJsonMapper = new VaultJsonMapper(objectMapper);
+
+        // Define valid JSON containing a Base64-encoded salt.
+        // "AQID" represents only three bytes, instead of the required 16.
+        String json = """
+            {
+                "formatVersion": 1,
+                "salt": "AQID",
+                "credentials": []
+            }
+            """;
+
+        // Act and Assert
+
+        // Verify that an invalid salt length causes an IllegalArgumentException.
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> vaultJsonMapper.fromJson(json)
+        );
+
+        // Verify that the mapper reports the deserialization failure.
+        assertEquals(
+                "Failed to deserialize JSON into vault data.",
+                exception.getMessage()
+        );
+
+        // Verify that the original Jackson exception is preserved.
+        assertNotNull(exception.getCause());
+    }
+
+    /**
+     * Verifies that deserialization rejects a vault containing
+     * a null element in its credential collection.
+     *
+     * <p>VaultFile uses List.copyOf() to create an immutable
+     * defensive copy of the supplied collection. This operation
+     * rejects null elements, protecting the collection from
+     * invalid entries.</p>
+     */
+    @Test
+    void shouldRejectNullCredentialWhenDeserializing() {
+
+        // Arrange
+
+        // Create an ObjectMapper for JSON processing.
+        ObjectMapper objectMapper = new ObjectMapper();
+
+        // Create the VaultJsonMapper using the configured ObjectMapper.
+        VaultJsonMapper vaultJsonMapper = new VaultJsonMapper(objectMapper);
+
+        // Define valid JSON syntax containing a null credential.
+        String json = """
+            {
+                "formatVersion": 1,
+                "salt": "AAAAAAAAAAAAAAAAAAAAAA==",
+                "credentials": [null]
+            }
+            """;
+
+        // Act and Assert
+
+        // Verify that a null credential causes an IllegalArgumentException.
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> vaultJsonMapper.fromJson(json)
+        );
+
+        // Verify that the mapper reports the deserialization failure.
+        assertEquals(
+                "Failed to deserialize JSON into vault data.",
+                exception.getMessage()
+        );
+
+        // Verify that the original Jackson exception is preserved.
+        assertNotNull(exception.getCause());
+    }
+
+
 }

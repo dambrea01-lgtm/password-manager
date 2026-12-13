@@ -98,6 +98,64 @@ public class VaultJsonMapper {
         }
     }
 
+    /**
+     * Deserializes a JSON string into a {@link VaultFile} object.
+     *
+     * <p>Deserialization is the reverse operation of serialization. While
+     * {@link #toJson(VaultFile)} converts a {@code VaultFile} into JSON,
+     * this method reconstructs the Java object from its JSON representation.</p>
+     *
+     * <p>Jackson is responsible for interpreting the JSON structure and
+     * populating the fields of the {@code VaultFile} record. The record's
+     * constructor is then invoked, so its existing validation rules are
+     * applied during reconstruction.</p>
+     *
+     * @param json the JSON string representing the vault data;
+     *             must not be null, empty, or contain only whitespace
+     * @return the reconstructed {@code VaultFile} object
+     * @throws IllegalArgumentException if the JSON string is null, empty,
+     *                                  contains only whitespace, or cannot
+     *                                  be converted into a valid
+     *                                  {@code VaultFile}
+     */
+    public VaultFile fromJson(String json) {
+
+        // Reject a null reference because Jackson cannot deserialize
+        // a JSON document that does not exist.
+        if (json == null) {
+            throw new IllegalArgumentException("JSON must not be null.");
+        }
+
+        // The isBlank() method checks whether the string is empty
+        // or contains only whitespace characters.
+        if (json.isBlank()) {
+            throw new IllegalArgumentException("JSON must not be blank.");
+        }
+
+        try {
+
+            // readValue() parses the JSON string and reconstructs
+            // a VaultFile object using Jackson's deserialization process.
+            //
+            // VaultFile.class tells Jackson which Java type
+            // should be created from the JSON document.
+            return objectMapper.readValue(json, VaultFile.class);
+
+        } catch (com.fasterxml.jackson.core.JsonProcessingException exception) {
+
+            // Convert Jackson's checked exception into an
+            // IllegalArgumentException because the supplied JSON
+            // cannot be converted into a valid VaultFile.
+            //
+            // Keeping the original exception as the cause preserves
+            // useful diagnostic information for debugging.
+            throw new IllegalArgumentException(
+                    "Failed to deserialize JSON into vault data.",
+                    exception
+            );
+        }
+    }
+
 
 
 
