@@ -1,3 +1,4 @@
+
 # 🔐 Password Manager
 
 [🇬🇧 English](README.md) | [🇪🇸 Español](README.es.md)
@@ -7,7 +8,8 @@ A multiplatform application for securely managing credentials. The project start
 ## 🚀 Features
 
 <details>
-<summary>✅ Completed features</summary>
+<summary>✅ Completed features (48)</summary>
+
 
 - [x] Initial Java project setup with Maven.
 - [x] Git and GitHub repository configuration.
@@ -43,13 +45,20 @@ A multiplatform application for securely managing credentials. The project start
 - [x] Additional `Credential` constructor for restoring existing credentials while preserving their original UUID and creation timestamp.
 - [x] Unit tests for `CredentialData`, including conversion, validation, JSON serialization and deserialization.
 - [x] Complete restoration test from JSON to the domain `Credential` object.
+- [x] `VaultJsonMapper` class with constructor-based dependency injection.
+- [x] `VaultFile` JSON serialization using `toJson()`.
+- [x] Null input validation during vault serialization.
+- [x] Serialization error handling using `IllegalStateException`.
+- [x] Automatic Base64 serialization of binary `byte[]` data by Jackson.
+- [x] Unit tests for `VaultJsonMapper` serialization.
 
 </details>
 
 <details>
-<summary>📋 Planned features</summary>
+<summary>📋 Planned features (8)</summary>
 
-- [ ] Implement JSON mapping for the vault using `VaultJsonMapper`.
+- [ ] Implement JSON deserialization using `VaultJsonMapper.fromJson()`.
+- [ ] Add unit tests for vault JSON deserialization.
 - [ ] Implement local persistence of encrypted credentials using JSON through `JsonCredentialRepository`.
 - [ ] Implement master password authentication and vault unlocking.
 - [ ] Develop a secure password generator.
@@ -129,7 +138,7 @@ If no credentials exist, an empty list is returned.
 
 A **vault** is the logical container that organizes the information needed to manage a collection of credentials securely.
 
-The planned vault structure contains:
+The vault structure contains:
 
 - `formatVersion`: identifies the storage format.
 - `salt`: the cryptographic salt used for master key derivation.
@@ -202,6 +211,36 @@ The reconstructed credential uses the additional `Credential` constructor, prese
 
 **Security note:** `CredentialData` contains readable sensitive information. It is intended for temporary in-memory processing before encryption or after decryption. It must never be written directly to the vault file.
 
+### Vault JSON Mapping
+
+`VaultJsonMapper` is responsible for converting vault data objects into JSON and, eventually, reconstructing them from JSON.
+
+The class receives a Jackson `ObjectMapper` through constructor-based dependency injection. This keeps JSON configuration outside the mapper and makes the component easier to test.
+
+<details>
+<summary>📝 Current VaultJsonMapper functionality</summary>
+
+**Implemented:**
+
+- `toJson(VaultFile)`: converts a valid `VaultFile` into a JSON string.
+- Rejects null vault objects using `IllegalArgumentException`.
+- Converts Jackson serialization errors into `IllegalStateException`.
+- Uses Jackson's default Base64 representation for Java `byte[]` fields.
+
+**Tests currently implemented:**
+
+- Successful serialization of a valid vault.
+- Rejection of a null vault.
+- Verification of Base64 encoding for binary data.
+
+**Still planned:**
+
+- `fromJson(String)`: reconstructs a `VaultFile` from JSON.
+- Validation and error handling during deserialization.
+- Unit tests for JSON deserialization.
+
+</details>
+
 ### Local JSON File Persistence
 
 Jackson Databind and Jackson Datatype JSR-310 have been added to the project for JSON processing and Java date and time support.
@@ -233,7 +272,7 @@ The encrypted binary format is:
 
 Base64 allows binary data to be represented safely in JSON. It does not provide encryption; confidentiality is provided by AES-256-GCM.
 
-**Current status:** the data models, conversion operations and JSON serialization/deserialization tests are implemented. The JSON mapper and persistent repository responsible for file reading and writing are not yet implemented.
+**Current status:** the data models, credential conversion operations, `VaultJsonMapper.toJson()` and their corresponding tests are implemented. JSON deserialization and the persistent repository responsible for file reading and writing are not yet implemented.
 
 ## 🔒 Security and Encryption
 
@@ -373,6 +412,17 @@ Jackson is configured with `JavaTimeModule` to support `LocalDateTime`. The `WRI
 
 </details>
 
+<details>
+<summary>🧪 VaultJsonMapperTest</summary>
+
+The `VaultJsonMapperTest` class currently verifies JSON serialization.
+
+- Successfully serializes a valid `VaultFile` into JSON.
+- Rejects null vault input.
+- Verifies that Jackson represents binary `byte[]` data using Base64 encoding.
+
+</details>
+
 ### Running the Tests
 
 Run all tests:
@@ -392,6 +442,7 @@ mvn -Dtest=InMemoryCredentialRepositoryTest test
 mvn -Dtest=EncryptedCredentialDataTest test
 mvn -Dtest=VaultFileTest test
 mvn -Dtest=CredentialDataTest test
+mvn -Dtest=VaultJsonMapperTest test
 ```
 
 ### Compiling the Project
@@ -428,7 +479,8 @@ password-manager/
 │   │           │   │   ├── CredentialData.java
 │   │           │   │   ├── EncryptedCredentialData.java
 │   │           │   │   ├── InMemoryCredentialRepository.java
-│   │           │   │   └── VaultFile.java
+│   │           │   │   ├── VaultFile.java
+│   │           │   │   └── VaultJsonMapper.java
 │   │           │   └── security/
 │   │           │       ├── CredentialEncryptor.java
 │   │           │       └── MasterKeyDeriver.java
@@ -446,7 +498,8 @@ password-manager/
 │                   │   ├── CredentialDataTest.java
 │                   │   ├── EncryptedCredentialDataTest.java
 │                   │   ├── InMemoryCredentialRepositoryTest.java
-│                   │   └── VaultFileTest.java
+│                   │   ├── VaultFileTest.java
+│                   │   └── VaultJsonMapperTest.java
 │                   └── security/
 │                       ├── CredentialEncryptorTest.java
 │                       └── MasterKeyDeriverTest.java
