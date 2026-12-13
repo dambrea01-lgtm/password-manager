@@ -1,3 +1,4 @@
+
 # 🔐 Password Manager
 
 [🇬🇧 English](README.md) | [🇪🇸 Español](README.es.md)
@@ -9,7 +10,7 @@ The long-term objective is to provide a consistent user experience across deskto
 ## 🚀 Features
 
 <details>
-<summary>✅ Completed features (59)</summary>
+<summary>✅ Completed features (61)</summary>
 
 - [x] Initial Java project setup with Maven.
 - [x] Git and GitHub repository configuration.
@@ -66,6 +67,8 @@ The long-term objective is to provide a consistent user experience across deskto
 - [x] Six unit tests for `VaultFileStorage.save()`.
 - [x] Vault JSON file loading through `VaultFileStorage.load()`.
 - [x] Five unit tests for `VaultFileStorage.load()`, covering successful loading, missing files, invalid JSON, empty vaults and multiple credentials.
+- [x] `VaultSession` class for managing the vault's locked and unlocked states and retaining the derived master key.
+- [x] Unit tests for `VaultSession`, covering initialization, unlocking, locking, key access, derivation failures, null derived keys and state consistency.
 
 </details>
 
@@ -73,7 +76,7 @@ The long-term objective is to provide a consistent user experience across deskto
 <summary>📋 Planned features (6)</summary>
 
 - [ ] Integrate vault loading and encrypted persistence through `JsonCredentialRepository`.
-- [ ] Implement master password authentication and vault unlocking.
+- [ ] Integrate master password verification and vault unlocking with persistent vault data.
 - [ ] Develop a secure password generator.
 - [ ] Implement credential search and filtering.
 - [ ] Develop a multiplatform graphical interface using Flutter and Dart.
@@ -405,11 +408,11 @@ The encrypted binary format is:
 
 Base64 allows binary data to be represented safely in JSON. It does not provide encryption; confidentiality is provided by AES-256-GCM.
 
-**Current status:** the data models, credential conversion operations, `VaultJsonMapper.toJson()`, `VaultJsonMapper.fromJson()`, and both `VaultFileStorage.save()` and `VaultFileStorage.load()` are implemented and tested. Integration with a persistent credential repository is still pending.
+**Current status:** the data models, credential conversion operations, `VaultJsonMapper.toJson()`, `VaultJsonMapper.fromJson()`, both `VaultFileStorage.save()` and `VaultFileStorage.load()`, and the `VaultSession` state-management component are implemented and tested. Integration with a persistent credential repository and the complete authentication workflow are still pending.
 
 ## 🔒 Security and Encryption
 
-The project implements two complementary cryptographic components.
+The project implements three complementary security components.
 
 <details>
 <summary>🔐 AES-256-GCM Encryption</summary>
@@ -454,6 +457,38 @@ Encrypted data format:
 
 </details>
 
+<details>
+<summary>🔐 VaultSession</summary>
+
+`VaultSession` manages the current security state of the vault and provides controlled access to the derived master key.
+
+**Implemented functionality:**
+
+- Receives a `MasterKeyDeriver` through constructor-based dependency injection.
+- Starts in a locked state.
+- Derives the master encryption key when `unlock()` is called.
+- Uses the existing vault salt to derive the key.
+- Rejects a null derived key.
+- Stores the derived key while the vault is unlocked.
+- Provides access to the master key through `getMasterKey()`.
+- Prevents access to the master key while the vault is locked.
+- Clears its master key reference and returns to the locked state through `lock()`.
+- Exposes the current state through `isUnlocked()`.
+
+**Security considerations:**
+
+- The master password is received as a `char[]`.
+- The original password and salt arrays are not modified by `VaultSession`.
+- The caller remains responsible for clearing the original password array.
+- Setting the master key reference to `null` does not guarantee that the key material has been physically erased from memory.
+- The session does not persist the master password or the derived key.
+
+**Current scope:**
+
+`VaultSession` manages the in-memory unlocking state and derived key. Integration with persistent vault loading, credential decryption and effective master password verification remains part of the future application workflow.
+
+</details>
+
 ## 🧪 Testing
 
 The project uses **JUnit 5** and follows the **Arrange-Act-Assert (AAA)** pattern:
@@ -492,6 +527,41 @@ The project uses **JUnit 5** and follows the **Arrange-Act-Assert (AAA)** patter
 - Different salts producing different derived keys.
 - Integration with `CredentialEncryptor`.
 - Preservation of the caller's original password array.
+
+</details>
+
+<details>
+<summary>🧪 VaultSessionTest</summary>
+
+The `VaultSessionTest` class contains **13 tests** covering vault session state management and master key handling.
+
+**Initialization and dependency validation:**
+
+- Verifies that a new session starts in the locked state.
+- Verifies that a null `MasterKeyDeriver` dependency is rejected.
+
+**Unlocking and master key access:**
+
+- Verifies that unlocking stores the derived master key.
+- Verifies that the supplied master password and salt are passed to `MasterKeyDeriver`.
+- Verifies that master key access is rejected while the vault is locked.
+- Verifies that the vault can be unlocked again after being locked.
+
+**Locking behavior:**
+
+- Verifies that locking prevents further master key access.
+- Verifies that locking an already locked vault preserves the locked state.
+
+**Error handling and state consistency:**
+
+- Verifies that the vault remains locked when key derivation fails.
+- Verifies that an existing master key is preserved when a subsequent unlocking attempt fails.
+- Verifies that the vault remains locked when key derivation returns null.
+- Verifies that repeated locking and unlocking operations maintain a consistent state.
+
+**Input preservation:**
+
+- Verifies that the original master password and salt arrays are not modified during unlocking.
 
 </details>
 
@@ -609,12 +679,19 @@ mvn -Dtest=CredentialTest test
 mvn -Dtest=CreateCredentialServiceTest test
 mvn -Dtest=CredentialEncryptorTest test
 mvn -Dtest=MasterKeyDeriverTest test
+mvn -Dtest=VaultSessionTest test
 mvn -Dtest=InMemoryCredentialRepositoryTest test
 mvn -Dtest=EncryptedCredentialDataTest test
 mvn -Dtest=VaultFileTest test
 mvn -Dtest=CredentialDataTest test
 mvn -Dtest=VaultJsonMapperTest test
 mvn -Dtest=VaultFileStorageTest test
+```
+
+Run a specific `VaultSession` test:
+
+```bash
+mvn -Dtest=VaultSessionTest#shouldRemainLockedWhenKeyDerivationReturnsNull test
 ```
 
 Run a specific `VaultFileStorage` test:
@@ -662,7 +739,8 @@ password-manager/
 │   │           │   │   └── VaultFileStorage.java
 │   │           │   └── security/
 │   │           │       ├── CredentialEncryptor.java
-│   │           │       └── MasterKeyDeriver.java
+│   │           │       ├── MasterKeyDeriver.java
+│   │           │       └── VaultSession.java
 │   │           └── presentation/
 │   │               └── console/
 │   └── test/
@@ -682,7 +760,8 @@ password-manager/
 │                   │   └── VaultFileStorageTest.java
 │                   └── security/
 │                       ├── CredentialEncryptorTest.java
-│                       └── MasterKeyDeriverTest.java
+│                       ├── MasterKeyDeriverTest.java
+│                       └── VaultSessionTest.java
 │
 ├── .gitignore
 ├── pom.xml

@@ -73,8 +73,20 @@ public class VaultSession {
      */
     public void unlock(char[] masterPassword, byte[] salt) {
 
-        // Derive the AES key using the existing vault salt.
-        SecretKey derivedKey = masterKeyDeriver.deriveKey(masterPassword, salt);
+        // Derive the AES encryption key using the master password and the existing vault salt.
+        // The salt must be the one stored in the vault because it is required to reproduce
+        // the same encryption key whenever the user unlocks the vault.
+        //
+        // Objects.requireNonNull() verifies that the key derivation process returned
+        // a valid SecretKey reference instead of null.
+        //
+        // If the derivation process unexpectedly returns null, a NullPointerException
+        // is thrown immediately, preventing the session from entering an invalid state
+        // where the vault would be marked as unlocked without having an encryption key.
+        SecretKey derivedKey = Objects.requireNonNull(
+                masterKeyDeriver.deriveKey(masterPassword, salt),
+                "Derived master key must not be null."
+        );
 
         // Retain the derived key for the current session.
         this.masterKey = derivedKey;
