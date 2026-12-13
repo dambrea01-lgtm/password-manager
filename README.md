@@ -2,7 +2,9 @@
 
 [🇬🇧 English](README.md) | [🇪🇸 Español](README.es.md)
 
-A multiplatform application for securely managing credentials. The project starts as a Java-based command-line application and will evolve into a multiplatform graphical interface using Flutter and Dart.
+A multiplatform application for securely managing credentials. The project starts as a Java-based command-line application and is being designed to evolve into a multiplatform graphical application using Flutter and Dart.
+
+The long-term objective is to provide a consistent user experience across desktop and mobile platforms while keeping business logic, security and persistence independent of the user interface.
 
 ## 🚀 Features
 
@@ -88,7 +90,7 @@ The project follows **Clean Architecture**, separating responsibilities into fou
 | Domain | Entities, business rules and repository interfaces. |
 | Application | Use cases and application logic. |
 | Infrastructure | Technical implementations, encryption and persistence. |
-| Presentation | User interaction and command-line interface. |
+| Presentation | User interaction and graphical or command-line interfaces. |
 
 Dependencies point inward: the domain layer does not depend on infrastructure or presentation details.
 
@@ -104,7 +106,9 @@ The long-term goal is to support the following platforms:
 - Android.
 - iOS.
 
-Flutter and Dart are planned for the graphical interface, allowing the application to target desktop and mobile platforms.
+**Flutter and Dart are planned for the graphical interface on both desktop and mobile platforms.**
+
+The intention is to maintain a shared user interface and a consistent application experience across these platforms, rather than developing separate interfaces for desktop and mobile.
 
 The current implementation is a Java-based application. The integration between the Java application core and the future Flutter interface, particularly on mobile platforms, remains a future architectural decision.
 
@@ -115,6 +119,7 @@ The current implementation is a Java-based application. The integration between 
 - Infrastructure components should isolate technical details such as file access and storage permissions.
 - Platform-specific functionality should be introduced behind suitable abstractions whenever necessary.
 - The same security principles must apply across all supported platforms.
+- The graphical interface should not contain business or cryptographic logic that belongs in the application core.
 
 The intention is to avoid building a solution that only works on one operating system and later requires extensive modifications to support other platforms.
 
@@ -366,8 +371,6 @@ However, file-system permissions and secure storage mechanisms differ between pl
 These platform-specific storage protections are architectural goals, not implemented features. The current Java file-storage component does not yet configure POSIX permissions, Windows ACLs, Android Keystore or iOS Keychain.
 
 The integration between the Java application core and Flutter, particularly for mobile platforms, must also be evaluated before selecting the final platform-specific storage implementations.
-
-</details>
 
 **Still planned:**
 
@@ -704,7 +707,7 @@ password-manager/
 - **AES-256-GCM:** authenticated encryption.
 - **Git and GitHub:** version control and repository hosting.
 - **IntelliJ IDEA:** integrated development environment.
-- **Flutter and Dart:** planned multiplatform graphical interface.
+- **Flutter and Dart:** planned multiplatform graphical interface for desktop and mobile.
 
 </details>
 
