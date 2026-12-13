@@ -92,6 +92,32 @@ The project follows **Clean Architecture**, separating responsibilities into fou
 
 Dependencies point inward: the domain layer does not depend on infrastructure or presentation details.
 
+The architecture is being designed to keep business rules independent of the operating system and the user interface.
+
+### Cross-Platform Architecture Strategy
+
+The long-term goal is to support the following platforms:
+
+- Windows.
+- Linux.
+- macOS.
+- Android.
+- iOS.
+
+Flutter and Dart are planned for the graphical interface, allowing the application to target desktop and mobile platforms.
+
+The current implementation is a Java-based application. The integration between the Java application core and the future Flutter interface, particularly on mobile platforms, remains a future architectural decision.
+
+**Important architectural principles:**
+
+- Business rules must remain independent of operating-system-specific APIs.
+- The domain layer must not depend on Flutter, Dart or platform-specific storage mechanisms.
+- Infrastructure components should isolate technical details such as file access and storage permissions.
+- Platform-specific functionality should be introduced behind suitable abstractions whenever necessary.
+- The same security principles must apply across all supported platforms.
+
+The intention is to avoid building a solution that only works on one operating system and later requires extensive modifications to support other platforms.
+
 ## 💾 Persistence Strategy
 
 Persistence is being developed incrementally. The current implementations establish the repository contract, the data structures required for encrypted storage, JSON conversion and local file-system operations.
@@ -308,10 +334,46 @@ It receives two dependencies through its constructor:
 
 </details>
 
+### Cross-Platform Storage and Security
+
+The storage architecture must take into account the differences between desktop and mobile operating systems.
+
+The current `VaultFileStorage` implementation receives its destination through a Java NIO `Path`. This keeps the file location configurable and avoids hardcoding a specific operating-system directory.
+
+However, file-system permissions and secure storage mechanisms differ between platforms.
+
+**Planned platform considerations:**
+
+| Platform | Intended storage protection |
+|---|---|
+| Windows | Windows file permissions and Access Control Lists (ACLs). |
+| Linux | POSIX file and directory permissions where supported. |
+| macOS | POSIX permissions and applicable platform security mechanisms. |
+| Android | Application-private storage and Android Keystore for protected key material. |
+| iOS | Application-private storage and Keychain for protected key material. |
+
+**Architectural decisions:**
+
+1. `VaultFileStorage` should remain independent of platform-specific security APIs.
+2. A future abstraction may be introduced to handle storage protection separately from file reading and writing.
+3. Platform-specific implementations should be isolated in the infrastructure layer.
+4. The application should use private application storage whenever the platform provides it.
+5. Operating-system permissions are an additional security layer, not a replacement for encryption.
+6. AES-256-GCM remains responsible for protecting the confidentiality and integrity of encrypted credential data.
+
+**Important implementation status:**
+
+These platform-specific storage protections are architectural goals, not implemented features. The current Java file-storage component does not yet configure POSIX permissions, Windows ACLs, Android Keystore or iOS Keychain.
+
+The integration between the Java application core and Flutter, particularly for mobile platforms, must also be evaluated before selecting the final platform-specific storage implementations.
+
+</details>
+
 **Still planned:**
 
 - `JsonCredentialRepository`: implement the `CredentialRepository` contract using encrypted local JSON persistence.
 - Integrate vault loading and saving with the credential repository.
+- Introduce platform-aware storage protection when the cross-platform integration is designed.
 
 #### Intended JSON Structure
 
@@ -679,6 +741,7 @@ target/reports/apidocs/index.html
 - Data persistence and defensive copying.
 - Java NIO file-system operations.
 - Temporary file handling and atomic move operations.
+- Cross-platform architecture and platform-specific storage considerations.
 - Git and GitHub workflows.
 - Multiplatform development with Flutter and Dart.
 
