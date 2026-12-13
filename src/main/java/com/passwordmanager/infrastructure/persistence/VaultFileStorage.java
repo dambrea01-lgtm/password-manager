@@ -281,6 +281,66 @@ public class VaultFileStorage {
         }
     }
 
+    /**
+     * Loads the encrypted vault data from the configured JSON file.
+     *
+     * <p>This method retrieves the previously persisted vault by reading
+     * the complete contents of the configured file and converting the
+     * resulting JSON representation back into a {@link VaultFile} object.</p>
+     *
+     * <p>The method follows the separation of responsibilities established
+     * by this class:
+     * <ul>
+     *     <li>{@link Files} handles the physical file-reading operation.</li>
+     *     <li>{@link VaultJsonMapper} handles JSON deserialization.</li>
+     *     <li>{@link VaultFile} represents the reconstructed vault data.</li>
+     * </ul>
+     * </p>
+     *
+     * <p>The stored file is not modified during this operation. Its contents
+     * are only read and converted into an object held in memory.</p>
+     *
+     * <p>Any validation performed during JSON deserialization is delegated
+     * to {@link VaultJsonMapper} and the {@link VaultFile} constructor.</p>
+     *
+     * @return the reconstructed {@link VaultFile} containing the persisted
+     *         encrypted credentials and vault metadata
+     *
+     * @throws IOException if the file does not exist, cannot be accessed,
+     *                     or an I/O error occurs while reading its contents
+     * @throws IllegalArgumentException if the JSON content is invalid or
+     *                                   cannot be converted into valid vault data
+     */
+    public VaultFile load() throws IOException {
+
+        // Read the complete contents of the configured vault file.
+        //
+        // Files.readString() is a Java NIO utility that reads all the text
+        // stored in the specified file and returns it as a String.
+        //
+        // The filePath field contains the location supplied through the
+        // constructor, ensuring that this operation uses the same file
+        // configured for the save() operation.
+        //
+        // If the file does not exist or cannot be read, Files.readString()
+        // throws an IOException. We allow this exception to propagate to
+        // the calling component because this method declares throws IOException.
+        String json = Files.readString(filePath);
+
+        // Convert the JSON text into a Java VaultFile object.
+        //
+        // The jsonMapper dependency is responsible for deserialization.
+        // Its fromJson() method interprets the JSON structure and reconstructs
+        // the corresponding VaultFile instance.
+        //
+        // This also allows the VaultFile constructor to enforce its own
+        // validation rules, such as the format version and salt length.
+        //
+        // Keeping this conversion outside VaultFileStorage ensures that
+        // this class remains focused on file-system operations.
+        return jsonMapper.fromJson(json);
+    }
+
 
 
 

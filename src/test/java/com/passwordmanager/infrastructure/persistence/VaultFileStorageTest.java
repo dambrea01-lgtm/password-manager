@@ -9,6 +9,11 @@ import org.junit.jupiter.api.Test;
 // It allows us to execute initialization code before every test method.
 import org.junit.jupiter.api.BeforeEach;
 
+// Import Arrays to provide utility methods for manipulating arrays.
+// We use Arrays.fill() to initialize the test salt with a predictable
+// byte value, making the test data easier to understand and reproduce.
+import java.util.Arrays;
+
 // Import JUnit's @TempDir annotation.
 // JUnit automatically creates a temporary directory and injects its Path
 // into the annotated field or method parameter.
@@ -61,56 +66,31 @@ import java.util.List;
 
 
 /**
- * Unit tests for {@link VaultFileStorage}.
+ * Unit tests for the {@link VaultFileStorage} class.
  *
- * <p>This test class verifies the behavior of the component responsible
- * for saving encrypted vault data to a JSON file on the local file system.</p>
+ * These tests verify that vault files can be correctly saved to
+ * and loaded from the file system.
  *
- * <h2>Testing objectives</h2>
- *
- * <p>The tests will verify that:</p>
+ * The test suite covers:
  *
  * <ul>
- *     <li>Vault data is serialized and saved correctly.</li>
- *     <li>The expected JSON file is created.</li>
- *     <li>The saved file contains the expected JSON representation.</li>
- *     <li>Invalid input is rejected.</li>
- *     <li>File-system errors are handled appropriately.</li>
+ *     <li>Saving a vault file to disk.</li>
+ *     <li>Creating parent directories when they do not exist.</li>
+ *     <li>Replacing an existing vault file.</li>
+ *     <li>Deleting temporary files after successful or failed saves.</li>
+ *     <li>Loading an existing vault file.</li>
+ *     <li>Throwing an IOException when the vault file does not exist.</li>
+ *     <li>Throwing an IllegalArgumentException when the JSON is invalid.</li>
+ *     <li>Loading a vault containing no credentials.</li>
+ *     <li>Loading multiple credentials while preserving their order and data.</li>
  * </ul>
  *
- * <h2>Temporary directory isolation</h2>
+ * A temporary directory is provided by JUnit's {@link TempDir}
+ * annotation so that file system operations do not affect
+ * the actual project files.
  *
- * <p>This class uses JUnit 5's {@link TempDir} annotation to create
- * temporary directories for file-system tests.</p>
- *
- * <p>Each test can use an isolated directory instead of writing to
- * a real application vault. This prevents test execution from modifying
- * important application data or depending on files created by other tests.</p>
- *
- * <p>JUnit manages the lifecycle of the temporary directory and cleans
- * it up after the corresponding tests have completed.</p>
- *
- * <h2>Test initialization</h2>
- *
- * <p>The {@link BeforeEach} annotation is used to initialize the objects
- * required by each test.</p>
- *
- * <p>Every test receives a new storage instance and a new mapper
- * configuration. This prevents accidental dependencies between tests
- * and makes their results more predictable.</p>
- *
- * <h2>Test organization</h2>
- *
- * <p>Tests will follow the Arrange-Act-Assert (AAA) pattern:</p>
- *
- * <ol>
- *     <li><strong>Arrange:</strong> Prepare the objects and input data.</li>
- *     <li><strong>Act:</strong> Execute the operation being tested.</li>
- *     <li><strong>Assert:</strong> Verify the expected result.</li>
- * </ol>
- *
- * <p>Using this structure makes each test easier to understand,
- * maintain, and diagnose when a failure occurs.</p>
+ * The {@link BeforeEach} method initializes a fresh storage
+ * instance and JSON mapper before every test.
  */
 class VaultFileStorageTest {
 
@@ -703,8 +683,327 @@ class VaultFileStorageTest {
         }
     }
 
+    /**
+     * Verifies that a vault file can be successfully loaded from disk
+     * after it has been saved.
+     *
+     * <p>This test verifies the complete persistence cycle:
+     * converting a VaultFile object into JSON, storing that JSON
+     * on disk, reading the stored content, and reconstructing
+     * the original VaultFile object.</p>
+     *
+     * <p>It also verifies that the important vault properties remain
+     * unchanged during serialization and deserialization.</p>
+     *
+     * <h2>Arrange</h2>
+     *
+     * <p>Create a valid vault containing a salt and one encrypted
+     * credential entry.</p>
+     *
+     * <h2>Act</h2>
+     *
+     * <p>Save the vault and load it again using the same storage component.</p>
+     *
+     * <h2>Assert</h2>
+     *
+     * <p>Compare the original and restored vault properties to verify
+     * that persistence preserves their values.</p>
+     *
+     * @throws IOException if a file-system operation fails unexpectedly
+     */
+    @Test
+    void shouldLoadVaultFileFromDisk() throws IOException {
+
+        // Arrange
+
+        // Generate a unique identifier for the fictitious credential.
+        // UUID.randomUUID() creates an identifier that can be used to
+        // verify that the credential identity survives persistence.
+        UUID credentialId = UUID.randomUUID();
+
+        // Create a 16-byte salt required by the VaultFile constructor.
+        // Arrays.fill() assigns the value 1 to every position in the array.
+        // Using predictable test data makes the expected result easier to verify.
+        byte[] salt = new byte[16];
+        Arrays.fill(salt, (byte) 1);
+
+        // Create fictitious encrypted credential data.
+        // These bytes are only test data and do not represent a real password.
+        byte[] encryptedData = new byte[]{10, 20, 30, 40};
+
+        // Create the encrypted credential entry.
+        // The UUID identifies the credential and the byte array represents
+        // its encrypted content.
+        EncryptedCredentialData encryptedCredential =
+                new EncryptedCredentialData(credentialId, encryptedData);
+
+        // Create the original vault that will be saved and subsequently loaded.
+        // The format version is set to 1 and the credential collection
+        // contains the encrypted entry created above.
+        VaultFile originalVault = new VaultFile(
+                1,
+                salt,
+                List.of(encryptedCredential)
+        );
+
+        // Act
+
+        // Persist the original vault using the storage component initialized
+        // by setUp().
+        vaultFileStorage.save(originalVault);
+
+        // Load the vault from the same destination file.
+        // The storage component reads the JSON and delegates its conversion
+        // into a VaultFile object to VaultJsonMapper.
+        VaultFile loadedVault = vaultFileStorage.load();
+
+        // Assert
+
+        // Verify that the vault format version has been preserved.
+        assertEquals(
+                originalVault.formatVersion(),
+                loadedVault.formatVersion(),
+                "The vault format version should remain unchanged."
+        );
+
+        // Verify that the original salt and restored salt contain identical bytes.
+        assertArrayEquals(
+                originalVault.salt(),
+                loadedVault.salt(),
+                "The vault salt should remain unchanged."
+        );
+
+        // Verify that the number of encrypted credentials is preserved.
+        assertEquals(
+                originalVault.credentials().size(),
+                loadedVault.credentials().size(),
+                "The number of encrypted credentials should remain unchanged."
+        );
+
+        // Retrieve the original and restored credential entries.
+        // Both collections contain one element, located at index zero.
+        EncryptedCredentialData originalCredential =
+                originalVault.credentials().get(0);
+
+        EncryptedCredentialData loadedCredential =
+                loadedVault.credentials().get(0);
+
+        // Verify that the credential UUID has been preserved.
+        assertEquals(
+                originalCredential.id(),
+                loadedCredential.id(),
+                "The credential identifier should remain unchanged."
+        );
+
+        // Verify that the encrypted bytes have been preserved exactly.
+        assertArrayEquals(
+                originalCredential.encryptedData(),
+                loadedCredential.encryptedData(),
+                "The encrypted credential data should remain unchanged."
+        );
+    }
+
+    /**
+     * Verifies that loading a vault file that does not exist
+     * causes an IOException to be thrown.
+     *
+     * The test uses a path inside the temporary directory
+     * without creating the corresponding file.
+     *
+     * @throws IOException expected when the vault file cannot be found
+     */
+    @Test
+    void shouldThrowIOExceptionWhenLoadingNonExistentVaultFile() {
+
+        // Arrange
+
+        // Define a path for a vault file that has not been created.
+        Path nonExistentVaultPath =
+                temporaryDirectory.resolve("non-existent-vault.json");
+
+        // Create a storage instance pointing to the non-existent file.
+        VaultFileStorage storage =
+                new VaultFileStorage(nonExistentVaultPath, jsonMapper);
+
+        // Act & Assert
+
+        // Verify that attempting to load the missing file throws IOException.
+        assertThrows(
+                IOException.class,
+                storage::load,
+                "Loading a non-existent vault file should throw IOException."
+        );
+    }
+
+    /**
+     * Verifies that loading a vault file containing invalid JSON
+     * causes an IllegalArgumentException to be thrown.
+     *
+     * The test writes malformed JSON directly to the vault file
+     * and then attempts to load it.
+     */
+    @Test
+    void shouldThrowIllegalArgumentExceptionWhenLoadingInvalidJson() throws IOException {
+
+        // Arrange
+
+        // Define invalid JSON content that cannot be deserialized into a VaultFile.
+        String invalidJson = "{ invalid json content }";
+
+        // Write the invalid JSON directly to the vault file.
+        // Files.writeString creates the file if it does not already exist.
+        Files.writeString(vaultFilePath, invalidJson);
+
+        // Act & Assert
+
+        // Verify that loading the invalid JSON causes an IllegalArgumentException.
+        assertThrows(
+                IllegalArgumentException.class,
+                vaultFileStorage::load,
+                "Loading invalid JSON should throw IllegalArgumentException."
+        );
+    }
+
+    /**
+     * Verifies that a vault file containing no credentials
+     * can be loaded successfully.
+     *
+     * The test saves a valid vault with an empty credential list
+     * and verifies that the loaded vault also contains no credentials.
+     *
+     * @throws IOException if an error occurs while saving or loading the vault file
+     */
+    @Test
+    void shouldLoadVaultFileWithEmptyCredentials() throws IOException {
+
+        // Arrange
+
+        // Create a valid salt containing exactly 16 bytes.
+        byte[] salt = new byte[16];
+        Arrays.fill(salt, (byte) 1);
+
+        // Create a valid vault with no encrypted credentials.
+        VaultFile emptyVault = new VaultFile(
+                1,
+                salt,
+                List.of()
+        );
+
+        // Act
+
+        // Save the empty vault to disk.
+        vaultFileStorage.save(emptyVault);
+
+        // Load the vault from disk.
+        VaultFile loadedVault = vaultFileStorage.load();
+
+        // Assert
+
+        // Verify that the vault format version was preserved.
+        assertEquals(
+                emptyVault.formatVersion(),
+                loadedVault.formatVersion(),
+                "The vault format version should remain unchanged."
+        );
+
+        // Verify that the salt was correctly restored.
+        assertArrayEquals(
+                emptyVault.salt(),
+                loadedVault.salt(),
+                "The vault salt should remain unchanged."
+        );
+
+        // Verify that the loaded vault contains no credentials.
+        assertTrue(
+                loadedVault.credentials().isEmpty(),
+                "The loaded vault should contain an empty credential list."
+        );
+    }
 
 
+    /**
+     * Verifies that a vault containing multiple encrypted credentials
+     * can be loaded correctly from disk.
+     *
+     * The test saves a vault with multiple credentials and verifies
+     * that their identifiers, order and encrypted data are preserved.
+     *
+     * @throws IOException if an error occurs while saving or loading the vault file
+     */
+    @Test
+    void shouldLoadVaultFileWithMultipleCredentials() throws IOException {
+
+        // Arrange
+
+        // Create a 16-byte salt with a predictable value.
+        byte[] salt = new byte[16];
+        Arrays.fill(salt, (byte) 1);
+
+        // Create the first encrypted credential.
+        UUID firstCredentialId = UUID.randomUUID();
+        byte[] firstEncryptedData = new byte[]{10, 20, 30};
+
+        EncryptedCredentialData firstCredential =
+                new EncryptedCredentialData(firstCredentialId, firstEncryptedData);
+
+        // Create the second encrypted credential.
+        UUID secondCredentialId = UUID.randomUUID();
+        byte[] secondEncryptedData = new byte[]{40, 50, 60};
+
+        EncryptedCredentialData secondCredential =
+                new EncryptedCredentialData(secondCredentialId, secondEncryptedData);
+
+        // Create a vault containing both encrypted credentials.
+        VaultFile originalVault = new VaultFile(
+                1,
+                salt,
+                List.of(firstCredential, secondCredential)
+        );
+
+        // Act
+
+        // Save the vault to disk.
+        vaultFileStorage.save(originalVault);
+
+        // Load the vault from disk.
+        VaultFile loadedVault = vaultFileStorage.load();
+
+        // Assert
+
+        // Verify that both credentials were restored.
+        assertEquals(
+                2,
+                loadedVault.credentials().size(),
+                "The loaded vault should contain two credentials."
+        );
+
+        // Verify that the original credential order was preserved.
+        assertEquals(
+                firstCredentialId,
+                loadedVault.credentials().get(0).id(),
+                "The first credential should retain its original position."
+        );
+
+        assertEquals(
+                secondCredentialId,
+                loadedVault.credentials().get(1).id(),
+                "The second credential should retain its original position."
+        );
+
+        // Verify that the encrypted data of the first credential was preserved.
+        assertArrayEquals(
+                firstEncryptedData,
+                loadedVault.credentials().get(0).encryptedData(),
+                "The first credential encrypted data should remain unchanged."
+        );
+
+        // Verify that the encrypted data of the second credential was preserved.
+        assertArrayEquals(
+                secondEncryptedData,
+                loadedVault.credentials().get(1).encryptedData(),
+                "The second credential encrypted data should remain unchanged."
+        );
+    }
 
 
 

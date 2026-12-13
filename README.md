@@ -7,7 +7,7 @@ A multiplatform application for securely managing credentials. The project start
 ## 🚀 Features
 
 <details>
-<summary>✅ Completed features (57)</summary>
+<summary>✅ Completed features (59)</summary>
 
 - [x] Initial Java project setup with Maven.
 - [x] Git and GitHub repository configuration.
@@ -61,14 +61,16 @@ A multiplatform application for securely managing credentials. The project start
 - [x] Temporary file creation for safer vault file replacement.
 - [x] Atomic file replacement attempt with a regular replacement fallback when atomic moves are unsupported.
 - [x] Temporary file cleanup after successful and failed save operations.
-- [x] Six unit tests for `VaultFileStorage.save()`, covering successful saving, null validation, directory creation, file replacement and temporary file cleanup.
+- [x] Six unit tests for `VaultFileStorage.save()`.
+- [x] Vault JSON file loading through `VaultFileStorage.load()`.
+- [x] Five unit tests for `VaultFileStorage.load()`, covering successful loading, missing files, invalid JSON, empty vaults and multiple credentials.
 
 </details>
 
 <details>
 <summary>📋 Planned features (6)</summary>
 
-- [ ] Implement local loading of encrypted credentials and integration through `JsonCredentialRepository`.
+- [ ] Integrate vault loading and encrypted persistence through `JsonCredentialRepository`.
 - [ ] Implement master password authentication and vault unlocking.
 - [ ] Develop a secure password generator.
 - [ ] Implement credential search and filtering.
@@ -92,7 +94,7 @@ Dependencies point inward: the domain layer does not depend on infrastructure or
 
 ## 💾 Persistence Strategy
 
-Persistence is being developed incrementally. The current implementations establish the repository contract, the data structures required for encrypted storage, JSON conversion and the first file-system operations.
+Persistence is being developed incrementally. The current implementations establish the repository contract, the data structures required for encrypted storage, JSON conversion and local file-system operations.
 
 ### In-Memory Repository
 
@@ -257,18 +259,18 @@ The class receives a Jackson `ObjectMapper` through constructor-based dependency
 
 ### Local JSON File Persistence
 
-File-based persistence is being implemented in separate components to keep JSON conversion and file-system operations independent.
+File-based persistence is implemented in a separate component to keep JSON conversion and file-system operations independent.
 
 Jackson Databind and Jackson Datatype JSR-310 are used for JSON processing and Java date and time support.
 
 #### VaultFileStorage
 
-`VaultFileStorage` is responsible for saving the encrypted vault representation to a local JSON file.
+`VaultFileStorage` is responsible for saving and loading the encrypted vault representation from a local JSON file.
 
 It receives two dependencies through its constructor:
 
 - `Path`: represents the destination file-system location.
-- `VaultJsonMapper`: converts the `VaultFile` object into JSON.
+- `VaultJsonMapper`: converts between the `VaultFile` object and JSON.
 
 <details>
 <summary>💾 Current VaultFileStorage functionality</summary>
@@ -285,7 +287,10 @@ It receives two dependencies through its constructor:
 - Attempts to replace the destination using `StandardCopyOption.ATOMIC_MOVE` and `StandardCopyOption.REPLACE_EXISTING`.
 - Falls back to a regular replacement operation when atomic moves are not supported.
 - Attempts to delete the temporary file in a `finally` block, whether saving succeeds or fails.
+- `load()`: reads the JSON file from the configured path using `Files.readString()`.
+- Converts the JSON content into a `VaultFile` through `VaultJsonMapper.fromJson()`.
 - Reports file-system failures through `IOException`.
+- Invalid JSON is rejected by the JSON mapper with `IllegalArgumentException`.
 
 **Tests implemented:**
 
@@ -295,14 +300,18 @@ It receives two dependencies through its constructor:
 - `shouldReplaceExistingVaultFileWhenSavingNewVault`: verifies that a new vault replaces the previous file content.
 - `shouldDeleteTemporaryFileWhenSavingFails`: verifies that temporary files are cleaned up after a failed save operation.
 - `shouldNotLeaveTemporaryFilesAfterSuccessfulSave`: verifies that no temporary files remain after a successful save.
+- `shouldLoadVaultFileFromDisk`: verifies that a saved vault can be loaded and reconstructed.
+- `shouldThrowIOExceptionWhenLoadingNonExistentVaultFile`: verifies the behavior when the destination file does not exist.
+- `shouldThrowIllegalArgumentExceptionWhenLoadingInvalidJson`: verifies that invalid JSON is rejected.
+- `shouldLoadVaultFileWithEmptyCredentials`: verifies that a vault with no credentials can be loaded.
+- `shouldLoadVaultFileWithMultipleCredentials`: verifies that a vault containing multiple encrypted credential records can be loaded.
 
 </details>
 
 **Still planned:**
 
-- `load()`: read the JSON file and reconstruct a `VaultFile`.
-- Integration with a persistent repository responsible for managing credentials through the vault file.
 - `JsonCredentialRepository`: implement the `CredentialRepository` contract using encrypted local JSON persistence.
+- Integrate vault loading and saving with the credential repository.
 
 #### Intended JSON Structure
 
@@ -331,7 +340,7 @@ The encrypted binary format is:
 
 Base64 allows binary data to be represented safely in JSON. It does not provide encryption; confidentiality is provided by AES-256-GCM.
 
-**Current status:** the data models, credential conversion operations, `VaultJsonMapper.toJson()`, `VaultJsonMapper.fromJson()` and `VaultFileStorage.save()` are implemented and tested. Reading the vault file and integrating file persistence with the credential repository are still pending.
+**Current status:** the data models, credential conversion operations, `VaultJsonMapper.toJson()`, `VaultJsonMapper.fromJson()`, and both `VaultFileStorage.save()` and `VaultFileStorage.load()` are implemented and tested. Integration with a persistent credential repository is still pending.
 
 ## 🔒 Security and Encryption
 
@@ -497,7 +506,9 @@ The `VaultJsonMapperTest` class contains **10 tests** covering JSON serializatio
 <details>
 <summary>🧪 VaultFileStorageTest</summary>
 
-The `VaultFileStorageTest` class currently contains **6 tests** covering the `save()` operation.
+The `VaultFileStorageTest` class currently contains **11 tests** covering both `save()` and `load()` operations.
+
+**Save tests:**
 
 - Verifies that a vault JSON file is created and contains the expected serialized content.
 - Verifies that null vault input is rejected.
@@ -505,6 +516,14 @@ The `VaultFileStorageTest` class currently contains **6 tests** covering the `sa
 - Verifies that an existing vault file is replaced with the new content.
 - Verifies that temporary files are cleaned up when saving fails.
 - Verifies that temporary files do not remain after a successful save.
+
+**Load tests:**
+
+- Verifies that a vault file is read and reconstructed successfully.
+- Verifies that loading a non-existent file throws `IOException`.
+- Verifies that invalid JSON is rejected.
+- Verifies that a vault with an empty credentials list can be loaded.
+- Verifies that a vault containing multiple encrypted credential records can be loaded.
 
 The tests use JUnit 5's `@TempDir` annotation to isolate file-system operations inside temporary directories.
 
@@ -536,7 +555,7 @@ mvn -Dtest=VaultFileStorageTest test
 Run a specific `VaultFileStorage` test:
 
 ```bash
-mvn -Dtest=VaultFileStorageTest#shouldSaveVaultFileToDisk test
+mvn -Dtest=VaultFileStorageTest#shouldLoadVaultFileFromDisk test
 ```
 
 ### Compiling the Project
