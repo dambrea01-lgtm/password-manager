@@ -29,6 +29,17 @@ The project is under active development. Its implementation is being carried out
 - Constructor-based dependency injection.
 - JUnit 5 configuration and unit tests.
 
+### Application layer and ports
+
+- `VaultStorage` application port for checking vault existence and creating an empty vault without exposing infrastructure persistence models.
+- `SaltGenerator` application port for requesting cryptographically secure salts.
+- `VaultService` application service for coordinating vault creation through application ports.
+- Validation that a vault does not already exist before creation.
+- Validation that generated salts are non-null and exactly 16 bytes.
+- Defensive copying of the generated salt before passing it to storage.
+- Conversion of storage `IOException` failures into `UncheckedIOException`, preserving the original cause.
+- Fake implementations of application ports for isolated unit testing.
+
 ### Security
 
 - AES-256-GCM authenticated encryption and decryption.
@@ -41,6 +52,7 @@ The project is under active development. Its implementation is being carried out
 - Password and salt input validation.
 - `VaultSession` for managing the locked and unlocked states of the vault.
 - In-memory storage and controlled access to the derived master key.
+- `MasterKeyDeriver` implements the `SaltGenerator` application port.
 
 ### Persistence and data management
 
@@ -55,6 +67,7 @@ The project is under active development. Its implementation is being carried out
 - `VaultJsonMapper` for vault and credential JSON serialization and deserialization.
 - Base64 representation of binary data in JSON.
 - `VaultFileStorage` for local JSON file persistence.
+- `VaultFileStorage` implements the `VaultStorage` application port.
 - Automatic creation of missing parent directories.
 - Temporary file creation and cleanup.
 - Atomic file replacement attempt with a regular replacement fallback.
@@ -70,10 +83,10 @@ The project is under active development. Its implementation is being carried out
 <details>
 <summary>📋 Planned features</summary>
 
-- Complete vault creation and initialization workflow.
+- Complete vault initialization and authentication workflow.
 - Complete vault opening and unlocking workflow.
-- Effective master password verification against existing vault data.
-- `VaultService` to coordinate vault operations and credential management.
+- Persistent cryptographic verification of the master password.
+- Integration of `VaultSession` with the application-level vault lifecycle.
 - Integration of the application services with the command-line interface.
 - Secure password generator.
 - Credential search and filtering.
@@ -88,14 +101,14 @@ The project is under active development. Its implementation is being carried out
 
 The project follows **Clean Architecture**, separating responsibilities into four layers:
 
-| Layer | Responsibility |
-|---|---|
-| Domain | Entities, business rules and repository interfaces. |
-| Application | Use cases and application services. |
-| Infrastructure | Technical implementations, encryption and persistence. |
-| Presentation | User interaction through command-line or graphical interfaces. |
+| Layer          | Responsibility                                                 |
+| -------------- | -------------------------------------------------------------- |
+| Domain         | Entities, business rules and repository interfaces.            |
+| Application    | Use cases, application services and ports.                     |
+| Infrastructure | Technical implementations, encryption and persistence.         |
+| Presentation   | User interaction through command-line or graphical interfaces. |
 
-Dependencies point inward. The domain layer does not depend on infrastructure or presentation details.
+Dependencies point inward. The domain layer does not depend on infrastructure or presentation details. Application services depend on application ports rather than concrete infrastructure classes.
 
 This structure allows technical implementations to evolve without changing the core business rules. It also makes individual components easier to test and replace.
 
@@ -111,9 +124,7 @@ The long-term objective is to support:
 
 **Flutter and Dart are planned for the graphical interface across desktop and mobile platforms.**
 
-The intention is to provide a shared interface and consistent application experience instead of developing separate graphical applications for desktop and mobile.
-
-The current implementation uses Java for the application core. The integration between Java and Flutter, particularly on mobile platforms, remains a future architectural decision.
+The intention is to provide a shared interface and consistent application experience instead of developing separate graphical applications for desktop and mobile. The current implementation uses Java for the application core. The integration between Java and Flutter, particularly on mobile platforms, remains a future architectural decision.
 
 The following principles will guide that development:
 
@@ -126,7 +137,7 @@ The following principles will guide that development:
 
 ## 💾 Persistence Strategy
 
-Persistence is being developed incrementally. The current implementation separates domain objects, persistence representations, encrypted data, JSON conversion and file-system operations.
+Persistence is being developed incrementally. The current implementation separates domain objects, application ports, persistence representations, encrypted data, JSON conversion and file-system operations.
 
 ### In-Memory Repository
 
@@ -181,22 +192,58 @@ It validates the format version, salt and credential collection. It also uses de
 
 An empty credentials list is supported, allowing the representation of a newly created vault.
 
+### Application Ports and Vault Creation
+
+The application layer communicates with infrastructure through ports:
+
+**`VaultStorage`**
+
+Defines the storage operations required by the application:
+
+- `exists()` checks whether a vault already exists.
+- `createEmptyVault(byte[] salt)` requests creation and persistence of a new empty vault.
+
+The interface does not expose `VaultFile` or other infrastructure persistence models. `VaultFileStorage` implements this port and handles the infrastructure-specific details.
+
+**`SaltGenerator`**
+
+Defines the operation required by the application to generate a cryptographically secure salt. `MasterKeyDeriver` implements this port.
+
+**`VaultService`**
+
+Coordinates vault creation using `VaultStorage` and `SaltGenerator`, without depending on concrete infrastructure implementations.
+
+Its current `createVault()` workflow is:
+
+1. Check whether a vault already exists.
+2. Reject creation if a vault is already present, preventing accidental replacement.
+3. Request a new salt from `SaltGenerator`.
+4. Reject a null salt.
+5. Validate that the salt contains exactly 16 bytes.
+6. Create a defensive copy of the salt.
+7. Request creation of an empty vault through `VaultStorage`.
+8. Convert storage `IOException` failures into `UncheckedIOException`, preserving the original cause.
+
+This implements the application-level coordination for creating an empty vault. It does not yet implement the complete initialization and authentication workflow.
+
 ### Vault Creation and Unlocking Workflow
 
-The intended vault workflow is:
+The intended complete vault workflow is:
 
 1. Generate a random 16-byte salt when creating a new vault.
 2. Obtain the user's master password.
 3. Derive a 256-bit encryption key using `MasterKeyDeriver`.
-4. Store the salt and vault structure in the vault file.
-5. Encrypt credential information using `CredentialEncryptor`.
-6. When opening an existing vault, read its stored salt.
-7. Derive the master key again using the supplied password and the existing salt.
-8. Use the derived key to decrypt stored credentials.
+4. Persist the salt and vault structure.
+5. Persist a cryptographic password verifier so a later unlock attempt can be authenticated.
+6. Encrypt credential information using `CredentialEncryptor`.
+7. When opening an existing vault, read its stored salt and verifier.
+8. Derive the master key again using the supplied password and the existing salt.
+9. Verify the derived key against the stored verifier before unlocking the session.
+10. Use the derived key to decrypt stored credentials.
 
 **Important:** the same salt must be reused when unlocking an existing vault. Generating a new salt would produce a different derived key.
 
-The complete authentication workflow is not yet implemented. In particular, `VaultSession` currently manages the session state and derived key, but does not independently verify whether the supplied master password is correct.
+The complete authentication workflow is not yet implemented. In particular, `VaultSession` currently manages the session state and derived key, but does not independently verify whether the supplied master password is correct. PBKDF2 derives a key; by itself, it does not authenticate the password against an existing vault.
 
 ### Vault JSON Mapping
 
@@ -219,7 +266,7 @@ Jackson is configured with `JavaTimeModule` to support `LocalDateTime`.
 
 ### Local JSON File Persistence
 
-`VaultFileStorage` separates file-system operations from JSON conversion. It receives a `Path` representing the destination and a `VaultJsonMapper`.
+`VaultFileStorage` separates file-system operations from JSON conversion. It receives a `Path` representing the destination and a `VaultJsonMapper`. It also implements the application-level `VaultStorage` port.
 
 **`save(VaultFile)`**
 
@@ -238,6 +285,11 @@ Jackson is configured with `JavaTimeModule` to support `LocalDateTime`.
 - Reconstructs the vault using `VaultJsonMapper.fromJson()`.
 - Reports file-system failures through `IOException`.
 - Delegates JSON validation and deserialization to the mapper.
+
+**`exists()` and `createEmptyVault(byte[] salt)`**
+
+- `exists()` checks whether the configured vault file exists.
+- `createEmptyVault()` creates a version 1 `VaultFile` with the supplied salt and an empty credential list, then persists it through `save()`.
 
 The temporary-file approach helps reduce the risk of leaving a partially written vault file. Atomic replacement is attempted when supported by the file system, but is not guaranteed on every platform.
 
@@ -292,13 +344,13 @@ The repository's tests cover saving and retrieving encrypted credentials, updati
 
 The current `VaultFileStorage` implementation uses Java NIO `Path`, keeping the destination configurable rather than hardcoding an operating-system-specific location.
 
-| Platform | Intended storage protection |
-|---|---|
-| Windows | File permissions and Access Control Lists (ACLs). |
-| Linux | POSIX file and directory permissions where supported. |
-| macOS | POSIX permissions and applicable platform security mechanisms. |
-| Android | Application-private storage and Android Keystore for protected key material. |
-| iOS | Application-private storage and Keychain for protected key material. |
+| Platform | Intended storage protection                                                  |
+| -------- | ---------------------------------------------------------------------------- |
+| Windows  | File permissions and Access Control Lists (ACLs).                            |
+| Linux    | POSIX file and directory permissions where supported.                        |
+| macOS    | POSIX permissions and applicable platform security mechanisms.               |
+| Android  | Application-private storage and Android Keystore for protected key material. |
+| iOS      | Application-private storage and Keychain for protected key material.         |
 
 These protections are architectural goals, not implemented features. The current Java implementation does not yet configure POSIX permissions, Windows ACLs, Android Keystore or iOS Keychain.
 
@@ -390,22 +442,23 @@ The project uses **JUnit 5** and follows the **Arrange-Act-Assert (AAA)** patter
 
 The implemented tests cover the following components:
 
-| Test class | Main coverage |
-|---|---|
-| `CredentialTest` | Credential creation, metadata generation, validation and optional notes. |
-| `CreateCredentialServiceTest` | Credential creation, repository interaction and invalid dependencies or inputs. |
-| `CredentialEncryptorTest` | Encryption, decryption, IV generation, key validation and authentication failures. |
-| `MasterKeyDeriverTest` | Salt generation, password validation, key derivation and encryption integration. |
-| `InMemoryCredentialRepositoryTest` | Saving, retrieval, insertion order, empty results and unmodifiable snapshots. |
-| `EncryptedCredentialDataTest` | Identifier validation and defensive copying of encrypted data. |
-| `VaultFileTest` | Format version, salt validation, defensive copying and credential collection handling. |
-| `CredentialDataTest` | Domain conversion, validation, JSON processing and credential restoration. |
-| `VaultJsonMapperTest` | Vault and credential JSON serialization and deserialization. |
-| `VaultFileStorageTest` | File saving, replacement, cleanup, loading and error handling. |
-| `VaultSessionTest` | Locked and unlocked states, master key access and key derivation failures. |
+| Test class                          | Main coverage                                                                                                                                    |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `CredentialTest`                    | Credential creation, metadata generation, validation and optional notes.                                                                         |
+| `CreateCredentialServiceTest`       | Credential creation, repository interaction and invalid dependencies or inputs.                                                                  |
+| `CredentialEncryptorTest`           | Encryption, decryption, IV generation, key validation and authentication failures.                                                               |
+| `MasterKeyDeriverTest`              | Salt generation, password validation, key derivation and encryption integration.                                                                 |
+| `InMemoryCredentialRepositoryTest`  | Saving, retrieval, insertion order, empty results and unmodifiable snapshots.                                                                    |
+| `EncryptedCredentialDataTest`       | Identifier validation and defensive copying of encrypted data.                                                                                   |
+| `VaultFileTest`                     | Format version, salt validation, defensive copying and credential collection handling.                                                           |
+| `CredentialDataTest`                | Domain conversion, validation, JSON processing and credential restoration.                                                                       |
+| `VaultJsonMapperTest`               | Vault and credential JSON serialization and deserialization.                                                                                     |
+| `VaultFileStorageTest`              | File saving, replacement, cleanup, loading, existence checks, empty vault creation and error handling.                                           |
+| `VaultSessionTest`                  | Locked and unlocked states, master key access and key derivation failures.                                                                       |
 | `EncryptedCredentialRepositoryTest` | Encrypted saving and retrieval, UUID-based updates, insertion order, duplicate cleanup, locked-vault rejection and persistence failure handling. |
+| `VaultServiceTest`                  | Dependency validation, vault creation, existing-vault rejection, salt validation, defensive copying and storage failure handling.                |
 
-The tests use temporary directories where necessary to isolate file-system operations. Repository tests use fictional credentials and test-only data.
+The tests use temporary directories where necessary to isolate file-system operations. Repository and service tests use fake dependencies and fictional data.
 
 ### Running the Tests
 
@@ -427,12 +480,14 @@ mvn -Dtest=CredentialDataTest test
 mvn -Dtest=VaultJsonMapperTest test
 mvn -Dtest=VaultFileStorageTest test
 mvn -Dtest=EncryptedCredentialRepositoryTest test
+mvn -Dtest=VaultServiceTest test
 ```
 
 Run a specific test method:
 
 ```bash
-mvn -Dtest=EncryptedCredentialRepositoryTest#shouldRejectSavingCredentialWhenVaultIsLocked test
+mvn -Dtest=VaultServiceTest#shouldCreateVaultWhenVaultDoesNotExist test
+mvn -Dtest=VaultServiceTest#shouldRejectGeneratedSaltWithInvalidLength test
 ```
 
 ### Compiling the Project
@@ -440,7 +495,13 @@ mvn -Dtest=EncryptedCredentialRepositoryTest#shouldRejectSavingCredentialWhenVau
 Compile the project without running tests:
 
 ```bash
-mvn -DskipTests compile
+mvn compile
+```
+
+Compile both production and test sources without executing tests:
+
+```bash
+mvn test-compile
 ```
 
 The project targets Java 17.
@@ -461,8 +522,12 @@ password-manager/
 │   │           │   └── repository/
 │   │           │       └── CredentialRepository.java
 │   │           ├── application/
+│   │           │   ├── port/
+│   │           │   │   ├── SaltGenerator.java
+│   │           │   │   └── VaultStorage.java
 │   │           │   └── service/
-│   │           │       └── CreateCredentialService.java
+│   │           │       ├── CreateCredentialService.java
+│   │           │       └── VaultService.java
 │   │           ├── infrastructure/
 │   │           │   ├── persistence/
 │   │           │   │   ├── CredentialData.java
@@ -483,6 +548,8 @@ password-manager/
 │           └── com/passwordmanager/
 │               ├── domain/
 │               ├── application/
+│               │   └── service/
+│               │       └── VaultServiceTest.java
 │               └── infrastructure/
 │
 ├── .gitignore
@@ -522,7 +589,8 @@ This project provides practical experience with:
 - Software architecture and separation of concerns.
 - Clean Architecture and SOLID principles.
 - Object-oriented design and dependency injection.
-- Unit and integration testing.
+- Application ports and dependency inversion.
+- Unit and integration testing with fakes.
 - Secure programming and applied cryptography.
 - Password-based key derivation.
 - Authenticated encryption.

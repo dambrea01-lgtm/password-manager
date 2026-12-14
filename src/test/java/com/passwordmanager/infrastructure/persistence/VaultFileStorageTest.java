@@ -65,6 +65,7 @@ import java.util.UUID;
 import java.util.List;
 
 
+
 /**
  * Unit tests for the {@link VaultFileStorage} class.
  *
@@ -1003,6 +1004,112 @@ class VaultFileStorageTest {
                 loadedVault.credentials().get(1).encryptedData(),
                 "The second credential encrypted data should remain unchanged."
         );
+    }
+
+    /**
+     * Verifies that exists() returns false when the configured vault file
+     * has not yet been created on the file system.
+     *
+     * <p>This test ensures that the storage component correctly identifies
+     * an uninitialized vault location.</p>
+     *
+     * <p>The test uses a temporary directory provided by JUnit. The directory
+     * exists, but the vault file itself is deliberately not created.</p>
+     *
+     * <p>This scenario represents the initial state of the application,
+     * when a user has not created a vault yet.</p>
+     *
+     * <p>Expected behavior:
+     * <ul>
+     *     <li>The storage component is created successfully.</li>
+     *     <li>The configured vault file does not exist.</li>
+     *     <li>The exists() method returns false.</li>
+     * </ul>
+     * </p>
+     */
+    @Test
+    void shouldReturnFalseWhenVaultFileDoesNotExist() throws IOException {
+
+        // Arrange
+
+        // Create a temporary directory managed by JUnit.
+        // JUnit automatically removes this directory after the test finishes.
+        Path temporaryDirectory = Files.createTempDirectory("vault-test-");
+
+        // Define a vault file location inside the temporary directory.
+        // We deliberately do not create the file.
+        Path vaultPath = temporaryDirectory.resolve("vault.json");
+
+        // Create the JSON mapper required by VaultFileStorage.
+        ObjectMapper objectMapper = new ObjectMapper();
+        VaultJsonMapper vaultJsonMapper = new VaultJsonMapper(objectMapper);
+
+        // Create the storage component using the non-existing vault path.
+        VaultFileStorage vaultFileStorage =
+                new VaultFileStorage(vaultPath, vaultJsonMapper);
+
+        // Act
+
+        // Ask the storage component whether the configured vault file exists.
+        boolean vaultExists = vaultFileStorage.exists();
+
+        // Assert
+
+        // Verify that the method correctly reports that the file does not exist.
+        assertFalse(vaultExists);
+    }
+
+
+    /**
+     * Verifies that exists() returns true when the configured vault file
+     * is present on the file system.
+     *
+     * <p>This test ensures that the storage component correctly identifies
+     * an already created vault file.</p>
+     *
+     * <p>A temporary directory is used to isolate the test from the
+     * application's real data. A file is created at the configured vault
+     * location before exists() is invoked.</p>
+     *
+     * <p>Expected behavior:
+     * <ul>
+     *     <li>The temporary directory is created.</li>
+     *     <li>The vault file is created inside that directory.</li>
+     *     <li>The storage component recognizes that the file exists.</li>
+     * </ul>
+     * </p>
+     */
+    @Test
+    void shouldReturnTrueWhenVaultFileExists() throws IOException {
+
+        // Arrange
+
+        // Create a temporary directory managed by JUnit.
+        Path temporaryDirectory = Files.createTempDirectory("vault-test-");
+
+        // Define the location of the vault file.
+        Path vaultPath = temporaryDirectory.resolve("vault.json");
+
+        // Create an empty file at the configured vault location.
+        Files.createFile(vaultPath);
+
+        // Create the JSON mapper required by VaultFileStorage.
+        ObjectMapper objectMapper = new ObjectMapper();
+        VaultJsonMapper vaultJsonMapper = new VaultJsonMapper(objectMapper);
+
+        // Create the storage component using the existing file path.
+        VaultFileStorage vaultFileStorage =
+                new VaultFileStorage(vaultPath, vaultJsonMapper);
+
+        // Act
+
+        // Check whether the configured vault file exists.
+        boolean vaultExists = vaultFileStorage.exists();
+
+        // Assert
+
+        // Verify that the storage component reports the file as existing.
+        assertTrue(vaultExists);
     }
 
 

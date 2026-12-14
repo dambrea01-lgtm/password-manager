@@ -35,6 +35,8 @@ import java.io.IOException;
 // does not support an atomic move operation.
 import java.nio.file.AtomicMoveNotSupportedException;
 
+import com.passwordmanager.application.port.VaultStorage;
+import java.util.List;
 
 /**
  * Provides file-based persistence for the application's encrypted vault.
@@ -100,7 +102,7 @@ import java.nio.file.AtomicMoveNotSupportedException;
  * ensuring that the storage component consistently uses the same
  * file location and mapper throughout its lifetime.</p>
  */
-public class VaultFileStorage {
+public class VaultFileStorage implements VaultStorage {
 
     /**
      * Represents the location of the JSON file used to persist the vault.
@@ -175,6 +177,25 @@ public class VaultFileStorage {
                 jsonMapper,
                 "VaultJsonMapper must not be null."
         );
+    }
+
+    /**
+     * Checks whether the configured vault file exists on the file system.
+     *
+     * <p>This method allows application services to determine whether a vault
+     * has already been created without directly depending on Java file-system
+     * operations.</p>
+     *
+     * <p>The actual existence check is delegated to {@link Files}, keeping
+     * file-system responsibilities inside this infrastructure component.</p>
+     *
+     * @return true if the configured vault file exists; false otherwise
+     */
+    public boolean exists() {
+
+        // Check whether a file or directory exists at the configured path.
+        // The path is provided through the constructor and stored in filePath.
+        return Files.exists(filePath);
     }
 
 
@@ -340,6 +361,31 @@ public class VaultFileStorage {
         // this class remains focused on file-system operations.
         return jsonMapper.fromJson(json);
     }
+
+
+    /**
+     * Creates and persists a new empty vault using the supplied cryptographic salt.
+     *
+     * <p>The new vault starts with format version 1 and an empty credential list.
+     * The existing save method is reused to persist the vault, ensuring that
+     * the same safe file-writing procedure is applied.</p>
+     *
+     * @param salt the cryptographic salt associated with the new vault
+     * @throws IOException if an error occurs while saving the new vault
+     */
+    @Override
+    public void createEmptyVault(byte[] salt) throws IOException {
+
+        // Create a new vault with the initial format version.
+        // The supplied salt will later be used to derive the master encryption key.
+        // The credential list starts empty because this is a newly created vault.
+        VaultFile emptyVault = new VaultFile(1, salt, List.of());
+
+        // Delegate persistence to the existing save method.
+        // This reuses its directory creation, temporary file and replacement logic.
+        save(emptyVault);
+    }
+
 
 
 

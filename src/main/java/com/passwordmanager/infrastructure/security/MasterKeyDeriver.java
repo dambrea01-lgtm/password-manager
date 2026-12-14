@@ -1,4 +1,7 @@
+
 package com.passwordmanager.infrastructure.security;
+
+import com.passwordmanager.application.port.SaltGenerator;
 
 // Java Cryptography Architecture (JCA) classes used for key management.
 import javax.crypto.SecretKey;          // Represents a cryptographic secret key.
@@ -16,7 +19,8 @@ import java.security.SecureRandom;              // Generates cryptographically s
 import java.util.Arrays; // Provides methods for handling and clearing temporary arrays.
 
 /**
- * Derives cryptographic AES-256 keys from master passwords using PBKDF2.
+ * Derives cryptographic AES-256 keys from master passwords using PBKDF2
+ * and provides cryptographically secure salt generation.
  *
  * <p>PBKDF2 (Password-Based Key Derivation Function 2) is a key derivation
  * algorithm designed to transform passwords into cryptographic keys.
@@ -28,24 +32,30 @@ import java.util.Arrays; // Provides methods for handling and clearing temporary
  * used by PBKDF2.</p>
  *
  * <p>A randomly generated 128-bit (16-byte) salt is used during each
- * derivation operation. The salt does not need to be secret and must
+ * new vault creation. The salt does not need to be secret and must
  * be stored alongside the encrypted data so that the same key can
- * be derived again when needed.</p>
+ * be derived again when the vault is unlocked.</p>
  *
  * <p>The resulting key contains 256 bits (32 bytes), making it
  * compatible with AES-256-GCM encryption and decryption.</p>
  *
  * <p>The master password itself must never be stored. This class
- * is responsible exclusively for deriving cryptographic keys.
- * Encryption and decryption are handled by {@link CredentialEncryptor}.</p>
+ * is responsible exclusively for generating salts and deriving
+ * cryptographic keys. Encryption and decryption are handled by
+ * {@link CredentialEncryptor}.</p>
+ *
+ * <p>This class implements {@link SaltGenerator}, allowing the
+ * application layer to request cryptographically secure salts
+ * without depending directly on this infrastructure implementation.</p>
  *
  * @see CredentialEncryptor
  * @see SecretKeyFactory
  * @see PBEKeySpec
  * @see SecretKeySpec
  * @see SecureRandom
+ * @see SaltGenerator
  */
-public class MasterKeyDeriver {
+public class MasterKeyDeriver implements SaltGenerator {
 
     /**
      * Cryptographic algorithm used for password-based key derivation.
@@ -72,15 +82,15 @@ public class MasterKeyDeriver {
     /**
      * Number of PBKDF2 iterations.
      *
-     * <p>This value will be selected through performance benchmarking
-     * and reviewed against current security recommendations.</p>
+     * <p>This value determines how computationally expensive
+     * the password-based key derivation process will be.</p>
      */
     private static final int ITERATION_COUNT = 600_000;
 
     /**
      * Cryptographically secure random number generator.
      *
-     * <p>Used to generate a new random salt for each key derivation.</p>
+     * <p>Used to generate a new random salt for each new vault.</p>
      */
     private final SecureRandom secureRandom = new SecureRandom();
 
@@ -93,6 +103,7 @@ public class MasterKeyDeriver {
      * {@link SecureRandom} class.</p>
      *
      * <p><strong>Salt lifecycle:</strong></p>
+     *
      * <ul>
      *     <li>When a new vault is created, generate a fresh salt and
      *         store it alongside the vault's encrypted data or metadata.</li>
@@ -115,24 +126,31 @@ public class MasterKeyDeriver {
      * Its purpose is to ensure that identical master passwords can
      * produce different derived keys when different salts are used.</p>
      *
+     * <p>This method implements the {@link SaltGenerator#generateSalt()}
+     * contract defined in the application layer.</p>
+     *
      * @return a newly generated random salt containing exactly
      *         {@value #SALT_LENGTH_BYTES} bytes.
      *
      * @see SecureRandom
      * @see #deriveKey(char[], byte[])
+     * @see SaltGenerator#generateSalt()
      */
+    @Override
     public byte[] generateSalt() {
 
         // Create a new byte array with the configured salt length.
         byte[] salt = new byte[SALT_LENGTH_BYTES];
 
         // Fill the array with cryptographically secure random bytes.
+        // SecureRandom is designed for generating unpredictable values
+        // suitable for cryptographic operations.
         secureRandom.nextBytes(salt);
 
         // Return the generated salt to the caller.
+        // The caller is responsible for storing it with the vault.
         return salt;
     }
-
 
     /**
      * Validates the master password used during key derivation.
@@ -211,7 +229,6 @@ public class MasterKeyDeriver {
             );
         }
     }
-
 
     /**
      * Derives an AES-256 secret key from a master password and a salt
@@ -350,7 +367,7 @@ public class MasterKeyDeriver {
             // ensuring that temporary sensitive data is cleaned up.
             return secretKey;
 
-        }catch(GeneralSecurityException exception){
+        } catch (GeneralSecurityException exception) {
 
             // Convert checked cryptographic exceptions into IllegalStateException.
             //
@@ -362,7 +379,7 @@ public class MasterKeyDeriver {
                     exception
             );
 
-        } finally{
+        } finally {
 
             // Clear the internal password copy maintained by PBEKeySpec.
             // This reduces the time that the copied password remains in memory.
@@ -371,7 +388,7 @@ public class MasterKeyDeriver {
             // Overwrite the temporary derived key byte array with zeros.
             //
             // SecretKeySpec has already copied the key bytes into its own storage,
-            // so clearing this temporary array does not invalidate the returned key.
+            // so clearing this temporary array does not invalidate the AES key.
             //
             // The null check prevents an error if key derivation failed before
             // the temporary array was initialized with key material.
@@ -380,9 +397,4 @@ public class MasterKeyDeriver {
             }
         }
     }
-
-
-
-
-
 }
