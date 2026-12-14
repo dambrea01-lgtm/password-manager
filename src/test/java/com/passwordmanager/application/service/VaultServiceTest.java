@@ -117,6 +117,24 @@ class VaultServiceTest {
             // from changing the value observed by the test.
             savedSalt = salt.clone();
         }
+
+        /**
+         * Deletes the vault stored by this fake implementation.
+         *
+         * <p>Resets the simulated storage state so that subsequent
+         * existence checks report that no vault is present.</p>
+         *
+         * @throws IOException if a simulated storage error occurs
+         */
+        @Override
+        public void delete() throws IOException {
+
+            // Mark the vault as no longer existing.
+            vaultExists = false;
+
+            // Remove the salt retained by the fake storage.
+            savedSalt = null;
+        }
     }
 
     /**

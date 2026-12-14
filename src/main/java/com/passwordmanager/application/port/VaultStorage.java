@@ -29,4 +29,14 @@ public interface VaultStorage {
      * @throws IOException if an error occurs while creating or saving the vault
      */
     void createEmptyVault(byte[] salt) throws IOException;
+
+    /**
+     * Deletes the vault from persistent storage.
+     *
+     * <p>This operation can be used by application services to compensate
+     * for a failed vault creation process.</p>
+     *
+     * @throws IOException if an error occurs while deleting the vault
+     */
+    void delete() throws IOException;
 }

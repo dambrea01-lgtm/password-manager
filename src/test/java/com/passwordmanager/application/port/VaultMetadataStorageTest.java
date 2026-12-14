@@ -96,6 +96,21 @@ class VaultMetadataStorageTest {
 
             return metadata;
         }
+
+        /**
+         * Deletes the metadata stored in memory.
+         *
+         * <p>Setting the metadata reference to null simulates
+         * deleting the persisted metadata file.</p>
+         *
+         * @throws IOException if a persistence error occurs
+         */
+        @Override
+        public void delete() throws IOException {
+
+            // Remove the stored metadata from memory.
+            metadata = null;
+        }
     }
 
 

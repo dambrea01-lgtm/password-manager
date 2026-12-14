@@ -386,6 +386,20 @@ public class VaultFileStorage implements VaultStorage {
         save(emptyVault);
     }
 
+    /**
+     * Deletes the vault metadata file from persistent storage.
+     *
+     * <p>If the metadata file does not exist, no action is performed.
+     * Any I/O error encountered during deletion is propagated to
+     * the caller.</p>
+     *
+     * @throws IOException if an error occurs while deleting the metadata file
+     */
+    @Override
+    public void delete() throws IOException {
+        Files.deleteIfExists(filePath);
+    }
+
 
 
 

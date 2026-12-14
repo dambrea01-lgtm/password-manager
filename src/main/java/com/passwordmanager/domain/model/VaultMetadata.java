@@ -10,9 +10,10 @@ import java.util.Objects;
  * required to validate a master password without storing the original
  * password or the derived master key.</p>
  *
- * <p>The salt is used during master key derivation. The password verifier
- * is a cryptographic value calculated from the derived master key and
- * stored so that future password attempts can be verified.</p>
+ * <p>The salt is used during master key derivation and password
+ * verification. The password verifier is independently derived
+ * using PBKDF2-HMAC-SHA-256 with a dedicated authentication
+ * domain-separation label.</p>
  *
  * <p>Both byte arrays are protected through defensive copying. This
  * prevents external code from modifying the internal metadata after

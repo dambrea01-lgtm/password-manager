@@ -42,4 +42,14 @@ public interface VaultMetadataStorage {
      * @throws IOException if the metadata cannot be retrieved
      */
     VaultMetadata load() throws IOException;
+
+    /**
+     * Deletes the stored security metadata.
+     *
+     * <p>This operation can be used by application services to compensate
+     * for a failed vault creation process.</p>
+     *
+     * @throws IOException if an error occurs while deleting the metadata
+     */
+    void delete() throws IOException;
 }

@@ -1112,6 +1112,109 @@ class VaultFileStorageTest {
         assertTrue(vaultExists);
     }
 
+    /**
+     * Verifies that deleting an existing vault removes its file
+     * from persistent storage.
+     *
+     * <p>This test ensures that the delete operation correctly
+     * removes the vault file and that the storage reports its
+     * absence afterwards.</p>
+     *
+     * <h2>Arrange</h2>
+     *
+     * <p>Create a valid vault and save it to the configured
+     * temporary file location.</p>
+     *
+     * <h2>Act</h2>
+     *
+     * <p>Invoke the delete operation on the storage component.</p>
+     *
+     * <h2>Assert</h2>
+     *
+     * <p>Verify that the vault file no longer exists.</p>
+     *
+     * @throws IOException if an error occurs while saving or deleting the vault
+     */
+    @Test
+    void shouldDeleteExistingVault() throws IOException {
+
+        // Arrange
+
+        // Create a valid vault with a 16-byte salt and no credentials.
+        // The empty credential list represents a newly initialized vault.
+        VaultFile vaultFile = new VaultFile(
+                1,
+                new byte[]{
+                        1, 2, 3, 4, 5, 6, 7, 8,
+                        9, 10, 11, 12, 13, 14, 15, 16
+                },
+                List.of()
+        );
+
+        // Save the vault to create the file that will be deleted.
+        vaultFileStorage.save(vaultFile);
+
+        // Verify that the vault file exists before deletion.
+        assertTrue(
+                vaultFileStorage.exists(),
+                "The vault file should exist before deletion."
+        );
+
+        // Act
+
+        // Delete the existing vault file.
+        vaultFileStorage.delete();
+
+        // Assert
+
+        // Verify that the storage no longer detects the vault file.
+        assertFalse(
+                vaultFileStorage.exists(),
+                "The vault file should not exist after deletion."
+        );
+    }
+
+
+    /**
+     * Verifies that delete() does not throw an exception when
+     * the vault file does not exist.
+     *
+     * <p>The storage implementation uses Files.deleteIfExists(),
+     * which allows deletion to be requested safely even when
+     * the target file is already absent.</p>
+     *
+     * <p>Arrange: use the storage instance initialized in setUp().
+     * No vault file has been created.</p>
+     *
+     * <p>Act: invoke delete() on the storage implementation.</p>
+     *
+     * <p>Assert: verify that no exception is thrown and that
+     * the vault file remains absent.</p>
+     *
+     * @throws IOException if an unexpected I/O error occurs
+     */
+    @Test
+    void shouldNotThrowExceptionWhenDeletingNonExistingVault()
+            throws IOException {
+
+        // Arrange
+        // setUp() initialized the storage with a path inside
+        // an empty temporary directory.
+        // No vault file exists at this location.
+
+        // Act
+        // Attempt to delete the vault file even though it is absent.
+        vaultFileStorage.delete();
+
+        // Assert
+        // Verify that the vault file remains absent.
+        assertFalse(
+                vaultFileStorage.exists(),
+                "The vault file should remain absent after deletion."
+        );
+    }
+
+
 
 
 }

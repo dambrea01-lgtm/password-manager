@@ -858,4 +858,95 @@ class VaultMetadataFileStorageTest {
         );
     }
 
+
+    /**
+     * Verifies that delete() removes an existing metadata file
+     * from the file system.
+     *
+     * <p>The storage implementation must remove the metadata file
+     * when deletion is requested. After a successful deletion,
+     * subsequent existence checks must report that the file
+     * is no longer present.</p>
+     *
+     * <p>Arrange: create valid metadata and save it using the
+     * configured storage implementation.</p>
+     *
+     * <p>Act: invoke delete() to remove the persisted metadata.</p>
+     *
+     * <p>Assert: verify that the metadata file no longer exists.</p>
+     *
+     * @throws IOException if saving or deleting metadata fails
+     */
+    @Test
+    void shouldDeleteExistingMetadata() throws IOException {
+
+        // Arrange
+        // Create valid metadata using the required byte array lengths.
+        VaultMetadata metadata = new VaultMetadata(
+                new byte[16],
+                new byte[32]
+        );
+
+        // Save metadata to ensure that the file exists before deletion.
+        metadataStorage.save(metadata);
+
+        // Verify the initial state before performing the deletion.
+        assertTrue(
+                metadataStorage.exists(),
+                "Metadata file should exist before deletion."
+        );
+
+        // Act
+        // Delete the persisted metadata file.
+        metadataStorage.delete();
+
+        // Assert
+        // Verify that the metadata file no longer exists.
+        assertFalse(
+                metadataStorage.exists(),
+                "Metadata file should not exist after deletion."
+        );
+    }
+
+
+    /**
+     * Verifies that delete() does not fail when the metadata file
+     * does not exist.
+     *
+     * <p>The storage implementation uses Files.deleteIfExists(),
+     * which must handle an absent file without throwing an exception.
+     * This makes deletion safe to invoke even when the metadata
+     * file has already been removed.</p>
+     *
+     * <p>Arrange: use the storage instance configured in setUp().
+     * No metadata file is created.</p>
+     *
+     * <p>Act: invoke delete() on the storage implementation.</p>
+     *
+     * <p>Assert: verify that no exception is thrown and that the
+     * metadata file remains absent.</p>
+     *
+     * @throws IOException if an unexpected I/O error occurs
+     */
+    @Test
+    void shouldNotThrowExceptionWhenDeletingNonExistingMetadata()
+            throws IOException {
+
+        // Arrange
+        // setUp() initialized the storage, but no metadata file exists.
+
+        // Act
+        // Attempt to delete a file that is already absent.
+        metadataStorage.delete();
+
+        // Assert
+        // Verify that the metadata file is still absent.
+        assertFalse(
+                metadataStorage.exists(),
+                "Metadata file should remain absent after deletion."
+        );
+    }
+
+
+
 }
