@@ -60,13 +60,16 @@ The project is under active development. Its implementation is being carried out
 - Atomic file replacement attempt with a regular replacement fallback.
 - Vault file loading and validation.
 - `EncryptedCredentialRepository` implementation of encrypted credential saving and retrieval through `save()` and `findAll()`.
+- Replacement of an existing credential when its UUID is saved again, preserving its position in the collection.
+- Removal of historical duplicate entries for the same credential UUID during an update.
+- Appending newly saved credentials while preserving insertion order.
+- Cleanup of the temporary plaintext byte array used during encryption.
 
 </details>
 
 <details>
 <summary>📋 Planned features</summary>
 
-- Unit and integration tests for `EncryptedCredentialRepository`.
 - Complete vault creation and initialization workflow.
 - Complete vault opening and unlocking workflow.
 - Effective master password verification against existing vault data.
@@ -157,18 +160,7 @@ The following components represent the different parts of the persistence model:
 
 **`CredentialData`**
 
-An intermediate representation between the domain `Credential` object and Jackson JSON processing.
-
-It contains the same six fields as `Credential`:
-
-- UUID.
-- Service.
-- Username.
-- Password.
-- Notes.
-- Creation timestamp.
-
-Its conversion methods have complementary responsibilities:
+An intermediate representation between the domain `Credential` object and Jackson JSON processing. It contains the same six fields as `Credential`: UUID, service, username, password, notes and creation timestamp.
 
 - `fromCredential()` converts a domain credential into a persistence representation.
 - `toCredential()` reconstructs a domain credential while preserving its original UUID and creation timestamp.
@@ -177,12 +169,7 @@ Its conversion methods have complementary responsibilities:
 
 **`EncryptedCredentialData`**
 
-A Java record representing one encrypted credential.
-
-It stores:
-
-- The original credential UUID.
-- The encrypted credential data as a `byte[]`.
+A Java record representing one encrypted credential. It stores the original credential UUID and encrypted credential data as a `byte[]`.
 
 The record validates its input and performs defensive copying of the encrypted array. It does not perform encryption itself; that responsibility belongs to `CredentialEncryptor`.
 
@@ -213,13 +200,13 @@ The complete authentication workflow is not yet implemented. In particular, `Vau
 
 ### Vault JSON Mapping
 
-`VaultJsonMapper` is responsible for converting vault and credential persistence objects into JSON and reconstructing them from JSON.
+`VaultJsonMapper` converts vault and credential persistence objects into JSON and reconstructs them from JSON.
 
 It receives a Jackson `ObjectMapper` through constructor-based dependency injection. This keeps JSON configuration outside the mapper and makes the component easier to test.
 
 Its current responsibilities include:
 
-- Serializing `VaultFile` objects into JSON through `toJson()`.
+- Serializing `VaultFile` objects through `toJson()`.
 - Reconstructing vault objects through `fromJson()`.
 - Serializing `CredentialData` through `credentialDataToJson()`.
 - Reconstructing `CredentialData` through `credentialDataFromJson()`.
@@ -232,14 +219,7 @@ Jackson is configured with `JavaTimeModule` to support `LocalDateTime`.
 
 ### Local JSON File Persistence
 
-`VaultFileStorage` separates file-system operations from JSON conversion.
-
-It receives two dependencies through its constructor:
-
-- `Path`: represents the destination file-system location.
-- `VaultJsonMapper`: converts between the `VaultFile` object and JSON.
-
-Its main operations are:
+`VaultFileStorage` separates file-system operations from JSON conversion. It receives a `Path` representing the destination and a `VaultJsonMapper`.
 
 **`save(VaultFile)`**
 
@@ -265,7 +245,7 @@ The temporary-file approach helps reduce the risk of leaving a partially written
 
 `EncryptedCredentialRepository` implements the domain `CredentialRepository` contract using the vault persistence and security components.
 
-It receives the following dependencies through constructor-based dependency injection:
+It receives these dependencies through constructor-based dependency injection:
 
 - `VaultFileStorage`.
 - `VaultJsonMapper`.
@@ -284,8 +264,11 @@ The implemented workflow is:
 6. Convert the JSON string into UTF-8 bytes.
 7. Encrypt the bytes using `CredentialEncryptor`.
 8. Create an `EncryptedCredentialData` record.
-9. Add the encrypted record to the existing credential collection.
-10. Create an updated `VaultFile` and save it.
+9. Replace an existing record with the same UUID, preserving its position; remove any additional historical entries with that UUID.
+10. Append the record if its UUID is not already present.
+11. Create an updated `VaultFile` and save it.
+
+The temporary plaintext byte array used for encryption is overwritten in a `finally` block. This is a limited cleanup measure; it does not guarantee that all sensitive copies, including immutable Java `String` instances, are erased from memory.
 
 **`findAll()`**
 
@@ -303,13 +286,11 @@ The implemented workflow is:
 
 The repository does not perform master password authentication itself. It relies on the key currently available through `VaultSession`.
 
-Unit and integration tests for this repository are the next development task.
+The repository's tests cover saving and retrieving encrypted credentials, updating existing entries, preserving insertion order, preventing and cleaning up duplicate identifiers, rejecting saves while the vault is locked, and handling persistence failures.
 
 ### Cross-Platform Storage Considerations
 
 The current `VaultFileStorage` implementation uses Java NIO `Path`, keeping the destination configurable rather than hardcoding an operating-system-specific location.
-
-Future platform-specific considerations include:
 
 | Platform | Intended storage protection |
 |---|---|
@@ -319,9 +300,7 @@ Future platform-specific considerations include:
 | Android | Application-private storage and Android Keystore for protected key material. |
 | iOS | Application-private storage and Keychain for protected key material. |
 
-These protections are architectural goals, not implemented features.
-
-The current Java implementation does not yet configure POSIX permissions, Windows ACLs, Android Keystore or iOS Keychain.
+These protections are architectural goals, not implemented features. The current Java implementation does not yet configure POSIX permissions, Windows ACLs, Android Keystore or iOS Keychain.
 
 Operating-system permissions will provide an additional protection layer, not a replacement for encryption.
 
@@ -424,8 +403,9 @@ The implemented tests cover the following components:
 | `VaultJsonMapperTest` | Vault and credential JSON serialization and deserialization. |
 | `VaultFileStorageTest` | File saving, replacement, cleanup, loading and error handling. |
 | `VaultSessionTest` | Locked and unlocked states, master key access and key derivation failures. |
+| `EncryptedCredentialRepositoryTest` | Encrypted saving and retrieval, UUID-based updates, insertion order, duplicate cleanup, locked-vault rejection and persistence failure handling. |
 
-The tests use temporary directories where necessary to isolate file-system operations.
+The tests use temporary directories where necessary to isolate file-system operations. Repository tests use fictional credentials and test-only data.
 
 ### Running the Tests
 
@@ -446,12 +426,13 @@ mvn -Dtest=InMemoryCredentialRepositoryTest test
 mvn -Dtest=CredentialDataTest test
 mvn -Dtest=VaultJsonMapperTest test
 mvn -Dtest=VaultFileStorageTest test
+mvn -Dtest=EncryptedCredentialRepositoryTest test
 ```
 
 Run a specific test method:
 
 ```bash
-mvn -Dtest=VaultSessionTest#shouldRemainLockedWhenKeyDerivationReturnsNull test
+mvn -Dtest=EncryptedCredentialRepositoryTest#shouldRejectSavingCredentialWhenVaultIsLocked test
 ```
 
 ### Compiling the Project

@@ -15,78 +15,88 @@ import java.io.UncheckedIOException;
 import java.security.GeneralSecurityException;
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
+
 
 /**
  * Encrypted implementation of the {@link CredentialRepository} interface.
  *
- * <p>This class belongs to the infrastructure layer of the application.
- * Its primary responsibility is to coordinate the persistence, serialization
- * and cryptographic operations required to store and retrieve credentials
- * securely.</p>
+ * <p>This repository stores credentials in an encrypted vault file instead of
+ * keeping them in memory or writing their sensitive information directly to
+ * disk. It coordinates the persistence, serialization, encryption, and
+ * decryption components required to manage credential data securely.</p>
  *
- * <h2>Responsibilities</h2>
+ * <p>Before saving or retrieving credentials, the vault must be unlocked
+ * through the associated {@link VaultSession}. The session provides the
+ * master encryption key required by the {@link CredentialEncryptor}.</p>
  *
- * <p>This repository provides the concrete implementation of the
- * credential persistence contract defined by {@link CredentialRepository}.
- * Unlike an in-memory repository, it stores credentials in an encrypted
- * vault file.</p>
+ * <h2>Saving credentials</h2>
  *
- * <p>The main responsibilities are:</p>
+ * <p>When a credential is saved, the repository:</p>
+ * <ol>
+ *     <li>Checks that the credential is not null.</li>
+ *     <li>Obtains the master encryption key from the unlocked vault session.</li>
+ *     <li>Loads the existing vault file.</li>
+ *     <li>Converts the domain credential into a {@link CredentialData} object.</li>
+ *     <li>Serializes the credential data into JSON.</li>
+ *     <li>Converts the JSON into UTF-8 bytes and encrypts those bytes.</li>
+ *     <li>Stores the encrypted data together with the credential identifier.</li>
+ *     <li>Creates an updated vault and persists it to disk.</li>
+ * </ol>
  *
- * <ul>
- *     <li>Convert domain {@link Credential} objects into persistence data.</li>
- *     <li>Serialize credential data into JSON before encryption.</li>
- *     <li>Encrypt credential information before storing it.</li>
- *     <li>Preserve the identifiers of existing credentials.</li>
- *     <li>Load encrypted credential records from the vault file.</li>
- *     <li>Decrypt stored information and reconstruct domain objects.</li>
- *     <li>Coordinate access to the master key through {@link VaultSession}.</li>
- * </ul>
+ * <h2>Retrieving credentials</h2>
  *
- * <h2>Dependencies</h2>
- *
- * <p>This class uses constructor-based dependency injection to receive
- * the components responsible for file persistence, JSON serialization,
- * encryption and session management.</p>
- *
- * <ul>
- *     <li>{@link VaultFileStorage}: handles reading and writing the vault file.</li>
- *     <li>{@link VaultJsonMapper}: serializes and deserializes vault and
- *     credential persistence data.</li>
- *     <li>{@link CredentialEncryptor}: performs authenticated encryption
- *     and decryption of credential data.</li>
- *     <li>{@link VaultSession}: manages the unlocked vault state and
- *     provides access to the derived master key.</li>
- * </ul>
+ * <p>When credentials are retrieved, the repository:</p>
+ * <ol>
+ *     <li>Checks that the vault session is unlocked.</li>
+ *     <li>Obtains the master encryption key.</li>
+ *     <li>Loads the existing vault file.</li>
+ *     <li>Decrypts each stored credential entry.</li>
+ *     <li>Deserializes the decrypted JSON into {@link CredentialData} objects.</li>
+ *     <li>Converts the data transfer objects back into domain credentials.</li>
+ *     <li>Verifies that each decrypted credential identifier matches its
+ *         corresponding encrypted record identifier.</li>
+ * </ol>
  *
  * <h2>Security considerations</h2>
  *
- * <p>Credential information must never be written to the persistent vault
- * in readable form. Sensitive information must be encrypted before
- * persistence and decrypted only when it is required by the application.</p>
+ * <p>Credential information is encrypted before being persisted. The
+ * repository does not intentionally write plaintext credential data to the
+ * vault file.</p>
  *
- * <p>The repository does not generate or permanently store the master key.
- * It obtains the active key from {@link VaultSession}, which is responsible
- * for managing the key during the current unlocked session.</p>
+ * <p>During processing, sensitive information may temporarily exist in
+ * application memory as Java objects, JSON strings, or byte arrays. Encryption
+ * protects the persisted data but does not eliminate the need to handle
+ * in-memory sensitive information carefully.</p>
  *
- * <p>Access to the master key requires an unlocked vault session.
- * Consequently, repository operations that require encryption or
- * decryption must only be performed while the vault is unlocked.</p>
+ * <h2>Persistence and operational behavior</h2>
  *
- * <h2>Current implementation status</h2>
+ * <p>The repository identifies credentials by their UUID. When
+ * {@link #save(Credential)} receives a credential whose UUID already exists
+ * in the vault, the existing encrypted entry is replaced with the newly
+ * encrypted representation. The replacement preserves the entry's original
+ * position in the vault.</p>
  *
- * <p>The class structure, dependency injection and initial validation
- * of the {@link #save(Credential)} method have been implemented.</p>
+ * <p>When a credential with a new UUID is saved, it is appended to the end
+ * of the existing entries. This behavior prevents repeated saves of the same
+ * credential from creating additional entries.</p>
  *
- * <p>The save method currently loads the existing vault and prepares
- * the credential persistence representation for the subsequent
- * serialization, encryption and persistence steps.</p>
+ * <p>The repository preserves the order of stored credential entries when
+ * retrieving them. The returned list is unmodifiable.</p>
  *
- * <p>The actual encryption, decryption and credential reconstruction
- * operations will be implemented incrementally.</p>
+ * <p>This implementation does not provide synchronization for concurrent
+ * repository operations. Concurrent modifications may therefore interfere
+ * with one another.</p>
+ *
+ * <p>The repository uses constructor injection for all its dependencies,
+ * allowing the persistence, serialization, encryption, and session
+ * components to be replaced independently during testing.</p>
  *
  * @see CredentialRepository
  * @see Credential
+ * @see CredentialData
+ * @see EncryptedCredentialData
+ * @see VaultFile
  * @see VaultFileStorage
  * @see VaultJsonMapper
  * @see CredentialEncryptor
@@ -196,135 +206,146 @@ public class EncryptedCredentialRepository implements CredentialRepository {
     }
 
     /**
-     * Saves a credential using encrypted vault persistence.
+     * Saves a credential by serializing and encrypting its data before
+     * persisting it in the vault file.
      *
-     * <p>The intended implementation converts the supplied domain
-     * credential into a persistence representation, serializes its data,
-     * encrypts the resulting bytes and stores the encrypted record in the vault.</p>
+     * <p>If a credential with the same identifier already exists, its
+     * encrypted entry is replaced while preserving its original position.
+     * Otherwise, a new entry is appended to the vault.
      *
-     * <p>Existing credential records must be preserved when the vault is
-     * updated. Saving a new credential must not replace the entire collection
-     * with only the newly supplied record.</p>
+     * <p>The credential data is converted into JSON, encoded as UTF-8,
+     * encrypted using the master key, and stored in the updated vault.
      *
-     * <p>The repository obtains the master encryption key from the
-     * active {@link VaultSession}. It must not maintain an independent
-     * copy of the master key.</p>
+     * <p>The temporary plaintext byte array is cleared after encryption,
+     * regardless of whether the encryption operation succeeds or fails.
      *
-     * <p>File-system errors are translated into an unchecked
-     * {@link UncheckedIOException} because the
-     * {@link CredentialRepository#save(Credential)} contract
-     * does not declare checked exceptions.</p>
-     *
-     * @param credential domain credential to encrypt and persist;
-     *                   must not be null
-     * @throws NullPointerException if the supplied credential is null
-     * @throws IllegalStateException if the vault session is locked
-     * @throws UncheckedIOException if the existing vault cannot be loaded
+     * @param credential the domain credential to serialize, encrypt, and save
+     * @throws NullPointerException if {@code credential} is null
+     * @throws IllegalStateException if the vault is locked, serialization fails,
+     *         or encryption fails
+     * @throws UncheckedIOException if loading or saving the vault file fails
      */
     @Override
     public void save(Credential credential) {
 
-        // Validate the credential before performing any persistence operation.
-        // A null credential cannot be converted, encrypted or stored.
-        Objects.requireNonNull(
-                credential,
-                "Credential must not be null."
-        );
+        // Validate the supplied credential before performing any operation.
+        Objects.requireNonNull(credential, "Credential must not be null.");
 
-        // Retrieve the master encryption key from the current vault session.
-        // VaultSession throws IllegalStateException if the vault is locked.
-        // This prevents encryption operations without an active unlocked session.
+        // Retrieve the master encryption key from the unlocked vault session.
         var masterKey = vaultSession.getMasterKey();
 
-        // Load the existing vault before modifying its contents.
-        // This is necessary to preserve all credentials that are already stored.
-        // The repository assumes that the vault has been created previously.
-        // Initial vault creation will be handled by VaultService.
-        final VaultFile currentVault;
+        // Load the existing vault so that previously stored credentials
+        // are preserved when the new credential is added or updated.
+        VaultFile currentVault;
 
         try {
-
-            // Read and deserialize the existing vault file.
             currentVault = vaultFileStorage.load();
 
         } catch (IOException exception) {
-
-            // The CredentialRepository interface does not declare checked exceptions.
-            // Convert the file-system exception into an unchecked exception so callers
-            // can handle persistence failures without changing the domain contract.
             throw new UncheckedIOException(
                     "Failed to load the existing vault before saving the credential.",
                     exception
             );
         }
 
-        // Convert the domain credential into its persistence representation.
-        // CredentialData contains all the information required to reconstruct
-        // the original Credential object, including its identifier and creation date.
-        // This conversion keeps the domain model independent of the persistence layer.
+        // Convert the domain entity into a persistence-specific data object.
         CredentialData credentialData = CredentialData.fromCredential(credential);
 
-        // Serialize the credential persistence data into a JSON string.
-        // VaultJsonMapper handles the JSON conversion and keeps serialization
-        // responsibilities outside the repository.
+        // Serialize the credential data into JSON.
         String credentialJson = vaultJsonMapper.credentialDataToJson(credentialData);
 
-        // Convert the JSON string into UTF-8 bytes.
-        // UTF-8 provides a consistent byte representation that can be used
-        // as input for the encryption process.
-        byte[] credentialBytes = credentialJson.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        // Convert the JSON string into UTF-8 bytes for encryption.
+        byte[] credentialBytes = credentialJson.getBytes(
+                java.nio.charset.StandardCharsets.UTF_8
+        );
 
-        // Encrypt the serialized credential data using the active master key.
-        // CredentialEncryptor uses AES-256-GCM and generates a new random IV
-        // for each encryption operation.
-        // The resulting byte array contains the IV, ciphertext and authentication tag.
-        final byte[] encryptedBytes;
+        // Declare the encrypted result outside the try block.
+        byte[] encryptedBytes;
 
         try {
-
-            // Perform the authenticated encryption operation.
+            // Encrypt the plaintext credential data using the master key.
             encryptedBytes = credentialEncryptor.encrypt(
                     credentialBytes,
                     masterKey
             );
 
         } catch (GeneralSecurityException exception) {
-
-            // CredentialRepository does not declare checked exceptions.
-            // Convert the cryptographic exception into an unchecked exception
-            // so callers can handle encryption failures without changing
-            // the repository interface.
+            // Convert the cryptographic exception into an application-level exception.
             throw new IllegalStateException(
                     "Failed to encrypt credential data.",
                     exception
             );
+
+        } finally {
+            // Overwrite the temporary plaintext byte array after encryption.
+            java.util.Arrays.fill(credentialBytes, (byte) 0);
         }
 
-        // Create a persistence record containing the credential identifier
-        // and its encrypted data.
-        // EncryptedCredentialData makes a defensive copy of the encrypted byte array,
-        // preventing external modifications to the stored encrypted information.
-        EncryptedCredentialData encryptedCredentialData = new EncryptedCredentialData(
-                credential.getId(),
-                encryptedBytes
-        );
+        // Associate the encrypted data with the original credential identifier.
+        EncryptedCredentialData encryptedCredential =
+                new EncryptedCredentialData(
+                        credential.getId(),
+                        encryptedBytes
+                );
 
-        // Create a mutable collection containing all existing encrypted credentials.
-        // The current vault records must be preserved when a new credential is added.
-        // ArrayList allows us to append the new encrypted record before creating
-        // the updated immutable VaultFile.
-        List<EncryptedCredentialData> updatedCredentials = new java.util.ArrayList<>(
-                currentVault.credentials()
-        );
+        // Create a mutable copy of the existing encrypted entries.
+        List<EncryptedCredentialData> updatedCredentials =
+                new java.util.ArrayList<>(currentVault.credentials());
 
-        // Add the newly encrypted credential record to the collection.
-        // Its identifier and encrypted data are now ready for persistence.
-        updatedCredentials.add(encryptedCredentialData);
 
-        // Create an updated VaultFile containing the original vault metadata
-        // and the complete collection of encrypted credentials.
-        // The format version remains unchanged because we are not changing
-        // the vault's file format.
+        // Track whether an entry with the same identifier has already been found.
+        boolean credentialAlreadyExists = false;
+
+        // Search for entries with the same UUID.
+        // The first matching entry will be replaced, while any additional
+        // matching entries will be removed to prevent duplicate identifiers.
+        for (int i = 0; i < updatedCredentials.size();) {
+
+            // Retrieve the identifier of the current encrypted entry.
+            UUID existingId = updatedCredentials.get(i).id();
+
+            // Check whether the current entry belongs to the credential
+            // currently being saved.
+            if (existingId.equals(credential.getId())) {
+
+                // If this is the first matching entry, replace it in place.
+                if (!credentialAlreadyExists) {
+
+                    // Preserve the original insertion position while updating
+                    // the encrypted representation.
+                    updatedCredentials.set(i, encryptedCredential);
+
+                    // Record that the first matching entry has been replaced.
+                    credentialAlreadyExists = true;
+
+                    // Move to the next position because the replacement
+                    // must remain in the updated list.
+                    i++;
+
+                } else {
+
+                    // Remove additional entries with the same UUID.
+                    // Do not increment the index because the next element
+                    // shifts into the current position.
+                    updatedCredentials.remove(i);
+                }
+
+            } else {
+
+                // Keep entries with different UUIDs unchanged.
+                // Move forward to inspect the next entry.
+                i++;
+            }
+        }
+
+        // If no matching identifier was found, append the new credential
+        // after all existing entries.
+        if (!credentialAlreadyExists) {
+            updatedCredentials.add(encryptedCredential);
+        }
+
+
+        // Create an updated vault while preserving its format version and salt.
         VaultFile updatedVault = new VaultFile(
                 currentVault.formatVersion(),
                 currentVault.salt(),
@@ -332,63 +353,66 @@ public class EncryptedCredentialRepository implements CredentialRepository {
         );
 
         // Persist the updated vault to disk.
-        // VaultFileStorage handles JSON serialization, directory creation,
-        // temporary file management and safe replacement of the existing vault file.
         try {
-
-            // Save the updated vault containing all existing credentials
-            // and the newly encrypted credential.
             vaultFileStorage.save(updatedVault);
 
         } catch (IOException exception) {
-
-            // CredentialRepository does not declare checked exceptions.
-            // Convert the file-system exception into an unchecked exception
-            // so callers can handle persistence failures without changing
-            // the repository interface.
             throw new UncheckedIOException(
                     "Failed to save the updated vault.",
                     exception
             );
         }
-
-
-
-        // The remaining operations will be implemented in subsequent steps:
-        // 1. Serialize CredentialData into a JSON string using VaultJsonMapper.
-        // 2. Convert the JSON string into UTF-8 bytes.
-        // 3. Encrypt the serialized data using CredentialEncryptor and the master key.
-        // 4. Create an EncryptedCredentialData record.
-        // 5. Preserve existing records and construct an updated VaultFile.
-        // 6. Persist the updated vault through VaultFileStorage.
     }
 
 
     /**
-     * Retrieves all credentials stored in the encrypted vault.
+     * Retrieves and decrypts all credentials stored in the vault.
      *
-     * <p>The method loads the vault file, decrypts each credential record,
-     * and reconstructs the corresponding domain Credential objects.</p>
+     * <p>The method first verifies that the vault session is unlocked and
+     * obtains the master encryption key. It then loads the persisted vault
+     * and processes each encrypted credential entry.
      *
-     * @return a list containing all reconstructed credentials; never null
+     * <p>For every entry, the method:
+     * <ol>
+     *     <li>Decrypts the stored credential data using the master key.</li>
+     *     <li>Converts the decrypted bytes into a UTF-8 JSON string.</li>
+     *     <li>Deserializes the JSON into a {@link CredentialData} object.</li>
+     *     <li>Converts the data transfer object into a domain {@link Credential}.</li>
+     *     <li>Verifies that the decrypted credential identifier matches the
+     *         identifier stored alongside the encrypted data.</li>
+     * </ol>
+     *
+     * <p>The credentials are returned in their original insertion order.
+     * The returned list is unmodifiable.
+     *
+     * <p>If the vault contains no credential entries, this method returns
+     * an empty list.
+     *
+     * @return an unmodifiable list containing all successfully decrypted
+     *         and reconstructed credentials
+     * @throws IllegalStateException if the vault is locked, decryption fails,
+     *         or an encrypted entry contains inconsistent credential identifiers
+     * @throws IllegalArgumentException if the decrypted JSON or credential data
+     *         is invalid
+     * @throws UncheckedIOException if loading the vault file fails
      */
     @Override
     public List<Credential> findAll() {
 
-        // Step 1: Check that the vault session is unlocked.
-        // Accessing the master key requires an unlocked vault.
+        // Ensure that the vault session is unlocked before accessing stored credentials.
         if (!vaultSession.isUnlocked()) {
             throw new IllegalStateException("Vault is locked.");
         }
 
-        // Step 2: Retrieve the master encryption key.
+        // Retrieve the master encryption key from the active vault session.
         var masterKey = vaultSession.getMasterKey();
 
-        // Step 3: Load the existing vault file.
-        final VaultFile currentVault;
+        // Load the encrypted vault data from disk.
+        VaultFile vaultFile;
 
         try {
-            currentVault = vaultFileStorage.load();
+            vaultFile = vaultFileStorage.load();
+
         } catch (IOException exception) {
             throw new UncheckedIOException(
                     "Failed to load the vault before retrieving credentials.",
@@ -396,45 +420,71 @@ public class EncryptedCredentialRepository implements CredentialRepository {
             );
         }
 
-        // Step 4: Create a collection for reconstructed credentials.
+        // Create a collection to hold the reconstructed domain credentials.
+        // The credentials will be added in the same order as their encrypted entries.
         List<Credential> credentials = new java.util.ArrayList<>();
 
-        // Step 5: Process every encrypted credential record.
-        for (EncryptedCredentialData encryptedCredential : currentVault.credentials()) {
+        // Process each encrypted credential entry independently.
+        for (EncryptedCredentialData encryptedCredential : vaultFile.credentials()) {
 
-            // Step 6: Decrypt the credential data.
-            final byte[] decryptedBytes;
+            // Declare the temporary plaintext byte array outside the try block
+            // so that it can be cleared in the finally block.
+            byte[] decryptedBytes = null;
 
             try {
+                // Decrypt the stored credential data using the master encryption key.
+                // AES-GCM verifies the authentication tag before returning plaintext.
                 decryptedBytes = credentialEncryptor.decrypt(
                         encryptedCredential.encryptedData(),
                         masterKey
                 );
+
+                // Convert the decrypted UTF-8 bytes into a JSON string.
+                // The JSON contains sensitive credential information in plaintext.
+                String credentialJson = new String(
+                        decryptedBytes,
+                        java.nio.charset.StandardCharsets.UTF_8
+                );
+
+                // Deserialize the JSON into the persistence-specific data object.
+                CredentialData credentialData =
+                        vaultJsonMapper.credentialDataFromJson(credentialJson);
+
+                // Convert the persistence object into a validated domain entity.
+                Credential credential = credentialData.toCredential();
+
+                // Verify that the identifier stored alongside the encrypted data
+                // matches the identifier contained inside the decrypted credential.
+                if (!encryptedCredential.id().equals(credential.getId())) {
+                    throw new IllegalStateException(
+                            "Encrypted credential ID does not match decrypted credential ID."
+                    );
+                }
+
+                // Add the successfully reconstructed credential to the result collection.
+                credentials.add(credential);
+
             } catch (GeneralSecurityException exception) {
+                // Convert cryptographic failures into an application-level exception.
                 throw new IllegalStateException(
                         "Failed to decrypt credential data.",
                         exception
                 );
+
+            } finally {
+                // Clear the temporary plaintext byte array after processing.
+                // This happens whether decryption is followed by successful processing
+                // or an exception during deserialization or domain conversion.
+                //
+                // The JSON String and reconstructed Credential may still contain
+                // sensitive information in memory.
+                if (decryptedBytes != null) {
+                    java.util.Arrays.fill(decryptedBytes, (byte) 0);
+                }
             }
-
-            // Step 7: Convert decrypted bytes into a UTF-8 JSON string.
-            String credentialJson = new String(
-                    decryptedBytes,
-                    java.nio.charset.StandardCharsets.UTF_8
-            );
-
-            // Step 8: Deserialize JSON into a CredentialData object.
-            CredentialData credentialData =
-                    vaultJsonMapper.credentialDataFromJson(credentialJson);
-
-            // Step 9: Reconstruct the domain Credential object.
-            Credential credential = credentialData.toCredential();
-
-            // Step 10: Add the reconstructed credential to the result.
-            credentials.add(credential);
         }
 
-        // Return an immutable copy of the reconstructed credentials.
+        // Return an unmodifiable snapshot of the reconstructed credentials.
         return List.copyOf(credentials);
     }
 
