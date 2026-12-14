@@ -1,6 +1,6 @@
 # 🔐 Gestor de Contraseñas
 
-[🇬🇧 English](*README.md*) · [🇪🇸 Español](*README.es.md*)
+[🇬🇧 English](./README.md) · [🇪🇸 Español](./README.es.md)
 
 Gestor de contraseñas multiplataforma actualmente en desarrollo como una **aplicación de línea de comandos en Java 17**. El objetivo a largo plazo es evolucionar el proyecto hacia una aplicación de escritorio y móvil con una interfaz gráfica compartida desarrollada con Flutter y Dart.
 

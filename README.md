@@ -1,6 +1,6 @@
 # 🔐 Password Manager
 
-[🇬🇧 English](*README.md*) · [🇪🇸 Español](*README.es.md*)
+[🇬🇧 English](./README.md) · [🇪🇸 Español](./README.es.md)
 
 A multiplatform password manager currently being developed as a **Java 17 command-line application**. The long-term goal is to evolve the project into a desktop and mobile application with a shared graphical interface built with Flutter and Dart.
 
