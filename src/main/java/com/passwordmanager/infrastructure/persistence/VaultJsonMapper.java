@@ -6,6 +6,8 @@ package com.passwordmanager.infrastructure.persistence;
 // and converting JSON back into Java objects.
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+
 /**
  * Converts vault data between Java objects and JSON representations.
  *
@@ -157,6 +159,91 @@ public class VaultJsonMapper {
     }
 
 
+    /**
+     * Converts a CredentialData object into its JSON representation.
+     *
+     * <p>Jackson serializes all fields of the CredentialData object,
+     * including its identifier, service, username, password, notes
+     * and creation timestamp.</p>
+     *
+     * <p>The resulting JSON contains sensitive credential information.
+     * It must only exist temporarily in memory and must be encrypted
+     * before being stored in the vault file.</p>
+     *
+     * @param credentialData the credential data object to serialize
+     * @return the JSON representation of the supplied credential data
+     * @throws IllegalArgumentException if credentialData is null
+     * @throws IllegalStateException if Jackson cannot serialize the object
+     */
+    public String credentialDataToJson(CredentialData credentialData) {
 
+        // Validate the input before passing it to Jackson.
+        // This provides a clear application-level error for null input.
+        if (credentialData == null) {
+            throw new IllegalArgumentException(
+                    "CredentialData must not be null."
+            );
+        }
+
+        try {
+
+            // Convert the CredentialData object into a JSON string.
+            // The configured ObjectMapper handles the serialization process.
+            return objectMapper.writeValueAsString(credentialData);
+
+        } catch (JsonProcessingException exception) {
+
+            // Convert Jackson's checked exception into an unchecked exception.
+            // The original exception is preserved for debugging purposes.
+            throw new IllegalStateException(
+                    "Failed to serialize credential data to JSON.",
+                    exception
+            );
+        }
+    }
+
+    /**
+     * Deserializes a JSON string into a CredentialData object.
+     *
+     * <p>This method reconstructs the persistence representation of an
+     * individual credential from its JSON representation.</p>
+     *
+     * <p>The resulting object contains credential information in plain text.
+     * It should only exist temporarily in memory while reconstructing
+     * the domain object.</p>
+     *
+     * @param json JSON string containing credential data;
+     *             must not be null or blank
+     * @return the reconstructed CredentialData object
+     * @throws IllegalArgumentException if the JSON is null, blank,
+     *                                  or cannot be deserialized
+     */
+    public CredentialData credentialDataFromJson(String json) {
+
+        // Reject null input before passing it to Jackson.
+        if (json == null) {
+            throw new IllegalArgumentException("JSON must not be null.");
+        }
+
+        // Reject empty strings and strings containing only whitespace.
+        if (json.isBlank()) {
+            throw new IllegalArgumentException("JSON must not be blank.");
+        }
+
+        try {
+
+            // Reconstruct a CredentialData object from its JSON representation.
+            return objectMapper.readValue(json, CredentialData.class);
+
+        } catch (JsonProcessingException exception) {
+
+            // Convert Jackson's checked exception into an unchecked exception.
+            // Preserve the original exception for debugging purposes.
+            throw new IllegalArgumentException(
+                    "Failed to deserialize JSON into credential data.",
+                    exception
+            );
+        }
+    }
 
 }

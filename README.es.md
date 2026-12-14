@@ -1,107 +1,104 @@
-
-# 🔐 Password Manager
+# 🔐 Gestor de Contraseñas
 
 [🇬🇧 English](README.md) | [🇪🇸 Español](README.es.md)
 
-Una aplicación multiplataforma para gestionar credenciales de forma segura. El proyecto comienza como una aplicación de consola desarrollada en Java y está diseñado para evolucionar hacia una aplicación gráfica multiplataforma utilizando Flutter y Dart.
+Aplicación multiplataforma para gestionar credenciales de forma segura. Actualmente se está desarrollando como una aplicación de consola basada en Java, con el objetivo a largo plazo de evolucionar hacia una aplicación gráfica para escritorio y dispositivos móviles utilizando Flutter y Dart.
 
-El objetivo a largo plazo es proporcionar una experiencia de usuario coherente en plataformas de escritorio y dispositivos móviles, manteniendo la lógica de negocio, la seguridad y la persistencia independientes de la interfaz de usuario.
+El objetivo principal es ofrecer una gestión segura de credenciales, manteniendo la lógica de negocio, la seguridad y la persistencia independientes de la interfaz de usuario y del sistema operativo.
 
-## 🚀 Funcionalidades
+## 🚀 Funcionalidades y Estado del Proyecto
+
+El proyecto se encuentra en desarrollo activo. Su implementación se realiza de forma incremental, siguiendo los principios de Clean Architecture y priorizando la seguridad, el mantenimiento y la facilidad de prueba.
 
 <details>
-<summary>✅ Funcionalidades completadas (61)</summary>
+<summary>✅ Funcionalidades implementadas</summary>
 
-- [x] Configuración inicial del proyecto Java con Maven.
-- [x] Configuración del repositorio Git y GitHub.
-- [x] Menú básico de consola.
-- [x] Documentación JavaDoc.
-- [x] Estructura del proyecto basada en Clean Architecture.
-- [x] Entidad de dominio `Credential` con validaciones.
-- [x] Generación automática de UUID y fecha de creación.
-- [x] Campo opcional para notas.
-- [x] Eliminación automática de espacios iniciales y finales en los campos de servicio y nombre de usuario.
-- [x] Configuración de JUnit 5 y tests parametrizados.
-- [x] Interfaz `CredentialRepository` con los métodos `save()` y `findAll()`.
-- [x] Servicio de aplicación `CreateCredentialService`.
-- [x] Inyección de dependencias mediante constructor.
-- [x] Tests unitarios para `Credential` y `CreateCredentialService`.
-- [x] Implementación de un repositorio falso para las pruebas.
-- [x] Cifrado AES-256-GCM y descifrado autenticado.
-- [x] Generación de IV aleatorio mediante `SecureRandom`.
-- [x] Validación de claves AES-256.
-- [x] Derivación de claves maestras mediante PBKDF2-HMAC-SHA-256.
-- [x] Generación y validación de salt aleatorio.
-- [x] Tests unitarios y de integración para los componentes de seguridad.
-- [x] Implementación y tests de `InMemoryCredentialRepository`.
-- [x] Dependencia Jackson Databind para el procesamiento JSON.
-- [x] Dependencia Jackson Datatype JSR-310 para el soporte de fechas y horas de Java.
-- [x] Record `EncryptedCredentialData` con validación y copia defensiva.
-- [x] Record `VaultFile` con versión del formato, salt y credenciales cifradas.
-- [x] Validación y copia defensiva de `VaultFile`.
-- [x] Tests unitarios para `EncryptedCredentialData` y `VaultFile`.
-- [x] Modelo de persistencia `CredentialData`.
-- [x] Conversión de `Credential` a `CredentialData` mediante `fromCredential()`.
-- [x] Conversión de `CredentialData` a `Credential` mediante `toCredential()`.
-- [x] Constructor adicional de `Credential` para restaurar credenciales existentes conservando su UUID y fecha de creación originales.
-- [x] Tests unitarios para `CredentialData`, incluyendo conversión, validación, serialización y deserialización JSON.
-- [x] Test completo de restauración desde JSON hasta el objeto de dominio `Credential`.
-- [x] Clase `VaultJsonMapper` con inyección de dependencias mediante constructor.
-- [x] Serialización JSON de `VaultFile` mediante `toJson()`.
-- [x] Validación de entradas nulas durante la serialización de la bóveda.
-- [x] Gestión de errores de serialización mediante `IllegalStateException`.
-- [x] Serialización automática en Base64 de datos binarios `byte[]` mediante Jackson.
-- [x] Tests unitarios de serialización para `VaultJsonMapper`.
-- [x] Deserialización JSON de `VaultFile` mediante `fromJson()`.
-- [x] Validación de entradas JSON nulas y vacías durante la deserialización.
-- [x] Gestión de errores de deserialización mediante `IllegalArgumentException`.
-- [x] Validación de los datos de la bóveda durante la deserialización JSON.
-- [x] Tests unitarios de deserialización para `VaultJsonMapper`.
-- [x] Clase `VaultFileStorage` con inyección de dependencias mediante constructor.
-- [x] Configuración de la ruta del archivo de destino mediante Java NIO `Path`.
-- [x] Guardado del archivo JSON de la bóveda mediante `VaultFileStorage.save()`.
-- [x] Creación automática de directorios padre inexistentes.
-- [x] Creación de archivos temporales para realizar reemplazos más seguros del archivo de la bóveda.
-- [x] Intento de reemplazo atómico del archivo, con alternativa de reemplazo normal cuando no se admiten movimientos atómicos.
-- [x] Limpieza de archivos temporales después de operaciones de guardado correctas y fallidas.
-- [x] Seis tests unitarios para `VaultFileStorage.save()`.
-- [x] Carga del archivo JSON de la bóveda mediante `VaultFileStorage.load()`.
-- [x] Cinco tests unitarios para `VaultFileStorage.load()`, que comprueban la carga correcta, archivos inexistentes, JSON inválido, bóvedas vacías y múltiples credenciales.
-- [x] Clase `VaultSession` para gestionar los estados de bloqueo y desbloqueo de la bóveda y conservar la clave maestra derivada.
-- [x] Tests unitarios de `VaultSession`, que comprueban la inicialización, el desbloqueo, el bloqueo, el acceso a la clave, los errores de derivación, las claves derivadas nulas y la coherencia del estado.
+### Fundamentos del proyecto y dominio
+
+- Configuración inicial del proyecto Java 17 con Maven.
+- Configuración del repositorio Git y GitHub.
+- Estructura inicial de la aplicación de consola.
+- Estructura de proyecto basada en Clean Architecture.
+- Documentación detallada mediante JavaDoc.
+- Entidad de dominio `Credential` con validación de datos.
+- Generación automática de UUID y fecha de creación.
+- Campo opcional de notas.
+- Eliminación automática de espacios innecesarios en los campos de servicio y nombre de usuario.
+- Interfaz `CredentialRepository` con los métodos `save()` y `findAll()`.
+- Servicio de aplicación `CreateCredentialService`.
+- Inyección de dependencias mediante constructores.
+- Configuración de JUnit 5 y tests unitarios.
+
+### Seguridad
+
+- Cifrado y descifrado autenticado mediante AES-256-GCM.
+- Generación de IV aleatorios de 12 bytes mediante `SecureRandom`.
+- Validación de claves AES-256.
+- Verificación de la etiqueta de autenticación durante el descifrado.
+- Derivación de claves maestras mediante PBKDF2-HMAC-SHA-256.
+- Claves de cifrado derivadas de 256 bits.
+- Generación y validación de salts aleatorios de 16 bytes.
+- Validación de contraseñas y salts.
+- `VaultSession` para gestionar los estados bloqueado y desbloqueado del vault.
+- Almacenamiento en memoria y acceso controlado a la clave maestra derivada.
+
+### Persistencia y gestión de datos
+
+- Implementación de `InMemoryCredentialRepository`.
+- Integración de Jackson Databind para el procesamiento JSON.
+- Integración de Jackson Datatype JSR-310 para fechas y horas de Java.
+- Record `EncryptedCredentialData` con validación y copias defensivas.
+- Record `VaultFile` con versión del formato, salt y credenciales cifradas.
+- Modelo de persistencia `CredentialData`.
+- Conversión entre `Credential` y `CredentialData`.
+- Restauración de credenciales conservando su UUID y fecha de creación originales.
+- `VaultJsonMapper` para la serialización y deserialización JSON del vault y de las credenciales.
+- Representación Base64 de datos binarios en JSON.
+- `VaultFileStorage` para la persistencia local en archivos JSON.
+- Creación automática de directorios padre inexistentes.
+- Creación y limpieza de archivos temporales.
+- Intento de reemplazo atómico de archivos.
+- Carga y validación de archivos del vault.
+- Implementación de `EncryptedCredentialRepository` con los métodos `save()` y `findAll()` para guardar y recuperar credenciales cifradas.
 
 </details>
 
 <details>
-<summary>📋 Funcionalidades planificadas (6)</summary>
+<summary>📋 Funcionalidades pendientes</summary>
 
-- [ ] Integrar la carga de la bóveda y la persistencia cifrada mediante `JsonCredentialRepository`.
-- [ ] Integrar la verificación de la contraseña maestra y el desbloqueo con los datos persistidos de la bóveda.
-- [ ] Desarrollar un generador seguro de contraseñas.
-- [ ] Implementar la búsqueda y el filtrado de credenciales.
-- [ ] Desarrollar una interfaz gráfica multiplataforma utilizando Flutter y Dart.
-- [ ] Incorporar nuevas funcionalidades de seguridad y gestión de credenciales.
+- Tests unitarios y de integración para `EncryptedCredentialRepository`.
+- Flujo completo de creación e inicialización del vault.
+- Flujo completo de apertura y desbloqueo del vault.
+- Verificación efectiva de la contraseña maestra frente a los datos de un vault existente.
+- `VaultService` para coordinar las operaciones del vault y la gestión de credenciales.
+- Integración de los servicios de aplicación con la interfaz de consola.
+- Generador seguro de contraseñas.
+- Búsqueda y filtrado de credenciales.
+- Nuevas funcionalidades de seguridad y gestión de credenciales.
+- Interfaz gráfica multiplataforma mediante Flutter y Dart.
+- Protección del almacenamiento específica para cada plataforma de escritorio y móvil.
+- Estrategia de integración entre el núcleo Java de la aplicación y Flutter.
 
 </details>
 
-## 🏗️ Arquitectura del proyecto
+## 🏗️ Arquitectura del Proyecto
 
 El proyecto sigue los principios de **Clean Architecture**, separando las responsabilidades en cuatro capas:
 
 | Capa | Responsabilidad |
 |---|---|
 | Domain | Entidades, reglas de negocio e interfaces de repositorio. |
-| Application | Casos de uso y lógica de aplicación. |
+| Application | Casos de uso y servicios de aplicación. |
 | Infrastructure | Implementaciones técnicas, cifrado y persistencia. |
-| Presentation | Interacción con el usuario e interfaces gráficas o de consola. |
+| Presentation | Interacción con el usuario mediante consola o interfaz gráfica. |
 
-Las dependencias apuntan hacia el interior: la capa de dominio no depende de los detalles de infraestructura ni de presentación.
+Las dependencias apuntan hacia el interior. La capa de dominio no depende de los detalles de infraestructura ni de presentación.
 
-La arquitectura está diseñada para mantener las reglas de negocio independientes del sistema operativo y de la interfaz de usuario.
+Esta estructura permite evolucionar las implementaciones técnicas sin modificar las reglas de negocio principales. También facilita probar y sustituir componentes de forma independiente.
 
-### Estrategia de arquitectura multiplataforma
+### Estrategia de Arquitectura Multiplataforma
 
-El objetivo a largo plazo es ofrecer soporte para las siguientes plataformas:
+El objetivo a largo plazo es ofrecer soporte para:
 
 - Windows.
 - Linux.
@@ -109,385 +106,300 @@ El objetivo a largo plazo es ofrecer soporte para las siguientes plataformas:
 - Android.
 - iOS.
 
-**Flutter y Dart están previstos para desarrollar la interfaz gráfica tanto en plataformas de escritorio como en dispositivos móviles.**
+**Flutter y Dart están previstos para desarrollar la interfaz gráfica tanto en escritorio como en dispositivos móviles.**
 
-La intención es mantener una interfaz compartida y una experiencia de aplicación coherente en todas estas plataformas, en lugar de desarrollar interfaces independientes para escritorio y dispositivos móviles.
+La intención es disponer de una interfaz compartida y una experiencia de usuario consistente, en lugar de desarrollar aplicaciones gráficas independientes para escritorio y móvil.
 
-La implementación actual está desarrollada en Java. La integración entre el núcleo de la aplicación Java y la futura interfaz Flutter, especialmente en plataformas móviles, sigue siendo una decisión arquitectónica pendiente.
+La implementación actual utiliza Java para el núcleo de la aplicación. La integración entre Java y Flutter, especialmente en plataformas móviles, queda pendiente de una decisión arquitectónica futura.
 
-**Principios arquitectónicos importantes:**
+Los siguientes principios guiarán ese desarrollo:
 
-- Las reglas de negocio deben permanecer independientes de las API específicas de cada sistema operativo.
+- Las reglas de negocio deben permanecer independientes de las APIs específicas de cada sistema operativo.
 - La capa de dominio no debe depender de Flutter, Dart ni de mecanismos de almacenamiento específicos de una plataforma.
-- Los componentes de infraestructura deben aislar los detalles técnicos, como el acceso a archivos y los permisos de almacenamiento.
-- Las funcionalidades específicas de cada plataforma deben introducirse mediante abstracciones adecuadas cuando sea necesario.
+- Los componentes de infraestructura deben aislar detalles técnicos como el acceso a archivos y los permisos de almacenamiento.
+- Las funcionalidades específicas de cada plataforma deben introducirse mediante abstracciones adecuadas.
 - Los mismos principios de seguridad deben aplicarse en todas las plataformas compatibles.
 - La interfaz gráfica no debe contener lógica de negocio ni lógica criptográfica que corresponda al núcleo de la aplicación.
 
-El objetivo es evitar construir una solución que funcione únicamente en un sistema operativo y que posteriormente requiera modificaciones importantes para admitir otras plataformas.
+## 💾 Estrategia de Persistencia
 
-## 💾 Estrategia de persistencia
+La persistencia se está desarrollando de forma incremental. La implementación actual separa los objetos de dominio, las representaciones de persistencia, los datos cifrados, la conversión JSON y las operaciones sobre el sistema de archivos.
 
-La persistencia se está desarrollando de forma incremental. Las implementaciones actuales establecen el contrato del repositorio, las estructuras de datos necesarias para el almacenamiento cifrado, la conversión JSON y las operaciones sobre el sistema de archivos local.
-
-### Repositorio en memoria
+### Repositorio en Memoria
 
 `InMemoryCredentialRepository` implementa `CredentialRepository` utilizando un `ArrayList` interno.
 
-<details>
-<summary>📦 Características del repositorio en memoria</summary>
+Sus principales características son:
 
 - `save()` añade una credencial no nula a la colección.
 - `findAll()` devuelve una instantánea no modificable mediante `List.copyOf()`.
-- Un repositorio vacío devuelve una lista vacía, nunca `null`.
-- Se conserva el orden de inserción.
-- El repositorio no proporciona almacenamiento permanente.
-- Los datos se pierden cuando termina la ejecución de la aplicación.
-- No es seguro para uso concurrente (*thread-safe*).
+- Si no existen credenciales, devuelve una lista vacía en lugar de `null`.
+- Conserva el orden de inserción.
+- La lista devuelta es una copia superficial: la estructura de la lista es independiente, pero los objetos `Credential` individuales no se clonan.
+- Los datos son temporales y se pierden cuando termina la aplicación.
+- La implementación no es segura para el acceso concurrente.
 
-</details>
+Este repositorio proporciona una implementación sencilla del contrato del repositorio sin necesidad de almacenamiento permanente.
 
-### Funcionamiento del método `save()`
+### Concepto de Vault y Modelo de Datos
 
-<details>
-<summary>➕ Mostrar el flujo de save() en memoria</summary>
+Un **vault** es el contenedor lógico que organiza la información necesaria para gestionar una colección de credenciales de forma segura.
 
-1. `CreateCredentialService` crea una `Credential` de dominio.
-2. El servicio llama a `save()` mediante la interfaz `CredentialRepository`.
-3. `InMemoryCredentialRepository` rechaza una credencial nula.
-4. La credencial se añade a su `ArrayList` interno.
-5. La credencial permanece disponible a través de esa instancia del repositorio mientras la aplicación está en ejecución.
+El modelo `VaultFile` contiene:
 
-**Importante:** esta implementación almacena los objetos únicamente en memoria. No los cifra ni los escribe en un archivo permanente.
+- `formatVersion`: identifica el formato de almacenamiento del vault.
+- `salt`: salt criptográfico utilizado para derivar la clave maestra.
+- `credentials`: colección de registros de credenciales cifradas.
 
-</details>
+El vault nunca debe almacenar la contraseña maestra ni la clave de cifrado derivada.
 
-### Funcionamiento del método `findAll()`
+Los siguientes componentes representan las distintas partes del modelo de persistencia:
 
-<details>
-<summary>📥 Mostrar el flujo de findAll()</summary>
+**`CredentialData`**
 
-1. Un componente solicita todas las credenciales almacenadas mediante `CredentialRepository.findAll()`.
-2. El repositorio consulta su colección interna.
-3. `List.copyOf()` crea una instantánea no modificable.
-4. El método devuelve esa instantánea, que permite recorrer sus elementos.
-5. Los cambios posteriores en el repositorio no modifican la lista que se devolvió anteriormente.
+Es una representación intermedia entre el objeto de dominio `Credential` y el procesamiento JSON de Jackson.
 
-Si no existen credenciales, se devuelve una lista vacía.
+Contiene los mismos seis campos que `Credential`:
 
-**Importante:** se trata de una copia superficial. La estructura de la lista es independiente y no modificable, pero los objetos `Credential` individuales no se clonan.
+- UUID.
+- Servicio.
+- Nombre de usuario.
+- Contraseña.
+- Notas.
+- Fecha de creación.
 
-</details>
+Sus métodos de conversión tienen responsabilidades complementarias:
 
-### Concepto de bóveda
+- `fromCredential()` convierte una credencial de dominio en una representación de persistencia.
+- `toCredential()` reconstruye una credencial de dominio conservando su UUID y fecha de creación originales.
 
-Una **bóveda** (*vault*) es un contenedor lógico que organiza la información necesaria para gestionar de forma segura una colección de credenciales.
+`CredentialData` contiene información sensible legible. Solo debe utilizarse temporalmente en memoria antes del cifrado o después del descifrado. Nunca debe escribirse directamente en el archivo del vault.
 
-La estructura de la bóveda contiene:
+**`EncryptedCredentialData`**
 
-- `formatVersion`: identifica la versión del formato de almacenamiento.
-- `salt`: el salt criptográfico utilizado para derivar la clave maestra.
-- `credentials`: una colección de registros de credenciales cifradas.
+Es un record de Java que representa una credencial cifrada.
 
-La bóveda nunca debe almacenar la contraseña maestra ni la clave de cifrado derivada.
+Almacena:
 
-<details>
-<summary>🗄️ Flujo previsto de la bóveda</summary>
+- El UUID original de la credencial.
+- Los datos cifrados como un `byte[]`.
 
-1. **Creación:** generar un salt aleatorio de 16 bytes para la nueva bóveda.
-2. **Contraseña maestra:** el usuario proporciona la contraseña que protege la bóveda.
-3. **Derivación de clave:** `MasterKeyDeriver` deriva una clave AES-256 utilizando PBKDF2-HMAC-SHA-256 y el salt de la bóveda.
-4. **Cifrado:** `CredentialEncryptor` cifra la información de las credenciales.
-5. **Almacenamiento:** la bóveda contiene el salt y los registros de credenciales cifradas.
-6. **Desbloqueo:** la aplicación lee el salt existente y vuelve a derivar la clave a partir de la contraseña maestra proporcionada.
-7. **Descifrado:** la clave derivada se utiliza para descifrar las credenciales almacenadas.
+El record valida sus datos y realiza copias defensivas del array cifrado. No realiza el cifrado por sí mismo; esa responsabilidad pertenece a `CredentialEncryptor`.
 
-Debe reutilizarse el mismo salt al desbloquear una bóveda existente. Generar un salt nuevo produciría una clave derivada diferente.
+**`VaultFile`**
 
-</details>
+Representa la estructura completa del vault y actúa como modelo raíz para la persistencia JSON.
 
-### Modelo de almacenamiento de credenciales cifradas
+Valida la versión del formato, el salt y la colección de credenciales. También utiliza copias defensivas para su array de bytes modificable y una copia no modificable de la lista de credenciales.
 
-`EncryptedCredentialData` es un record de Java que representa una credencial cifrada.
+Permite una lista de credenciales vacía, lo que facilita representar un vault recién creado.
 
-<details>
-<summary>🔐 Características de EncryptedCredentialData</summary>
+### Flujo de Creación y Desbloqueo del Vault
 
-- Almacena el UUID original de la credencial.
-- Almacena los datos cifrados mediante un `byte[]`.
-- Los datos cifrados incluyen el IV necesario para el descifrado.
-- Rechaza identificadores nulos y datos cifrados nulos.
-- Copia el array cifrado durante la construcción.
-- Devuelve una copia defensiva mediante `encryptedData()`.
-- No realiza el cifrado por sí mismo; esa responsabilidad corresponde a `CredentialEncryptor`.
+El flujo previsto para el vault es:
 
-</details>
+1. Generar un salt aleatorio de 16 bytes al crear un nuevo vault.
+2. Obtener la contraseña maestra del usuario.
+3. Derivar una clave de cifrado de 256 bits mediante `MasterKeyDeriver`.
+4. Almacenar el salt y la estructura del vault en el archivo.
+5. Cifrar la información de las credenciales mediante `CredentialEncryptor`.
+6. Al abrir un vault existente, leer el salt almacenado.
+7. Derivar nuevamente la clave maestra utilizando la contraseña proporcionada y el salt existente.
+8. Utilizar la clave derivada para descifrar las credenciales almacenadas.
 
-### Modelo de datos del archivo de la bóveda
+**Importante:** al desbloquear un vault existente debe reutilizarse el mismo salt. Generar uno nuevo produciría una clave derivada diferente.
 
-`VaultFile` representa la estructura completa de la bóveda y está diseñado para ser el modelo de datos raíz de la persistencia JSON.
+El flujo completo de autenticación todavía no está implementado. En particular, `VaultSession` gestiona actualmente el estado de la sesión y la clave derivada, pero no verifica por sí misma si la contraseña maestra proporcionada es correcta.
 
-<details>
-<summary>🗄️ Características de VaultFile</summary>
+### Conversión JSON del Vault
 
-- Almacena una versión de formato positiva.
-- Almacena un salt criptográfico de 16 bytes.
-- Almacena una lista de registros `EncryptedCredentialData`.
-- Rechaza salts nulos, longitudes de salt incorrectas, listas nulas y elementos nulos.
-- Copia el salt durante la construcción y mediante el método `salt()`.
-- Utiliza `List.copyOf()` para proteger la colección de credenciales.
-- Permite una lista de credenciales vacía para una bóveda nueva.
-- No realiza operaciones JSON ni operaciones sobre archivos directamente.
+`VaultJsonMapper` se encarga de convertir los objetos de persistencia del vault y las credenciales a JSON y reconstruirlos desde JSON.
 
-</details>
+Recibe un `ObjectMapper` de Jackson mediante inyección de dependencias por constructor. Esto mantiene la configuración JSON fuera del mapper y facilita su testeo.
 
-### Modelo de persistencia de credenciales
+Sus responsabilidades actuales incluyen:
 
-`CredentialData` es una representación intermedia entre el modelo de dominio `Credential` y el proceso de serialización JSON de Jackson.
+- Serializar objetos `VaultFile` mediante `toJson()`.
+- Reconstruir vaults mediante `fromJson()`.
+- Serializar `CredentialData` mediante `credentialDataToJson()`.
+- Reconstruir `CredentialData` mediante `credentialDataFromJson()`.
+- Validar entradas nulas y cadenas JSON vacías.
+- Convertir errores de serialización y deserialización en excepciones no comprobadas apropiadas.
+- Conservar la excepción original como causa al envolver errores.
+- Utilizar la representación Base64 de Jackson para los campos binarios `byte[]`.
 
-Contiene los mismos seis campos que `Credential`: UUID, servicio, nombre de usuario, contraseña, notas y fecha de creación.
+Jackson está configurado con `JavaTimeModule` para permitir el procesamiento de `LocalDateTime`.
 
-Sus dos métodos de conversión tienen responsabilidades complementarias:
+### Persistencia Local en Archivos JSON
 
-- `fromCredential()`: copia la información de una credencial de dominio a un objeto `CredentialData`.
-- `toCredential()`: reconstruye una credencial de dominio a partir de la representación de persistencia.
-
-La credencial reconstruida utiliza el constructor adicional de `Credential`, conservando su UUID y fecha de creación originales en lugar de generar valores nuevos.
-
-**Nota de seguridad:** `CredentialData` contiene información sensible en texto legible. Está destinado al procesamiento temporal en memoria antes del cifrado o después del descifrado. Nunca debe escribirse directamente en el archivo de la bóveda.
-
-### Conversión JSON de la bóveda
-
-`VaultJsonMapper` se encarga de convertir los objetos de datos de la bóveda a JSON y reconstruirlos a partir de JSON.
-
-La clase recibe un `ObjectMapper` de Jackson mediante inyección de dependencias por constructor. Esto mantiene la configuración JSON fuera del mapper y facilita las pruebas del componente.
-
-<details>
-<summary>📝 Funcionalidades actuales de VaultJsonMapper</summary>
-
-**Implementado:**
-
-- `toJson(VaultFile)`: convierte un `VaultFile` válido en una cadena JSON.
-- Rechaza objetos de bóveda nulos mediante `IllegalArgumentException`.
-- Convierte los errores de serialización de Jackson en `IllegalStateException`.
-- Utiliza la representación Base64 predeterminada de Jackson para los campos `byte[]` de Java.
-- `fromJson(String)`: reconstruye un `VaultFile` a partir de una cadena JSON.
-- Rechaza entradas JSON nulas o vacías mediante `IllegalArgumentException`.
-- Convierte los errores de deserialización de Jackson en `IllegalArgumentException`, conservando la excepción original como causa.
-- Depende de las validaciones de `VaultFile` para rechazar versiones de formato incorrectas, longitudes de salt inválidas y colecciones de credenciales no válidas.
-
-**Tests implementados:**
-
-- Serialización correcta de una bóveda válida.
-- Rechazo de una bóveda nula.
-- Comprobación de la codificación Base64 de los datos binarios.
-- Deserialización correcta de una bóveda válida.
-- Rechazo de una entrada JSON nula.
-- Rechazo de una entrada JSON vacía.
-- Rechazo de JSON malformado.
-- Rechazo de versiones de formato de bóveda no válidas.
-- Rechazo de longitudes de salt incorrectas.
-- Rechazo de elementos de credenciales nulos.
-
-</details>
-
-### Persistencia en archivos JSON locales
-
-La persistencia basada en archivos se implementa en un componente independiente para mantener separadas la conversión JSON y las operaciones sobre el sistema de archivos.
-
-Se utilizan Jackson Databind y Jackson Datatype JSR-310 para el procesamiento JSON y el soporte de fechas y horas de Java.
-
-#### VaultFileStorage
-
-`VaultFileStorage` es responsable de guardar y cargar la representación cifrada de la bóveda desde un archivo JSON local.
+`VaultFileStorage` separa las operaciones sobre el sistema de archivos de la conversión JSON.
 
 Recibe dos dependencias mediante su constructor:
 
-- `Path`: representa la ubicación del archivo de destino.
+- `Path`: representa la ubicación de destino en el sistema de archivos.
 - `VaultJsonMapper`: convierte entre el objeto `VaultFile` y JSON.
 
-<details>
-<summary>💾 Funcionalidades actuales de VaultFileStorage</summary>
+Sus operaciones principales son:
 
-**Implementado:**
+**`save(VaultFile)`**
 
-- Inyección de dependencias por constructor para el `Path` de destino y `VaultJsonMapper`.
-- Validación de que ambas dependencias del constructor no sean nulas.
-- `save(VaultFile)`: serializa y guarda el JSON de la bóveda en el destino configurado.
-- Rechaza un `VaultFile` nulo mediante `IllegalArgumentException`.
-- Crea automáticamente los directorios padre inexistentes mediante `Files.createDirectories()`.
-- Crea un archivo temporal en el directorio de destino antes de reemplazar el archivo de la bóveda.
+- Valida el vault recibido.
+- Convierte el vault a JSON.
+- Crea automáticamente los directorios padre que no existan.
+- Crea un archivo temporal en el directorio de destino.
 - Escribe el JSON serializado en el archivo temporal.
-- Intenta reemplazar el destino mediante `StandardCopyOption.ATOMIC_MOVE` y `StandardCopyOption.REPLACE_EXISTING`.
-- Utiliza una operación de reemplazo normal como alternativa cuando los movimientos atómicos no están disponibles.
-- Intenta eliminar el archivo temporal dentro de un bloque `finally`, tanto si el guardado tiene éxito como si falla.
-- `load()`: lee el archivo JSON desde la ruta configurada mediante `Files.readString()`.
-- Convierte el contenido JSON en un `VaultFile` mediante `VaultJsonMapper.fromJson()`.
+- Intenta reemplazar el destino mediante `ATOMIC_MOVE` y `REPLACE_EXISTING`.
+- Utiliza un reemplazo normal si el movimiento atómico no está soportado.
+- Intenta eliminar el archivo temporal tanto si la operación termina correctamente como si falla.
+
+**`load()`**
+
+- Lee el archivo JSON configurado mediante `Files.readString()`.
+- Reconstruye el vault utilizando `VaultJsonMapper.fromJson()`.
 - Comunica los errores del sistema de archivos mediante `IOException`.
-- El mapper JSON rechaza los contenidos JSON no válidos mediante `IllegalArgumentException`.
+- Delega la validación y deserialización JSON al mapper.
 
-**Tests implementados:**
+El uso de archivos temporales ayuda a reducir el riesgo de dejar un archivo del vault parcialmente escrito. El reemplazo atómico se intenta cuando el sistema de archivos lo permite, pero no está garantizado en todas las plataformas.
 
-- `shouldSaveVaultFileToDisk`: comprueba que el archivo JSON se crea y contiene el contenido esperado.
-- `shouldRejectNullVaultFileWhenSaving`: comprueba la validación de entradas nulas y confirma que no se crea ningún archivo de destino.
-- `shouldCreateVaultFileWhenParentDirectoryDoesNotExist`: comprueba la creación automática de directorios padre inexistentes.
-- `shouldReplaceExistingVaultFileWhenSavingNewVault`: comprueba que una nueva bóveda reemplaza el contenido del archivo anterior.
-- `shouldDeleteTemporaryFileWhenSavingFails`: comprueba que los archivos temporales se eliminan después de un fallo durante el guardado.
-- `shouldNotLeaveTemporaryFilesAfterSuccessfulSave`: comprueba que no quedan archivos temporales después de un guardado correcto.
-- `shouldLoadVaultFileFromDisk`: comprueba que una bóveda guardada puede cargarse y reconstruirse.
-- `shouldThrowIOExceptionWhenLoadingNonExistentVaultFile`: comprueba el comportamiento cuando el archivo de destino no existe.
-- `shouldThrowIllegalArgumentExceptionWhenLoadingInvalidJson`: comprueba que se rechaza el JSON no válido.
-- `shouldLoadVaultFileWithEmptyCredentials`: comprueba que puede cargarse una bóveda con una lista de credenciales vacía.
-- `shouldLoadVaultFileWithMultipleCredentials`: comprueba que puede cargarse una bóveda que contiene varios registros de credenciales cifradas.
+### Repositorio de Credenciales Cifradas
 
-</details>
+`EncryptedCredentialRepository` implementa el contrato `CredentialRepository` del dominio utilizando los componentes de persistencia y seguridad del vault.
 
-### Almacenamiento y seguridad multiplataforma
+Recibe las siguientes dependencias mediante inyección por constructor:
 
-La arquitectura de almacenamiento debe tener en cuenta las diferencias entre los sistemas operativos de escritorio y móviles.
+- `VaultFileStorage`.
+- `VaultJsonMapper`.
+- `CredentialEncryptor`.
+- `VaultSession`.
 
-La implementación actual de `VaultFileStorage` recibe el destino mediante un `Path` de Java NIO. Esto permite configurar la ubicación del archivo y evita establecer una ruta fija específica de un sistema operativo.
+**`save(Credential)`**
 
-Sin embargo, los permisos del sistema de archivos y los mecanismos de almacenamiento seguro varían entre plataformas.
+El flujo implementado es:
 
-**Consideraciones previstas para cada plataforma:**
+1. Validar la credencial.
+2. Obtener la clave maestra de la sesión desbloqueada.
+3. Cargar el archivo del vault existente.
+4. Convertir la credencial de dominio en `CredentialData`.
+5. Serializar la representación de persistencia a JSON.
+6. Convertir la cadena JSON en bytes UTF-8.
+7. Cifrar los bytes mediante `CredentialEncryptor`.
+8. Crear un registro `EncryptedCredentialData`.
+9. Añadir el registro cifrado a la colección de credenciales existente.
+10. Crear un `VaultFile` actualizado y guardarlo.
+
+**`findAll()`**
+
+El flujo implementado es:
+
+1. Comprobar que la sesión del vault está desbloqueada.
+2. Obtener la clave maestra de cifrado.
+3. Cargar el archivo del vault existente.
+4. Recorrer los registros de credenciales cifradas.
+5. Descifrar cada registro mediante `CredentialEncryptor`.
+6. Convertir los bytes descifrados en una cadena JSON UTF-8.
+7. Reconstruir `CredentialData` mediante `VaultJsonMapper`.
+8. Convertir cada objeto de persistencia en una `Credential` de dominio.
+9. Devolver una lista no modificable de credenciales reconstruidas.
+
+El repositorio no realiza por sí mismo la autenticación de la contraseña maestra. Depende de la clave disponible en ese momento a través de `VaultSession`.
+
+Los tests unitarios y de integración de este repositorio constituyen la siguiente tarea de desarrollo.
+
+### Consideraciones de Almacenamiento Multiplataforma
+
+La implementación actual de `VaultFileStorage` utiliza Java NIO `Path`, lo que permite configurar la ubicación del archivo sin establecer una ruta específica para un sistema operativo.
+
+Las futuras consideraciones para cada plataforma incluyen:
 
 | Plataforma | Protección de almacenamiento prevista |
 |---|---|
-| Windows | Permisos de archivos de Windows y listas de control de acceso (ACL). |
+| Windows | Permisos de archivos y listas de control de acceso (ACL). |
 | Linux | Permisos POSIX de archivos y directorios cuando estén disponibles. |
-| macOS | Permisos POSIX y mecanismos de seguridad específicos de la plataforma. |
+| macOS | Permisos POSIX y mecanismos de seguridad propios de la plataforma. |
 | Android | Almacenamiento privado de la aplicación y Android Keystore para proteger material criptográfico. |
 | iOS | Almacenamiento privado de la aplicación y Keychain para proteger material criptográfico. |
 
-**Decisiones arquitectónicas:**
+Estas protecciones son objetivos arquitectónicos, no funcionalidades implementadas.
 
-1. `VaultFileStorage` debe permanecer independiente de las API de seguridad específicas de cada plataforma.
-2. En el futuro podrá introducirse una abstracción para gestionar la protección del almacenamiento por separado de la lectura y escritura de archivos.
-3. Las implementaciones específicas de cada plataforma deben aislarse en la capa de infraestructura.
-4. La aplicación debe utilizar almacenamiento privado siempre que la plataforma lo proporcione.
-5. Los permisos del sistema operativo constituyen una capa de seguridad adicional, no un sustituto del cifrado.
-6. AES-256-GCM sigue siendo responsable de proteger la confidencialidad y la integridad de los datos de credenciales cifradas.
+La implementación Java actual todavía no configura permisos POSIX, ACL de Windows, Android Keystore ni iOS Keychain.
 
-**Estado actual de implementación:**
+Los permisos del sistema operativo serán una capa adicional de protección, no un sustituto del cifrado.
 
-Estas protecciones de almacenamiento específicas de cada plataforma son objetivos arquitectónicos, no funcionalidades implementadas. El componente actual de almacenamiento Java todavía no configura permisos POSIX, ACL de Windows, Android Keystore ni iOS Keychain.
+## 🔒 Seguridad y Cifrado
 
-La integración entre el núcleo Java de la aplicación y Flutter, especialmente en plataformas móviles, también debe evaluarse antes de seleccionar las implementaciones definitivas de almacenamiento específicas de cada plataforma.
+El proyecto implementa tres componentes principales de seguridad.
 
-**Pendiente de implementar:**
-
-- `JsonCredentialRepository`: implementar el contrato `CredentialRepository` utilizando persistencia JSON local cifrada.
-- Integrar la carga y el guardado de la bóveda con el repositorio de credenciales.
-- Introducir protección del almacenamiento adaptada a cada plataforma cuando se diseñe la integración multiplataforma.
-
-#### Estructura JSON prevista
-
-La estructura JSON prevista es:
-
-```json
-{
-  "formatVersion": 1,
-  "salt": "BASE64_ENCODED_SALT",
-  "credentials": [
-    {
-      "id": "CREDENTIAL_UUID",
-      "encryptedData": "BASE64_ENCODED_ENCRYPTED_DATA"
-    }
-  ]
-}
-```
-
-El servicio, nombre de usuario, contraseña, notas y fecha de creación de cada credencial se serializarán en una representación temporal, se convertirán a bytes y se cifrarán antes de almacenarse.
-
-El formato binario cifrado es:
-
-```text
-[12-byte IV][Ciphertext + 128-bit Authentication Tag]
-```
-
-Base64 permite representar datos binarios de forma segura dentro de JSON. No proporciona cifrado; la confidencialidad la proporciona AES-256-GCM.
-
-**Estado actual:** los modelos de datos, las operaciones de conversión de credenciales, `VaultJsonMapper.toJson()`, `VaultJsonMapper.fromJson()`, los métodos `VaultFileStorage.save()` y `VaultFileStorage.load()`, y el componente de gestión de estado `VaultSession` están implementados y probados. La integración con un repositorio de credenciales persistente y el flujo completo de autenticación siguen pendientes.
-
-## 🔒 Seguridad y cifrado
-
-El proyecto implementa tres componentes de seguridad complementarios.
-
-<details>
-<summary>🔐 Cifrado AES-256-GCM</summary>
+### Cifrado AES-256-GCM
 
 `CredentialEncryptor` utiliza cifrado autenticado para proporcionar confidencialidad y detectar modificaciones no autorizadas.
+
+Configuración actual:
 
 - AES-256 con una clave de 32 bytes.
 - Transformación `AES/GCM/NoPadding`.
 - IV aleatorio de 96 bits (12 bytes) generado mediante `SecureRandom`.
 - Etiqueta de autenticación de 128 bits.
-- Un IV nuevo para cada operación de cifrado.
-- Rechaza claves que no sean AES-256.
-- Detecta datos cifrados modificados y claves incorrectas.
+- Un IV nuevo en cada operación de cifrado.
+- Validación del algoritmo y longitud de la clave AES.
+- Detección de datos cifrados modificados y claves incorrectas.
 
-Formato de los datos cifrados:
+El formato binario cifrado es:
 
 ```text
-[12-byte IV][Ciphertext + 128-bit Authentication Tag]
+[IV de 12 bytes][Texto cifrado + etiqueta de autenticación de 128 bits]
 ```
 
-</details>
+El IV se almacena junto al texto cifrado porque es necesario para descifrarlo. No necesita mantenerse en secreto.
 
-<details>
-<summary>🔑 Derivación de claves PBKDF2-HMAC-SHA-256</summary>
+### Derivación de Claves PBKDF2-HMAC-SHA-256
 
-`MasterKeyDeriver` deriva una clave AES de 256 bits a partir de una contraseña maestra.
+`MasterKeyDeriver` deriva una clave AES de 256 bits a partir de la contraseña maestra.
 
-- Utiliza `PBKDF2WithHmacSHA256`.
-- Utiliza 600.000 iteraciones.
-- Genera salts aleatorios de 16 bytes.
-- Rechaza contraseñas nulas, vacías y compuestas únicamente por espacios en blanco.
-- Valida que los salts tengan exactamente 16 bytes.
-- Utiliza `PBEKeySpec`, `SecretKeyFactory` y `SecretKeySpec`.
-- Limpia la copia interna de la contraseña mantenida por `PBEKeySpec`.
-- Sobrescribe el array temporal de bytes de la clave derivada después de crear la clave AES.
+Configuración actual:
 
-**Gestión del salt:** generar un salt nuevo al crear una bóveda y reutilizar el salt almacenado al desbloquear esa misma bóveda.
+- `PBKDF2WithHmacSHA256`.
+- 600.000 iteraciones.
+- Salts aleatorios de 16 bytes.
+- Clave derivada de 256 bits.
+- Uso de `PBEKeySpec`, `SecretKeyFactory` y `SecretKeySpec`.
 
-**Nota sobre la configuración:** 600.000 iteraciones es la configuración actual del proyecto. Todavía no se ha evaluado su rendimiento para establecerla como configuración definitiva.
+Valida las entradas de contraseña y salt, limpia la copia interna de la contraseña utilizada por `PBEKeySpec` y sobrescribe el array temporal de bytes de la clave derivada después de crear la clave AES.
 
-**Datos sensibles:** el código que proporciona la contraseña maestra sigue siendo responsable de limpiar el `char[]` original cuando ya no lo necesite. La limpieza de arrays temporales no garantiza que todas las copias internas hayan sido eliminadas.
+**Gestión del salt:**
 
-</details>
+- Generar un salt nuevo al crear un vault.
+- Almacenar el salt en el archivo del vault.
+- Reutilizar el salt almacenado al desbloquear ese mismo vault.
 
-<details>
-<summary>🔐 VaultSession</summary>
+**Nota de configuración:** las 600.000 iteraciones son el valor actual del proyecto. Todavía no se ha realizado una evaluación de rendimiento para determinar si será la configuración definitiva.
 
-`VaultSession` gestiona el estado de seguridad actual de la bóveda y proporciona acceso controlado a la clave maestra derivada.
+**Datos sensibles:** el código que llama al derivador sigue siendo responsable de limpiar el `char[]` original de la contraseña maestra cuando ya no sea necesario. Limpiar los arrays temporales no garantiza que todas las copias internas hayan sido eliminadas.
 
-**Funcionalidades implementadas:**
+### VaultSession
 
-- Recibe una dependencia `MasterKeyDeriver` mediante inyección por constructor.
+`VaultSession` gestiona el estado de seguridad actual del vault y proporciona acceso controlado a la clave maestra derivada.
+
+Funcionalidades implementadas:
+
+- Recibe un `MasterKeyDeriver` mediante inyección de dependencias por constructor.
 - Comienza en estado bloqueado.
 - Deriva la clave maestra de cifrado cuando se llama a `unlock()`.
-- Utiliza el salt existente de la bóveda para derivar la clave.
-- Rechaza una clave derivada nula.
-- Conserva la clave derivada mientras la bóveda permanece desbloqueada.
-- Proporciona acceso a la clave maestra mediante `getMasterKey()`.
-- Impide acceder a la clave maestra cuando la bóveda está bloqueada.
-- Elimina la referencia a la clave maestra y vuelve al estado bloqueado mediante `lock()`.
-- Permite consultar el estado actual mediante `isUnlocked()`.
+- Utiliza el salt proporcionado del vault para derivar la clave.
+- Rechaza claves derivadas nulas.
+- Almacena la clave derivada mientras el vault permanece desbloqueado.
+- Proporciona acceso a la clave mediante `getMasterKey()`.
+- Impide acceder a la clave maestra cuando el vault está bloqueado.
+- Elimina su referencia a la clave maestra y vuelve al estado bloqueado mediante `lock()`.
+- Expone el estado actual mediante `isUnlocked()`.
 
 **Consideraciones de seguridad:**
 
 - La contraseña maestra se recibe como un `char[]`.
-- Los arrays originales de contraseña y salt no son modificados por `VaultSession`.
-- El código que proporciona la contraseña sigue siendo responsable de limpiar el array original cuando ya no lo necesite.
-- Establecer la referencia de la clave maestra a `null` no garantiza que el material de la clave haya sido eliminado físicamente de la memoria.
-- La sesión no persiste ni la contraseña maestra ni la clave derivada.
-
-**Alcance actual:**
-
-`VaultSession` gestiona el estado de desbloqueo en memoria y la clave derivada. La integración con la carga de la bóveda persistida, el descifrado de credenciales y la verificación efectiva de la contraseña maestra siguen pendientes dentro del flujo general de la aplicación.
-
-</details>
+- Los arrays originales de contraseña y salt no son modificados por la sesión.
+- El código que llama a la sesión sigue siendo responsable de limpiar el array original de contraseña.
+- Establecer la referencia de la clave maestra en `null` no garantiza que el material criptográfico haya sido eliminado físicamente de la memoria.
+- La sesión no persiste la contraseña maestra ni la clave derivada.
+- La sesión todavía no verifica la contraseña proporcionada frente a los datos de un vault existente.
 
 ## 🧪 Tests
 
@@ -495,176 +407,27 @@ El proyecto utiliza **JUnit 5** y sigue el patrón **Arrange-Act-Assert (AAA)**:
 
 1. **Arrange:** preparar los datos y objetos necesarios para la prueba.
 2. **Act:** ejecutar el comportamiento que se desea comprobar.
-3. **Assert:** verificar que el resultado es el esperado.
+3. **Assert:** verificar que el resultado coincide con lo esperado.
 
-<details>
-<summary>🧪 CredentialTest y CreateCredentialServiceTest</summary>
+Los tests implementados cubren los siguientes componentes:
 
-- Creación válida de credenciales y generación automática de metadatos.
-- Validación de campos obligatorios y notas opcionales.
-- Creación de credenciales e interacción con el repositorio.
-- Rechazo de entradas no válidas y repositorios nulos.
+| Clase de test | Cobertura principal |
+|---|---|
+| `CredentialTest` | Creación de credenciales, generación de metadatos, validación y notas opcionales. |
+| `CreateCredentialServiceTest` | Creación de credenciales, interacción con el repositorio y validación de entradas y dependencias. |
+| `CredentialEncryptorTest` | Cifrado, descifrado, generación de IV, validación de claves y errores de autenticación. |
+| `MasterKeyDeriverTest` | Generación de salts, validación de contraseñas, derivación de claves e integración con el cifrado. |
+| `InMemoryCredentialRepositoryTest` | Guardado, recuperación, orden de inserción, resultados vacíos e instantáneas no modificables. |
+| `EncryptedCredentialDataTest` | Validación del identificador y copias defensivas de los datos cifrados. |
+| `VaultFileTest` | Versión del formato, validación del salt, copias defensivas y gestión de la colección de credenciales. |
+| `CredentialDataTest` | Conversión entre dominio y persistencia, validación, JSON y restauración de credenciales. |
+| `VaultJsonMapperTest` | Serialización y deserialización JSON del vault y las credenciales. |
+| `VaultFileStorageTest` | Guardado de archivos, reemplazo, limpieza, carga y gestión de errores. |
+| `VaultSessionTest` | Estados bloqueado y desbloqueado, acceso a la clave maestra y errores de derivación. |
 
-</details>
+Cuando es necesario, los tests utilizan directorios temporales para aislar las operaciones del sistema de archivos.
 
-<details>
-<summary>🧪 CredentialEncryptorTest</summary>
-
-- Cifrado y descifrado correctos.
-- Generación de IV aleatorio.
-- Rechazo de entradas nulas y claves no válidas.
-- Rechazo de claves AES-128 y AES-192.
-- Detección de datos cifrados modificados y claves incorrectas.
-
-</details>
-
-<details>
-<summary>🧪 MasterKeyDeriverTest</summary>
-
-- Generación y validación del salt.
-- Validación de contraseñas.
-- Longitud de clave y derivación determinista.
-- Comprobación de que diferentes salts producen claves derivadas diferentes.
-- Integración con `CredentialEncryptor`.
-- Conservación del array de contraseña original proporcionado por el código que realiza la llamada.
-
-</details>
-
-<details>
-<summary>🧪 VaultSessionTest</summary>
-
-La clase `VaultSessionTest` contiene **13 tests** que comprueban la gestión del estado de la sesión de la bóveda y el tratamiento de la clave maestra.
-
-**Inicialización y validación de dependencias:**
-
-- Comprueba que una sesión nueva comienza bloqueada.
-- Comprueba que se rechaza una dependencia `MasterKeyDeriver` nula.
-
-**Desbloqueo y acceso a la clave maestra:**
-
-- Comprueba que el desbloqueo almacena la clave maestra derivada.
-- Comprueba que la contraseña maestra y el salt proporcionados se transmiten a `MasterKeyDeriver`.
-- Comprueba que se rechaza el acceso a la clave maestra cuando la bóveda está bloqueada.
-- Comprueba que la bóveda puede volver a desbloquearse después de haber sido bloqueada.
-
-**Comportamiento del bloqueo:**
-
-- Comprueba que bloquear la bóveda impide seguir accediendo a la clave maestra.
-- Comprueba que bloquear una bóveda que ya está bloqueada mantiene ese estado.
-
-**Gestión de errores y coherencia del estado:**
-
-- Comprueba que la bóveda permanece bloqueada cuando falla la derivación de la clave.
-- Comprueba que una clave maestra existente se conserva cuando falla un intento posterior de desbloqueo.
-- Comprueba que la bóveda permanece bloqueada cuando la derivación devuelve una clave nula.
-- Comprueba que las operaciones repetidas de bloqueo y desbloqueo mantienen un estado coherente.
-
-**Conservación de los datos de entrada:**
-
-- Comprueba que los arrays originales de contraseña maestra y salt no se modifican durante el desbloqueo.
-
-</details>
-
-<details>
-<summary>🧪 InMemoryCredentialRepositoryTest</summary>
-
-- Comportamiento del repositorio vacío.
-- Almacenamiento de una o varias credenciales.
-- Conservación del orden de inserción.
-- Rechazo de credenciales nulas.
-- Instantáneas no modificables y estructura de lista independiente.
-
-</details>
-
-<details>
-<summary>🧪 EncryptedCredentialDataTest y VaultFileTest</summary>
-
-- Validación de identificadores, datos cifrados, versiones de formato y salts.
-- Copia defensiva de arrays de bytes mutables.
-- Colección de credenciales no modificable.
-- Compatibilidad con una bóveda vacía.
-
-</details>
-
-<details>
-<summary>🧪 CredentialDataTest</summary>
-
-La clase `CredentialDataTest` comprueba las conversiones, las validaciones y el procesamiento JSON.
-
-**Tests de conversión:**
-
-- Copia los seis campos al convertir de `Credential` a `CredentialData`.
-- Restaura los seis campos al convertir de `CredentialData` a `Credential`.
-- Rechaza una `Credential` nula durante `fromCredential()`.
-
-**Tests de validación:**
-
-- Rechaza un UUID nulo al convertir a una credencial de dominio.
-- Rechaza una fecha de creación nula.
-- Rechaza valores de servicio nulos o vacíos.
-- Rechaza nombres de usuario nulos o vacíos.
-- Rechaza contraseñas nulas o vacías.
-
-**Tests de procesamiento JSON:**
-
-- Serializa `CredentialData` en JSON.
-- Deserializa JSON en `CredentialData`.
-- Restaura una `Credential` de dominio desde JSON conservando sus seis campos.
-
-Jackson está configurado con `JavaTimeModule` para proporcionar soporte a `LocalDateTime`. La opción de serialización `WRITE_DATES_AS_TIMESTAMPS` está desactivada para utilizar la representación de fecha y hora como cadena ISO-8601.
-
-</details>
-
-<details>
-<summary>🧪 VaultJsonMapperTest</summary>
-
-La clase `VaultJsonMapperTest` contiene **10 tests** que comprueban la serialización y deserialización JSON.
-
-**Tests de serialización:**
-
-- Serializa correctamente un `VaultFile` válido en JSON.
-- Rechaza una bóveda nula.
-- Comprueba que Jackson representa los datos binarios `byte[]` mediante codificación Base64.
-
-**Tests de deserialización:**
-
-- Deserializa correctamente una cadena JSON válida en un `VaultFile`.
-- Rechaza una entrada JSON nula.
-- Rechaza una entrada JSON vacía.
-- Rechaza JSON malformado.
-- Rechaza versiones de formato de bóveda no válidas.
-- Rechaza longitudes de salt incorrectas.
-- Rechaza elementos de credenciales nulos.
-
-</details>
-
-<details>
-<summary>🧪 VaultFileStorageTest</summary>
-
-La clase `VaultFileStorageTest` contiene actualmente **11 tests** que comprueban las operaciones `save()` y `load()`.
-
-**Tests de guardado:**
-
-- Comprueba que se crea un archivo JSON de la bóveda y que contiene el contenido serializado esperado.
-- Comprueba que se rechaza una bóveda nula.
-- Comprueba que los directorios padre inexistentes se crean automáticamente.
-- Comprueba que un archivo de bóveda existente se reemplaza por el nuevo contenido.
-- Comprueba que los archivos temporales se limpian cuando falla el guardado.
-- Comprueba que no quedan archivos temporales después de un guardado correcto.
-
-**Tests de carga:**
-
-- Comprueba que un archivo de bóveda se lee y reconstruye correctamente.
-- Comprueba que cargar un archivo inexistente lanza `IOException`.
-- Comprueba que se rechaza JSON no válido.
-- Comprueba que puede cargarse una bóveda con una lista de credenciales vacía.
-- Comprueba que puede cargarse una bóveda que contiene varios registros de credenciales cifradas.
-
-Los tests utilizan la anotación `@TempDir` de JUnit 5 para aislar las operaciones del sistema de archivos dentro de directorios temporales.
-
-</details>
-
-### Ejecución de los tests
+### Ejecutar los Tests
 
 Ejecutar todos los tests:
 
@@ -672,46 +435,36 @@ Ejecutar todos los tests:
 mvn clean test
 ```
 
-Ejecutar una clase de tests específica:
+Ejecutar una clase de test específica:
 
 ```bash
 mvn -Dtest=CredentialTest test
-mvn -Dtest=CreateCredentialServiceTest test
 mvn -Dtest=CredentialEncryptorTest test
 mvn -Dtest=MasterKeyDeriverTest test
 mvn -Dtest=VaultSessionTest test
 mvn -Dtest=InMemoryCredentialRepositoryTest test
-mvn -Dtest=EncryptedCredentialDataTest test
-mvn -Dtest=VaultFileTest test
 mvn -Dtest=CredentialDataTest test
 mvn -Dtest=VaultJsonMapperTest test
 mvn -Dtest=VaultFileStorageTest test
 ```
 
-Ejecutar un test específico de `VaultSession`:
+Ejecutar un método de test específico:
 
 ```bash
 mvn -Dtest=VaultSessionTest#shouldRemainLockedWhenKeyDerivationReturnsNull test
 ```
 
-Ejecutar un test específico de `VaultFileStorage`:
+### Compilar el Proyecto
+
+Compilar el proyecto sin ejecutar los tests:
 
 ```bash
-mvn -Dtest=VaultFileStorageTest#shouldLoadVaultFileFromDisk test
-```
-
-### Compilación del proyecto
-
-```bash
-mvn clean compile
+mvn -DskipTests compile
 ```
 
 El proyecto utiliza Java 17.
 
-## 📁 Estructura del proyecto
-
-<details>
-<summary>📂 Mostrar estructura de directorios</summary>
+## 📁 Estructura del Proyecto
 
 ```text
 password-manager/
@@ -733,6 +486,7 @@ password-manager/
 │   │           │   ├── persistence/
 │   │           │   │   ├── CredentialData.java
 │   │           │   │   ├── EncryptedCredentialData.java
+│   │           │   │   ├── EncryptedCredentialRepository.java
 │   │           │   │   ├── InMemoryCredentialRepository.java
 │   │           │   │   ├── VaultFile.java
 │   │           │   │   ├── VaultJsonMapper.java
@@ -746,22 +500,9 @@ password-manager/
 │   └── test/
 │       └── java/
 │           └── com/passwordmanager/
-│               ├── domain/model/
-│               │   └── CredentialTest.java
-│               ├── application/service/
-│               │   └── CreateCredentialServiceTest.java
+│               ├── domain/
+│               ├── application/
 │               └── infrastructure/
-│                   ├── persistence/
-│                   │   ├── CredentialDataTest.java
-│                   │   ├── EncryptedCredentialDataTest.java
-│                   │   ├── InMemoryCredentialRepositoryTest.java
-│                   │   ├── VaultFileTest.java
-│                   │   ├── VaultJsonMapperTest.java
-│                   │   └── VaultFileStorageTest.java
-│                   └── security/
-│                       ├── CredentialEncryptorTest.java
-│                       ├── MasterKeyDeriverTest.java
-│                       └── VaultSessionTest.java
 │
 ├── .gitignore
 ├── pom.xml
@@ -769,69 +510,52 @@ password-manager/
 └── README.es.md
 ```
 
-</details>
-
 ## 🛠️ Tecnologías
-
-<details>
-<summary>🧰 Tecnologías y herramientas utilizadas</summary>
 
 - **Java 17:** lenguaje principal de desarrollo.
 - **Maven:** gestión de dependencias y construcción del proyecto.
 - **Jackson Databind:** serialización y deserialización JSON.
-- **Jackson Datatype JSR-310:** soporte de Jackson para los tipos de la API de fechas y horas de Java, incluyendo `LocalDateTime`.
-- **JUnit 5:** framework de pruebas unitarias.
+- **Jackson Datatype JSR-310:** soporte para fechas y horas de Java, incluyendo `LocalDateTime`.
+- **JUnit 5:** pruebas unitarias y de integración.
 - **Java Cryptography Architecture (JCA):** API criptográfica de Java.
-- **PBKDF2-HMAC-SHA-256:** derivación de claves basada en contraseñas.
 - **AES-256-GCM:** cifrado autenticado.
+- **PBKDF2-HMAC-SHA-256:** derivación de claves basada en contraseñas.
 - **Git y GitHub:** control de versiones y alojamiento del repositorio.
 - **IntelliJ IDEA:** entorno de desarrollo integrado.
-- **Flutter y Dart:** interfaz gráfica multiplataforma prevista para escritorio y dispositivos móviles.
-
-</details>
+- **Flutter y Dart:** interfaz gráfica multiplataforma prevista.
 
 ## 📚 Documentación
 
-El código fuente incluye documentación JavaDoc detallada en inglés, que cubre clases, métodos, parámetros, valores de retorno, excepciones y decisiones de implementación relevantes.
+El código fuente incluye JavaDoc detallado en inglés, que documenta clases, métodos, parámetros, valores de retorno, excepciones y decisiones relevantes de implementación.
 
-Los miembros privados también se incluyen en la documentación JavaDoc generada.
-
-Generar la documentación mediante:
+Generar la documentación de la API:
 
 ```bash
 mvn clean javadoc:javadoc
 ```
 
-Ubicación del resultado:
+## 🎯 Objetivos de Aprendizaje
 
-```text
-target/reports/apidocs/index.html
-```
-
-## 🎯 Objetivos de aprendizaje
-
-<details>
-<summary>📖 Conceptos y habilidades desarrollados</summary>
+Este proyecto permite adquirir experiencia práctica en:
 
 - Arquitectura de software y separación de responsabilidades.
-- Principios SOLID y diseño orientado a objetos.
-- Inyección de dependencias mediante constructor.
-- Tests unitarios y parametrizados.
+- Clean Architecture y principios SOLID.
+- Diseño orientado a objetos e inyección de dependencias.
+- Pruebas unitarias y de integración.
 - Programación segura y criptografía aplicada.
 - Derivación de claves basada en contraseñas.
+- Cifrado autenticado.
 - Serialización y deserialización JSON.
 - Persistencia de datos y copias defensivas.
 - Operaciones del sistema de archivos mediante Java NIO.
-- Gestión de archivos temporales y operaciones de movimiento atómico.
-- Arquitectura multiplataforma y consideraciones de almacenamiento específicas de cada plataforma.
+- Gestión de archivos temporales y reemplazo atómico.
+- Arquitectura multiplataforma y consideraciones de almacenamiento específicas de cada sistema.
 - Flujos de trabajo con Git y GitHub.
-- Desarrollo multiplataforma con Flutter y Dart.
+- Desarrollo multiplataforma mediante Flutter y Dart.
 
-</details>
+## ⚠️ Aviso de Seguridad
 
-## ⚠️ Aviso de seguridad
-
-Este proyecto tiene fines educativos. No debe utilizarse para almacenar contraseñas reales ni información sensible hasta que se hayan implementado, probado y revisado todas las medidas de seguridad necesarias.
+Este proyecto tiene fines educativos y continúa en desarrollo. No debe utilizarse para almacenar contraseñas reales ni información sensible hasta que el flujo completo de seguridad haya sido implementado, probado y revisado de forma independiente.
 
 ---
 
