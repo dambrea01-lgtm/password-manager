@@ -367,14 +367,19 @@ public class VaultFileStorage implements VaultStorage {
      * Creates and persists a new empty vault using the supplied cryptographic salt.
      *
      * <p>The new vault starts with format version 1 and an empty credential list.
-     * The existing save method is reused to persist the vault, ensuring that
-     * the same safe file-writing procedure is applied.</p>
+     * The file is created only if it does not already exist.</p>
      *
      * @param salt the cryptographic salt associated with the new vault
-     * @throws IOException if an error occurs while saving the new vault
+     * @throws IOException if the vault already exists or an I/O error occurs
      */
     @Override
     public void createEmptyVault(byte[] salt) throws IOException {
+
+        // Check whether a vault file already exists.
+        // A new vault must never overwrite an existing one.
+        if (Files.exists(filePath)) {
+            throw new IOException("A vault already exists.");
+        }
 
         // Create a new vault with the initial format version.
         // The supplied salt will later be used to derive the master encryption key.
@@ -382,18 +387,18 @@ public class VaultFileStorage implements VaultStorage {
         VaultFile emptyVault = new VaultFile(1, salt, List.of());
 
         // Delegate persistence to the existing save method.
-        // This reuses its directory creation, temporary file and replacement logic.
+        // This reuses its directory creation and temporary file logic.
         save(emptyVault);
     }
 
     /**
-     * Deletes the vault metadata file from persistent storage.
+     * Deletes the vault file from persistent storage.
      *
-     * <p>If the metadata file does not exist, no action is performed.
+     * <p>If the vault file does not exist, no action is performed.
      * Any I/O error encountered during deletion is propagated to
      * the caller.</p>
      *
-     * @throws IOException if an error occurs while deleting the metadata file
+     * @throws IOException if an error occurs while deleting the vault file
      */
     @Override
     public void delete() throws IOException {

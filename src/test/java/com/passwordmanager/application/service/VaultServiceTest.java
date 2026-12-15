@@ -1,16 +1,17 @@
-
 package com.passwordmanager.application.service;
 
+import com.passwordmanager.application.port.PasswordVerifierGenerator;
 import com.passwordmanager.application.port.SaltGenerator;
+import com.passwordmanager.application.port.VaultMetadataStorage;
 import com.passwordmanager.application.port.VaultStorage;
+import com.passwordmanager.domain.model.VaultMetadata;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.nio.file.Path;
+import java.util.Arrays;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -36,24 +37,54 @@ class VaultServiceTest {
     private FakeSaltGenerator fakeSaltGenerator;
 
     /**
+     * Fake implementation of the vault metadata storage application port.
+     *
+     * <p>Allows tests to simulate metadata persistence operations
+     * without accessing the actual file system.</p>
+     */
+    private FakeVaultMetadataStorage fakeVaultMetadataStorage;
+
+    /**
+     * Fake implementation of the password verifier generation application port.
+     *
+     * <p>Provides predictable verifier data so tests can isolate
+     * the application service from cryptographic implementations.</p>
+     */
+    private FakePasswordVerifierGenerator fakePasswordVerifierGenerator;
+
+    /**
      * Service under test.
      */
     private VaultService vaultService;
 
     /**
-     * Initializes the fake dependencies and the service before each test.
+     * Initializes all fake dependencies and creates a fresh service
+     * instance before each test.
+     *
+     * <p>Each test receives independent fake objects to prevent
+     * state changes in one test from affecting another test.</p>
+     *
+     * <p>The service is initialized with all four application ports
+     * required by its constructor.</p>
      */
     @BeforeEach
     void setUp() {
 
-        // Create fresh fake dependencies for each test.
+        // Arrange: Create fresh fake dependencies for each test.
+        // Each fake maintains its own state and operation counters.
         fakeVaultStorage = new FakeVaultStorage();
         fakeSaltGenerator = new FakeSaltGenerator();
+        fakeVaultMetadataStorage = new FakeVaultMetadataStorage();
+        fakePasswordVerifierGenerator = new FakePasswordVerifierGenerator();
 
-        // Inject the fake dependencies into the service.
+        // Inject all four application ports into the service.
+        // The service receives interfaces rather than infrastructure
+        // implementations, allowing its behavior to be tested in isolation.
         vaultService = new VaultService(
                 fakeVaultStorage,
-                fakeSaltGenerator
+                fakeSaltGenerator,
+                fakeVaultMetadataStorage,
+                fakePasswordVerifierGenerator
         );
     }
 
@@ -62,77 +93,52 @@ class VaultServiceTest {
      */
     private static class FakeVaultStorage implements VaultStorage {
 
-        /**
-         * Optional I/O exception used to simulate a storage failure.
-         */
         private IOException creationException;
 
-        /**
-         * Indicates whether a vault already exists.
-         */
+        private boolean created;
+
         private boolean vaultExists;
 
-        /**
-         * Stores the salt received when creating an empty vault.
-         */
         private byte[] savedSalt;
 
-        /**
-         * Counts how many times the vault existence check is performed.
-         */
+        private byte[] receivedSalt;
+
         private int existsCallCount;
 
-        /**
-         * Counts how many times an empty vault creation is requested.
-         */
         private int createEmptyVaultCallCount;
 
         @Override
         public boolean exists() {
 
-            // Record the invocation so tests can verify that the service
-            // checks for an existing vault before attempting to create one.
             existsCallCount++;
 
-            // Return the configurable state of the fake storage.
             return vaultExists;
         }
 
         @Override
         public void createEmptyVault(byte[] salt) throws IOException {
 
-            // Record the invocation so tests can verify whether vault creation
-            // was requested and how many times it happened.
             createEmptyVaultCallCount++;
 
-            // Simulate a storage failure when an exception has been configured.
-            // Throwing the configured exception allows tests to verify how
-            // VaultService handles persistence errors.
+            // Retain the original reference to inspect temporary-array clearing.
+            receivedSalt = salt;
+
             if (creationException != null) {
                 throw creationException;
             }
 
-            // Keep a defensive copy of the supplied salt.
-            // This prevents later modifications to the original array
-            // from changing the value observed by the test.
+            created = true;
+
+            // Preserve a copy of the original salt for test assertions.
             savedSalt = salt.clone();
         }
 
-        /**
-         * Deletes the vault stored by this fake implementation.
-         *
-         * <p>Resets the simulated storage state so that subsequent
-         * existence checks report that no vault is present.</p>
-         *
-         * @throws IOException if a simulated storage error occurs
-         */
         @Override
         public void delete() throws IOException {
 
-            // Mark the vault as no longer existing.
+            // Mark the vault as deleted.
             vaultExists = false;
-
-            // Remove the salt retained by the fake storage.
+            created = false;
             savedSalt = null;
         }
     }
@@ -146,6 +152,12 @@ class VaultServiceTest {
          * Optional salt used to simulate salts with an invalid length.
          */
         private byte[] customSalt;
+
+        /**
+         * Keeps a reference to the last salt array returned by this fake.
+         * This allows tests to verify whether the returned array is modified.
+         */
+        private byte[] lastReturnedSalt;
 
         /**
          * Predictable salt returned by this fake generator.
@@ -207,16 +219,274 @@ class VaultServiceTest {
 
             // Simulate an invalid null result when requested.
             if (returnNullSalt) {
+                lastReturnedSalt = null;
                 return null;
             }
 
             // Return a defensive copy of the custom salt when configured.
             if (customSalt != null) {
-                return customSalt.clone();
+                lastReturnedSalt = customSalt.clone();
+                return lastReturnedSalt;
             }
 
             // Return a defensive copy of the default 16-byte salt.
-            return generatedSalt.clone();
+            lastReturnedSalt = generatedSalt.clone();
+            return lastReturnedSalt;
+        }
+    }
+
+    /**
+     * Fake implementation of the vault metadata storage application port.
+     *
+     * <p>This implementation keeps metadata in memory instead of writing
+     * it to a persistent file. It allows tests to observe and control
+     * metadata storage operations.</p>
+     *
+     * <p>It also supports simulated I/O failures during metadata saving
+     * and deletion. This allows application service tests to verify
+     * exception handling and rollback behavior.</p>
+     */
+    private static class FakeVaultMetadataStorage implements VaultMetadataStorage {
+
+        /**
+         * Metadata currently stored by this fake implementation.
+         */
+        private VaultMetadata metadata;
+
+        private boolean throwIOExceptionOnSave;
+
+        /**
+         * Stores the metadata received by the fake storage.
+         * This allows tests to inspect the metadata after it has been saved.
+         */
+        private VaultMetadata savedMetadata;
+
+        /**
+         * Counts how many times the metadata existence check is performed.
+         */
+        private int existsCallCount;
+
+        /**
+         * Counts how many times metadata persistence is requested.
+         */
+        private int saveCallCount;
+
+        /**
+         * Counts how many times metadata retrieval is requested.
+         */
+        private int loadCallCount;
+
+        /**
+         * Counts how many times metadata deletion is requested.
+         */
+        private int deleteCallCount;
+
+        /**
+         * Optional exception thrown when metadata saving is requested.
+         *
+         * <p>When this field is not null, the fake simulates a persistence
+         * failure instead of storing the supplied metadata.</p>
+         */
+        private IOException saveException;
+
+        /**
+         * Optional exception thrown when metadata deletion is requested.
+         *
+         * <p>This field allows tests to simulate a rollback failure.</p>
+         */
+        private IOException deleteException;
+
+        /**
+         * Checks whether metadata is currently stored.
+         *
+         * @return true if metadata exists, false otherwise
+         */
+        @Override
+        public boolean exists() {
+
+            // Record the invocation so tests can verify
+            // how often the service checks metadata existence.
+            existsCallCount++;
+
+            // Metadata exists whenever a value has been stored.
+            return metadata != null;
+        }
+
+        /**
+         * Stores the supplied metadata in memory.
+         *
+         * <p>If a simulated persistence exception is configured,
+         * the method throws it before modifying the stored metadata.</p>
+         *
+         * @param metadata the metadata to store
+         * @throws IOException if a simulated persistence error occurs
+         */
+        @Override
+        public void save(VaultMetadata metadata) throws IOException {
+
+            // Record the invocation so tests can verify
+            // how many times metadata persistence was requested.
+            saveCallCount++;
+
+            // Simulate a persistence failure when an exception is configured.
+            if (saveException != null) {
+                throw saveException;
+            }
+
+            // Support the boolean failure configuration used by tests.
+            if (throwIOExceptionOnSave) {
+                throw new IOException("Simulated metadata storage failure.");
+            }
+
+            // Store the metadata only when no failure has occurred.
+            this.metadata = metadata;
+            this.savedMetadata = metadata;
+        }
+
+        /**
+         * Retrieves the metadata currently stored in memory.
+         *
+         * @return the stored metadata, or null if no metadata exists
+         * @throws IOException if a simulated retrieval error occurs
+         */
+        @Override
+        public VaultMetadata load() throws IOException {
+
+            // Record the invocation so tests can verify
+            // how often metadata retrieval is requested.
+            loadCallCount++;
+
+            // Return the metadata currently stored.
+            return metadata;
+        }
+
+        /**
+         * Deletes the metadata stored by this fake implementation.
+         *
+         * <p>If a simulated deletion exception is configured,
+         * the method throws it without modifying the stored metadata.</p>
+         *
+         * @throws IOException if a simulated deletion error occurs
+         */
+        @Override
+        public void delete() throws IOException {
+
+            // Record the invocation so tests can verify
+            // whether metadata deletion was requested.
+            deleteCallCount++;
+
+            // Simulate a deletion failure when configured.
+            if (deleteException != null) {
+                throw deleteException;
+            }
+
+            // Remove the stored metadata.
+            metadata = null;
+        }
+    }
+
+
+    /**
+     * Fake implementation of the password verifier generation application port.
+     *
+     * <p>This fake provides predictable verifier data without executing
+     * any cryptographic operations. It allows application service tests
+     * to remain independent of the actual password verification algorithm.</p>
+     *
+     * <p>It supports configurable verifier generation, including null results
+     * and custom verifier lengths, so tests can simulate invalid generation
+     * results and verify the application service validation behavior.</p>
+     *
+     * <p>All recorded values are intended exclusively for test observation.
+     * This fake must never be used with real user passwords.</p>
+     */
+    private static class FakePasswordVerifierGenerator
+            implements PasswordVerifierGenerator {
+
+        /**
+         * Counts how many times verifier generation is requested.
+         */
+        private int generateVerifierCallCount;
+
+        /**
+         * Stores the exact verifier array returned by the fake generator.
+         * This reference allows tests to verify whether the service clears it.
+         */
+        private byte[] generatedVerifier;
+
+        /**
+         * Stores the password reference received by the fake generator.
+         *
+         * <p>This field is intended exclusively for test observation.
+         * It must only contain fictional test data.</p>
+         */
+        private char[] receivedPassword;
+
+        /**
+         * Stores the original salt reference received by the fake generator.
+         *
+         * <p>Keeping the original reference allows tests to verify whether
+         * the service clears the temporary salt array.</p>
+         */
+        private byte[] receivedSalt;
+
+        /**
+         * Determines whether verifier generation should return null.
+         */
+        private boolean returnNullVerifier;
+
+        /**
+         * Defines the length of the generated verifier.
+         *
+         * <p>The default value is 32 bytes, matching the expected
+         * password verifier length.</p>
+         */
+        private int generatedVerifierLength = 32;
+
+        /**
+         * Generates a predictable verifier for testing purposes.
+         *
+         * <p>The method records the received arguments and increments
+         * the invocation counter. It does not execute any cryptographic
+         * operation.</p>
+         *
+         * <p>If {@code returnNullVerifier} is enabled, the method returns
+         * null. Otherwise, it returns a byte array filled with the value
+         * {@code 1}, using the configured length. Non-zero values allow
+         * tests to verify whether the service actually clears the array.</p>
+         *
+         * @param password the master password supplied by the service
+         * @param salt the salt associated with the vault
+         * @return null when configured to simulate failure, or a predictable
+         *         verifier with the configured length
+         */
+        @Override
+        public byte[] generateVerifier(char[] password, byte[] salt) {
+
+            // Record the invocation so tests can verify
+            // whether verifier generation was requested.
+            generateVerifierCallCount++;
+
+            // Retain the received values for test observation.
+            // Keep the original salt reference so tests can verify
+            // whether the service clears the temporary array.
+            receivedPassword = password;
+            receivedSalt = salt;
+
+            // Simulate a failed verifier generation when configured.
+            if (returnNullVerifier) {
+                return null;
+            }
+
+            // Create a predictable verifier using the configured length.
+            // No real cryptographic operation is performed by this fake.
+            generatedVerifier = new byte[generatedVerifierLength];
+
+            // Fill the array with non-zero values so tests can detect
+            // whether VaultService actually clears the temporary verifier.
+            Arrays.fill(generatedVerifier, (byte) 1);
+
+            return generatedVerifier;
         }
     }
 
@@ -249,7 +519,12 @@ class VaultServiceTest {
         // assertThrows returns the exception so its message can also be checked.
         NullPointerException exception = assertThrows(
                 NullPointerException.class,
-                () -> new VaultService(null, saltGenerator)
+                () -> new VaultService(
+                        null,
+                        saltGenerator,
+                        new FakeVaultMetadataStorage(),
+                        new FakePasswordVerifierGenerator()
+                )
         );
 
         // Assert: Verify that the exception explains which dependency is missing.
@@ -288,7 +563,12 @@ class VaultServiceTest {
         // assertThrows captures the expected exception for further verification.
         NullPointerException exception = assertThrows(
                 NullPointerException.class,
-                () -> new VaultService(vaultStorage, null)
+                () -> new VaultService(
+                        vaultStorage,
+                        null,
+                        new FakeVaultMetadataStorage(),
+                        new FakePasswordVerifierGenerator()
+                )
         );
 
         // Assert: Verify that the exception identifies the missing dependency.
@@ -595,6 +875,1211 @@ class VaultServiceTest {
                 fakeVaultStorage.savedSalt
         );
     }
+
+    /**
+     * Verifies that a vault is successfully created when neither the vault
+     * nor its metadata exists.
+     *
+     * <p>The test ensures that the service generates a salt, requests a
+     * password verifier using the provided master password and salt,
+     * persists the resulting metadata, and creates the vault using the
+     * same salt.</p>
+     *
+     * <p>This test also verifies that each required dependency is invoked
+     * the expected number of times.</p>
+     */
+    @Test
+    void shouldCreateVaultWithMasterPassword() {
+
+        // Arrange
+
+        // Use a fictional password exclusively for this unit test.
+        char[] masterPassword = "test-master-password".toCharArray();
+
+        // Act
+
+        // Create the vault using the provided master password.
+        vaultService.createVault(masterPassword);
+
+        // Assert
+
+        // Verify that the service checked whether the vault already exists.
+        assertEquals(1, fakeVaultStorage.existsCallCount);
+
+        // Verify that the service checked whether metadata already exists.
+        assertEquals(1, fakeVaultMetadataStorage.existsCallCount);
+
+        // Verify that a salt was generated exactly once.
+        assertEquals(1, fakeSaltGenerator.generateSaltCallCount);
+
+        // Verify that the password verifier was generated exactly once.
+        assertEquals(1, fakePasswordVerifierGenerator.generateVerifierCallCount);
+
+        // Verify that the original password was forwarded to the verifier generator.
+        assertSame(masterPassword, fakePasswordVerifierGenerator.receivedPassword);
+
+        // Verify that the generated salt was forwarded to the verifier generator.
+        assertArrayEquals(
+                fakeSaltGenerator.generatedSalt,
+                fakePasswordVerifierGenerator.receivedSalt
+        );
+
+        // Verify that metadata was saved exactly once.
+        assertEquals(1, fakeVaultMetadataStorage.saveCallCount);
+
+        // Verify that metadata contains the generated salt.
+        assertArrayEquals(
+                fakeSaltGenerator.generatedSalt,
+                fakeVaultMetadataStorage.metadata.salt()
+        );
+
+        // Verify that metadata contains the generated password verifier.
+        assertArrayEquals(
+                createExpectedPasswordVerifier(),
+                fakeVaultMetadataStorage.metadata.passwordVerifier()
+        );
+
+        // Verify that the vault was created exactly once.
+        assertEquals(1, fakeVaultStorage.createEmptyVaultCallCount);
+
+        // Verify that the vault received the same salt stored in metadata.
+        assertArrayEquals(
+                fakeVaultMetadataStorage.metadata.salt(),
+                fakeVaultStorage.savedSalt
+        );
+    }
+
+    /**
+     * Creates the expected password verifier generated by the fake.
+     *
+     * The fake fills all 32 bytes with the value 1.
+     *
+     * @return a 32-byte array filled with the value 1
+     */
+    private byte[] createExpectedPasswordVerifier() {
+        byte[] expectedVerifier = new byte[32];
+        Arrays.fill(expectedVerifier, (byte) 1);
+        return expectedVerifier;
+    }
+
+    /**
+     * Verifies that vault creation is rejected when a vault already exists.
+     *
+     * <p>The service must prevent overwriting an existing vault. It must
+     * reject the operation before generating a salt, creating a password
+     * verifier, saving metadata or attempting to create another vault.</p>
+     *
+     * <p>This test also verifies that no unnecessary operations are
+     * performed after the existing vault is detected.</p>
+     */
+    @Test
+    void shouldRejectCreationWhenVaultAlreadyExists() {
+
+        // Arrange
+
+        // Simulate an existing vault in persistent storage.
+        fakeVaultStorage.vaultExists = true;
+
+        // Act
+
+        // Attempt to create another vault and verify that the operation is rejected.
+        IllegalStateException exception = assertThrows(
+                IllegalStateException.class,
+                () -> vaultService.createVault(
+                        "test-master-password".toCharArray()
+                )
+        );
+
+        // Assert
+
+        // Verify that the exception contains the expected message.
+        assertEquals(
+                "A vault already exists.",
+                exception.getMessage()
+        );
+
+        // Verify that the vault existence check was performed once.
+        assertEquals(1, fakeVaultStorage.existsCallCount);
+
+        // Verify that metadata existence was not checked.
+        assertEquals(0, fakeVaultMetadataStorage.existsCallCount);
+
+        // Verify that no salt was generated.
+        assertEquals(0, fakeSaltGenerator.generateSaltCallCount);
+
+        // Verify that no password verifier was generated.
+        assertEquals(0, fakePasswordVerifierGenerator.generateVerifierCallCount);
+
+        // Verify that no metadata was saved.
+        assertEquals(0, fakeVaultMetadataStorage.saveCallCount);
+
+        // Verify that no vault creation was attempted.
+        assertEquals(0, fakeVaultStorage.createEmptyVaultCallCount);
+    }
+
+    /**
+     * Verifies that vault creation is rejected when metadata already exists,
+     * even if the vault itself does not exist.
+     *
+     * <p>Existing metadata must never be overwritten accidentally because
+     * it may contain cryptographic information associated with a previous
+     * vault.</p>
+     *
+     * <p>The service must reject the operation before generating a salt,
+     * creating a password verifier, saving metadata or creating a vault.</p>
+     */
+    @Test
+    void shouldRejectCreationWhenMetadataAlreadyExists() {
+
+        // Arrange
+
+        // Simulate existing metadata without an existing vault.
+        fakeVaultMetadataStorage.metadata = new VaultMetadata(
+                new byte[16],
+                new byte[32]
+        );
+
+        // Act
+
+        // Attempt to create a vault and verify that the operation is rejected.
+        IllegalStateException exception = assertThrows(
+                IllegalStateException.class,
+                () -> vaultService.createVault(
+                        "test-master-password".toCharArray()
+                )
+        );
+
+        // Assert
+
+        // Verify that the exception contains the expected message.
+        assertEquals(
+                "Vault metadata already exists.",
+                exception.getMessage()
+        );
+
+        // Verify that the vault existence check was performed once.
+        assertEquals(1, fakeVaultStorage.existsCallCount);
+
+        // Verify that the metadata existence check was performed once.
+        assertEquals(1, fakeVaultMetadataStorage.existsCallCount);
+
+        // Verify that no salt was generated.
+        assertEquals(0, fakeSaltGenerator.generateSaltCallCount);
+
+        // Verify that no password verifier was generated.
+        assertEquals(0, fakePasswordVerifierGenerator.generateVerifierCallCount);
+
+        // Verify that no metadata was saved.
+        assertEquals(0, fakeVaultMetadataStorage.saveCallCount);
+
+        // Verify that no vault creation was attempted.
+        assertEquals(0, fakeVaultStorage.createEmptyVaultCallCount);
+    }
+
+    /**
+     * Verifies that vault creation is rejected when the salt generator
+     * returns null.
+     *
+     * <p>A valid salt is required for password verifier generation
+     * and vault creation. The service must therefore reject a null salt
+     * immediately.</p>
+     *
+     * <p>No password verifier must be generated and no metadata or vault
+     * must be persisted when the salt is invalid.</p>
+     */
+    @Test
+    void shouldRejectNullGeneratedSaltWhenCreatingVaultWithMasterPassword() {
+
+        // Arrange
+
+        // Configure the fake salt generator to return null.
+        fakeSaltGenerator.returnNullSalt = true;
+
+        // Act
+
+        // Attempt to create a vault and verify that a NullPointerException
+        // is thrown when the generated salt is null.
+        NullPointerException exception = assertThrows(
+                NullPointerException.class,
+                () -> vaultService.createVault(
+                        "test-master-password".toCharArray()
+                )
+        );
+
+        // Assert
+
+        // Verify that the exception contains the expected message.
+        assertEquals(
+                "Generated salt must not be null.",
+                exception.getMessage()
+        );
+
+        // Verify that the vault existence check was performed once.
+        assertEquals(1, fakeVaultStorage.existsCallCount);
+
+        // Verify that the metadata existence check was performed once.
+        assertEquals(1, fakeVaultMetadataStorage.existsCallCount);
+
+        // Verify that salt generation was attempted once.
+        assertEquals(1, fakeSaltGenerator.generateSaltCallCount);
+
+        // Verify that no password verifier was generated.
+        assertEquals(0, fakePasswordVerifierGenerator.generateVerifierCallCount);
+
+        // Verify that no metadata was saved.
+        assertEquals(0, fakeVaultMetadataStorage.saveCallCount);
+
+        // Verify that no vault creation was attempted.
+        assertEquals(0, fakeVaultStorage.createEmptyVaultCallCount);
+    }
+
+    /**
+     * Verifies that vault creation is rejected when the generated salt
+     * does not contain exactly 16 bytes.
+     *
+     * <p>The salt length must be validated before generating the password
+     * verifier or persisting any vault information.</p>
+     *
+     * <p>This test ensures that an invalid salt cannot reach the metadata
+     * storage or vault storage components.</p>
+     */
+    @Test
+    void shouldRejectInvalidGeneratedSaltWhenCreatingVaultWithMasterPassword() {
+
+        // Arrange
+
+        // Configure the fake salt generator to return an invalid 8-byte salt.
+        fakeSaltGenerator.customSalt = new byte[8];
+
+        // Act
+
+        // Attempt to create a vault and verify that an IllegalArgumentException
+        // is thrown because the generated salt has an invalid length.
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> vaultService.createVault(
+                        "test-master-password".toCharArray()
+                )
+        );
+
+        // Assert
+
+        // Verify that the exception contains the expected message.
+        assertEquals(
+                "Generated salt must contain exactly 16 bytes.",
+                exception.getMessage()
+        );
+
+        // Verify that the vault existence check was performed once.
+        assertEquals(1, fakeVaultStorage.existsCallCount);
+
+        // Verify that the metadata existence check was performed once.
+        assertEquals(1, fakeVaultMetadataStorage.existsCallCount);
+
+        // Verify that salt generation was attempted once.
+        assertEquals(1, fakeSaltGenerator.generateSaltCallCount);
+
+        // Verify that no password verifier was generated.
+        assertEquals(0, fakePasswordVerifierGenerator.generateVerifierCallCount);
+
+        // Verify that no metadata was saved.
+        assertEquals(0, fakeVaultMetadataStorage.saveCallCount);
+
+        // Verify that no vault creation was attempted.
+        assertEquals(0, fakeVaultStorage.createEmptyVaultCallCount);
+    }
+
+
+    /**
+     * Verifies that vault creation is rejected when the password verifier
+     * generator returns null.
+     *
+     * <p>A valid password verifier is required to create vault metadata.
+     * The service must therefore reject a null verifier before saving
+     * metadata or creating the vault.</p>
+     *
+     * <p>This test also verifies that the salt is generated exactly once
+     * and that no persistence operation is performed.</p>
+     */
+    @Test
+    void shouldRejectNullGeneratedPasswordVerifier() {
+
+        // Arrange
+
+        // Configure the fake verifier generator to return null.
+        fakePasswordVerifierGenerator.returnNullVerifier = true;
+
+        // Act
+
+        // Attempt to create a vault and verify that a NullPointerException
+        // is thrown when the generated verifier is null.
+        NullPointerException exception = assertThrows(
+                NullPointerException.class,
+                () -> vaultService.createVault(
+                        "test-master-password".toCharArray()
+                )
+        );
+
+        // Assert
+
+        // Verify that the exception contains the expected message.
+        assertEquals(
+                "Generated password verifier must not be null.",
+                exception.getMessage()
+        );
+
+        // Verify that the vault existence check was performed once.
+        assertEquals(1, fakeVaultStorage.existsCallCount);
+
+        // Verify that the metadata existence check was performed once.
+        assertEquals(1, fakeVaultMetadataStorage.existsCallCount);
+
+        // Verify that salt generation was attempted once.
+        assertEquals(1, fakeSaltGenerator.generateSaltCallCount);
+
+        // Verify that password verifier generation was attempted once.
+        assertEquals(1, fakePasswordVerifierGenerator.generateVerifierCallCount);
+
+        // Verify that no metadata was saved.
+        assertEquals(0, fakeVaultMetadataStorage.saveCallCount);
+
+        // Verify that no vault creation was attempted.
+        assertEquals(0, fakeVaultStorage.createEmptyVaultCallCount);
+    }
+
+
+    /**
+     * Verifies that vault creation is rejected when the generated password
+     * verifier does not contain exactly 32 bytes.
+     *
+     * <p>The VaultMetadata model requires a verifier with a fixed length
+     * of 32 bytes. An invalid verifier must therefore be rejected before
+     * metadata is persisted or the vault is created.</p>
+     *
+     * <p>This test verifies that the application service does not allow
+     * invalid cryptographic metadata to reach persistent storage.</p>
+     */
+    @Test
+    void shouldRejectInvalidGeneratedPasswordVerifier() {
+
+        // Arrange
+
+        // Configure the fake verifier generator to return an invalid
+        // 16-byte verifier instead of the expected 32-byte verifier.
+        fakePasswordVerifierGenerator.generatedVerifierLength = 16;
+
+        // Act
+
+        // Attempt to create a vault and verify that an
+        // IllegalArgumentException is thrown by VaultMetadata.
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> vaultService.createVault(
+                        "test-master-password".toCharArray()
+                )
+        );
+
+        // Assert
+
+        // Verify that the exception contains the expected message.
+        assertEquals(
+                "Password verifier must contain exactly 32 bytes.",
+                exception.getMessage()
+        );
+
+        // Verify that the vault existence check was performed once.
+        assertEquals(1, fakeVaultStorage.existsCallCount);
+
+        // Verify that the metadata existence check was performed once.
+        assertEquals(1, fakeVaultMetadataStorage.existsCallCount);
+
+        // Verify that salt generation was attempted once.
+        assertEquals(1, fakeSaltGenerator.generateSaltCallCount);
+
+        // Verify that password verifier generation was attempted once.
+        assertEquals(1, fakePasswordVerifierGenerator.generateVerifierCallCount);
+
+        // Verify that metadata was not saved.
+        assertEquals(0, fakeVaultMetadataStorage.saveCallCount);
+
+        // Verify that the vault was not created.
+        assertEquals(0, fakeVaultStorage.createEmptyVaultCallCount);
+    }
+
+    /**
+     * Verifies that an I/O exception during metadata persistence
+     * is wrapped in an UncheckedIOException.
+     *
+     * <p>If metadata cannot be saved, vault creation must stop immediately.
+     * The service must not attempt to create the vault or perform rollback,
+     * because the metadata save operation did not complete successfully.</p>
+     *
+     * <p>The original IOException must be preserved as the cause
+     * of the resulting UncheckedIOException.</p>
+     */
+    @Test
+    void shouldWrapIOExceptionWhenMetadataSavingFails() {
+
+        // Arrange
+
+        // Configure the fake metadata storage to simulate a persistence failure.
+        IOException expectedCause = new IOException("Simulated metadata save failure.");
+        fakeVaultMetadataStorage.saveException = expectedCause;
+
+        // Act
+
+        // Attempt to create a vault and verify that the checked IOException
+        // is converted into an UncheckedIOException.
+        UncheckedIOException exception = assertThrows(
+                UncheckedIOException.class,
+                () -> vaultService.createVault(
+                        "test-master-password".toCharArray()
+                )
+        );
+
+        // Assert
+
+        // Verify that the exception contains the expected message.
+        assertEquals(
+                "Failed to save vault metadata.",
+                exception.getMessage()
+        );
+
+        // Verify that the original IOException is preserved as the cause.
+        assertSame(expectedCause, exception.getCause());
+
+        // Verify that the vault existence check was performed once.
+        assertEquals(1, fakeVaultStorage.existsCallCount);
+
+        // Verify that the metadata existence check was performed once.
+        assertEquals(1, fakeVaultMetadataStorage.existsCallCount);
+
+        // Verify that salt generation was attempted once.
+        assertEquals(1, fakeSaltGenerator.generateSaltCallCount);
+
+        // Verify that password verifier generation was attempted once.
+        assertEquals(1, fakePasswordVerifierGenerator.generateVerifierCallCount);
+
+        // Verify that metadata saving was attempted once.
+        assertEquals(1, fakeVaultMetadataStorage.saveCallCount);
+
+        // Verify that no metadata was stored.
+        assertNull(fakeVaultMetadataStorage.metadata);
+
+        // Verify that no rollback deletion was attempted.
+        assertEquals(0, fakeVaultMetadataStorage.deleteCallCount);
+
+        // Verify that vault creation was never attempted.
+        assertEquals(0, fakeVaultStorage.createEmptyVaultCallCount);
+    }
+
+    /**
+     * Verifies that metadata is deleted when vault file creation fails.
+     *
+     * <p>Metadata is saved before the vault file is created. If vault
+     * creation fails, the service must attempt to remove the metadata
+     * as a rollback operation.</p>
+     *
+     * <p>This test verifies that the original vault creation exception
+     * is preserved and that the rollback successfully removes metadata.</p>
+     */
+    @Test
+    void shouldRollbackMetadataWhenVaultCreationFails() {
+
+        // Arrange
+
+        // Configure the fake vault storage to simulate a creation failure.
+        IOException expectedCause = new IOException("Simulated vault creation failure.");
+        fakeVaultStorage.creationException = expectedCause;
+
+        // Act
+
+        // Attempt to create the vault and capture the resulting exception.
+        UncheckedIOException exception = assertThrows(
+                UncheckedIOException.class,
+                () -> vaultService.createVault(
+                        "test-master-password".toCharArray()
+                )
+        );
+
+        // Assert
+
+        // Verify that the exception contains the expected message.
+        assertEquals("Failed to create the vault.", exception.getMessage());
+
+        // Verify that the original creation exception is preserved.
+        assertSame(expectedCause, exception.getCause());
+
+        // Verify that metadata saving was attempted once.
+        assertEquals(1, fakeVaultMetadataStorage.saveCallCount);
+
+        // Verify that metadata deletion was attempted once as rollback.
+        assertEquals(1, fakeVaultMetadataStorage.deleteCallCount);
+
+        // Verify that the metadata was successfully removed.
+        assertNull(fakeVaultMetadataStorage.metadata);
+
+        // Verify that vault creation was attempted once.
+        assertEquals(1, fakeVaultStorage.createEmptyVaultCallCount);
+    }
+
+
+    /**
+     * Verifies that a rollback failure is preserved as a suppressed exception.
+     *
+     * <p>If vault creation fails and metadata deletion also fails,
+     * the original vault creation exception must remain the primary cause.</p>
+     *
+     * <p>The rollback exception must be attached to the original exception
+     * as a suppressed exception, so that both failures remain available
+     * for diagnosis.</p>
+     */
+    @Test
+    void shouldPreserveRollbackFailureAsSuppressedException() {
+
+        // Arrange
+
+        // Configure the fake vault storage to simulate a creation failure.
+        IOException creationException =
+                new IOException("Simulated vault creation failure.");
+
+        fakeVaultStorage.creationException = creationException;
+
+        // Configure the fake metadata storage to simulate a rollback failure.
+        IOException rollbackException =
+                new IOException("Simulated metadata rollback failure.");
+
+        fakeVaultMetadataStorage.deleteException = rollbackException;
+
+        // Act
+
+        // Attempt to create the vault and capture the resulting exception.
+        UncheckedIOException exception = assertThrows(
+                UncheckedIOException.class,
+                () -> vaultService.createVault(
+                        "test-master-password".toCharArray()
+                )
+        );
+
+        // Assert
+
+        // Verify that the vault creation failure remains the primary cause.
+        assertSame(creationException, exception.getCause());
+
+        // Verify that the rollback failure is preserved as a suppressed exception.
+        assertArrayEquals(
+                new Throwable[]{rollbackException},
+                creationException.getSuppressed()
+        );
+
+        // Verify that metadata saving was attempted once.
+        assertEquals(1, fakeVaultMetadataStorage.saveCallCount);
+
+        // Verify that metadata deletion was attempted once.
+        assertEquals(1, fakeVaultMetadataStorage.deleteCallCount);
+
+        // Verify that metadata remains stored because deletion failed.
+        assertNotNull(fakeVaultMetadataStorage.metadata);
+
+        // Verify that vault creation was attempted once.
+        assertEquals(1, fakeVaultStorage.createEmptyVaultCallCount);
+    }
+
+    /**
+     * Verifies that vault creation rejects a null master password.
+     *
+     * <p>A master password is mandatory when creating a protected vault.
+     * The service must reject a null password before generating any
+     * cryptographic material or attempting metadata persistence.</p>
+     */
+    @Test
+    void shouldRejectNullMasterPassword() {
+
+        // Arrange
+
+        // No additional configuration is required.
+        // The test will provide a null master password directly.
+
+        // Act & Assert
+
+        // Verify that a null master password is rejected.
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> vaultService.createVault(null)
+        );
+
+        // Verify that salt generation was never attempted.
+        assertEquals(0, fakeSaltGenerator.generateSaltCallCount);
+
+        // Verify that password verifier generation was never attempted.
+        assertEquals(0, fakePasswordVerifierGenerator.generateVerifierCallCount);
+
+        // Verify that metadata was never saved.
+        assertEquals(0, fakeVaultMetadataStorage.saveCallCount);
+
+        // Verify that vault creation was never attempted.
+        assertEquals(0, fakeVaultStorage.createEmptyVaultCallCount);
+    }
+
+    /**
+     * Verifies that vault creation rejects an empty master password.
+     *
+     * <p>An empty password does not provide a valid authentication
+     * secret. The service must reject it before generating salt,
+     * generating a password verifier, or saving metadata.</p>
+     */
+    @Test
+    void shouldRejectEmptyMasterPassword() {
+
+        // Arrange
+
+        // Create an empty character array to represent an empty password.
+        char[] emptyPassword = new char[0];
+
+        // Act & Assert
+
+        // Verify that an empty master password is rejected.
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> vaultService.createVault(emptyPassword)
+        );
+
+        // Verify that salt generation was never attempted.
+        assertEquals(0, fakeSaltGenerator.generateSaltCallCount);
+
+        // Verify that password verifier generation was never attempted.
+        assertEquals(0, fakePasswordVerifierGenerator.generateVerifierCallCount);
+
+        // Verify that metadata was never saved.
+        assertEquals(0, fakeVaultMetadataStorage.saveCallCount);
+
+        // Verify that vault creation was never attempted.
+        assertEquals(0, fakeVaultStorage.createEmptyVaultCallCount);
+    }
+
+    /**
+     * Verifies that vault creation rejects a master password
+     * containing only whitespace characters.
+     *
+     * <p>A password containing only whitespace must be rejected
+     * before generating cryptographic material or saving metadata.</p>
+     */
+    @Test
+    void shouldRejectWhitespaceOnlyMasterPassword() {
+
+        // Arrange
+
+        // Create a password containing only whitespace characters.
+        char[] whitespacePassword = "     ".toCharArray();
+
+        // Act & Assert
+
+        // Verify that a whitespace-only master password is rejected.
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> vaultService.createVault(whitespacePassword)
+        );
+
+        // Verify that salt generation was never attempted.
+        assertEquals(0, fakeSaltGenerator.generateSaltCallCount);
+
+        // Verify that password verifier generation was never attempted.
+        assertEquals(0, fakePasswordVerifierGenerator.generateVerifierCallCount);
+
+        // Verify that metadata was never saved.
+        assertEquals(0, fakeVaultMetadataStorage.saveCallCount);
+
+        // Verify that vault creation was never attempted.
+        assertEquals(0, fakeVaultStorage.createEmptyVaultCallCount);
+    }
+
+    /**
+     * Verifies that the temporary salt array passed to the password verifier
+     * generator is cleared after the vault creation operation completes.
+     *
+     * <p>VaultService creates a defensive copy of the generated salt and passes
+     * another copy to PasswordVerifierGenerator. Since the generator does not
+     * need to retain that temporary array after generating the verifier, the
+     * service should clear it to reduce the lifetime of sensitive intermediate
+     * data in memory.</p>
+     *
+     * <p>The test keeps a reference to the array received by the fake generator.
+     * After createVault returns, it checks that every byte in that array has
+     * been overwritten with zero.</p>
+     */
+    @Test
+    void shouldClearTemporarySaltPassedToPasswordVerifierGenerator() {
+
+        // Arrange
+
+        // Create a valid master password for this test.
+        char[] masterPassword = "test-master-password".toCharArray();
+
+        // Create a valid salt that the fake salt generator will return.
+        byte[] generatedSalt = new byte[]{
+                1, 1, 1, 1, 1, 1, 1, 1,
+                1, 1, 1, 1, 1, 1, 1, 1
+        };
+
+        // Configure the fake salt generator with the test salt.
+        FakeSaltGenerator saltGenerator = new FakeSaltGenerator();
+        saltGenerator.customSalt = generatedSalt.clone();
+
+        // Create the fake password verifier generator.
+        FakePasswordVerifierGenerator verifierGenerator =
+                new FakePasswordVerifierGenerator();
+
+        // Create the fake storage dependencies.
+        FakeVaultStorage vaultStorage = new FakeVaultStorage();
+        FakeVaultMetadataStorage metadataStorage =
+                new FakeVaultMetadataStorage();
+
+        // Inject all dependencies into the service.
+        VaultService vaultService = new VaultService(
+                vaultStorage,
+                saltGenerator,
+                metadataStorage,
+                verifierGenerator
+        );
+
+        // Act
+
+        // Create the vault using the test master password.
+        vaultService.createVault(masterPassword);
+
+        // Assert
+
+        // Retrieve the exact temporary salt array received by the generator.
+        byte[] receivedSalt = verifierGenerator.receivedSalt;
+
+        // Verify that the fake generator received a salt array.
+        assertNotNull(receivedSalt);
+
+        // Verify that every byte in the received array was cleared.
+        assertArrayEquals(new byte[16], receivedSalt);
+    }
+
+
+    /**
+     * Verifies that the temporary password verifier array is cleared
+     * after the VaultMetadata object has been created.
+     *
+     * <p>VaultMetadata creates a defensive copy of the supplied password
+     * verifier. Therefore, VaultService no longer needs to retain the
+     * original verifier array after constructing the metadata object.</p>
+     *
+     * <p>The test keeps a reference to the verifier array returned by
+     * the fake generator. After vault creation completes, it verifies
+     * that the original array has been overwritten with zeros.</p>
+     *
+     * <p>The test also verifies that the metadata storage still receives
+     * valid verifier data. This ensures that clearing the temporary
+     * array does not modify the defensive copy retained by VaultMetadata.</p>
+     */
+    @Test
+    void shouldClearTemporaryPasswordVerifierAfterCreatingMetadata() {
+
+        // Arrange
+
+        // Create a fictional master password for this test.
+        char[] masterPassword = "test-master-password".toCharArray();
+
+        // Configure the fake salt generator with a valid salt.
+        FakeSaltGenerator saltGenerator = new FakeSaltGenerator();
+        saltGenerator.customSalt = new byte[]{
+                1, 1, 1, 1, 1, 1, 1, 1,
+                1, 1, 1, 1, 1, 1, 1, 1
+        };
+
+        // Configure the fake verifier generator.
+        FakePasswordVerifierGenerator verifierGenerator =
+                new FakePasswordVerifierGenerator();
+
+        // Create the fake storage dependencies.
+        FakeVaultStorage vaultStorage = new FakeVaultStorage();
+        FakeVaultMetadataStorage metadataStorage =
+                new FakeVaultMetadataStorage();
+
+        // Inject all dependencies into the service.
+        VaultService vaultService = new VaultService(
+                vaultStorage,
+                saltGenerator,
+                metadataStorage,
+                verifierGenerator
+        );
+
+        // Act
+
+        // Create the vault using the fictional master password.
+        vaultService.createVault(masterPassword);
+
+        // Assert
+
+        // Verify that the verifier generator returned an array.
+        assertNotNull(verifierGenerator.generatedVerifier);
+
+        // Verify that the original verifier array was cleared.
+        assertArrayEquals(
+                new byte[32],
+                verifierGenerator.generatedVerifier,
+                "The temporary password verifier array must be cleared."
+        );
+
+        // Verify that metadata was successfully saved.
+        assertNotNull(metadataStorage.metadata);
+
+        // Create the expected verifier retained by VaultMetadata.
+        // The fake generator initially fills the verifier with byte value 1.
+        byte[] expectedVerifier = new byte[32];
+        Arrays.fill(expectedVerifier, (byte) 1);
+
+        // Verify that metadata retains its own defensive copy.
+        assertArrayEquals(
+                expectedVerifier,
+                metadataStorage.metadata.passwordVerifier(),
+                "Metadata must retain its own copy of the original verifier."
+        );
+    }
+
+
+    /**
+     * Verifies that the temporary salt array returned by the salt generator
+     * is cleared after the vault creation process completes.
+     *
+     * <p>The fake salt generator returns a defensive copy of its configured
+     * salt and retains a reference to that returned array.</p>
+     *
+     * <p>The test verifies that VaultService clears this temporary array
+     * while preserving the salt stored in VaultMetadata. The metadata
+     * object must retain its own defensive copy of the original salt.</p>
+     */
+    @Test
+    void shouldClearTemporaryGeneratedSaltAfterCreatingVault() {
+
+        // Arrange
+
+        // Create a fictional master password for this test.
+        char[] masterPassword = "test-master-password".toCharArray();
+
+        // Configure the fake salt generator with a valid salt.
+        FakeSaltGenerator saltGenerator = new FakeSaltGenerator();
+        saltGenerator.customSalt = new byte[]{
+                1, 1, 1, 1, 1, 1, 1, 1,
+                1, 1, 1, 1, 1, 1, 1, 1
+        };
+
+        // Configure the fake verifier generator.
+        FakePasswordVerifierGenerator verifierGenerator =
+                new FakePasswordVerifierGenerator();
+
+        // Create the fake storage dependencies.
+        FakeVaultStorage vaultStorage = new FakeVaultStorage();
+        FakeVaultMetadataStorage metadataStorage =
+                new FakeVaultMetadataStorage();
+
+        // Inject all dependencies into the service.
+        VaultService vaultService = new VaultService(
+                vaultStorage,
+                saltGenerator,
+                metadataStorage,
+                verifierGenerator
+        );
+
+        // Act
+
+        // Create the vault using the fictional master password.
+        vaultService.createVault(masterPassword);
+
+        // Assert
+
+        // Verify that the salt generator returned an array.
+        assertNotNull(saltGenerator.lastReturnedSalt);
+
+        // Verify that the original generated salt array was cleared.
+        assertArrayEquals(
+                new byte[16],
+                saltGenerator.lastReturnedSalt,
+                "The temporary generated salt array must be cleared."
+        );
+
+        // Verify that metadata was successfully saved.
+        assertNotNull(metadataStorage.metadata);
+
+        // Verify that metadata retains its own defensive copy of the original salt.
+        assertArrayEquals(
+                saltGenerator.customSalt,
+                metadataStorage.metadata.salt(),
+                "Metadata must retain its own copy of the original salt."
+        );
+    }
+
+    /**
+     * Verifies that temporary cryptographic arrays are cleared when
+     * metadata persistence fails during vault creation.
+     *
+     * <p>The fake metadata storage is configured to throw an IOException
+     * when the service attempts to save the metadata.</p>
+     *
+     * <p>Even though vault creation fails, the service must clear the
+     * temporary salt and password verifier arrays. The original password
+     * array must remain unchanged because it belongs to the caller.</p>
+     *
+     * @throws IOException if the simulated metadata storage operation fails
+     */
+    @Test
+    void shouldClearTemporaryArraysWhenMetadataSavingFails() {
+
+        // Arrange
+
+        // Create a fictional master password owned by the test.
+        char[] masterPassword = "test-master-password".toCharArray();
+        char[] originalPassword = masterPassword.clone();
+
+        // Configure the fake salt generator with a valid salt.
+        FakeSaltGenerator saltGenerator = new FakeSaltGenerator();
+        saltGenerator.customSalt = new byte[]{
+                1, 1, 1, 1, 1, 1, 1, 1,
+                1, 1, 1, 1, 1, 1, 1, 1
+        };
+
+        // Configure the fake verifier generator.
+        FakePasswordVerifierGenerator verifierGenerator =
+                new FakePasswordVerifierGenerator();
+
+        // Configure metadata storage to simulate a persistence failure.
+        FakeVaultMetadataStorage metadataStorage =
+                new FakeVaultMetadataStorage();
+        metadataStorage.throwIOExceptionOnSave = true;
+
+        // Create the fake vault storage.
+        FakeVaultStorage vaultStorage = new FakeVaultStorage();
+
+        // Inject all dependencies into the service.
+        VaultService vaultService = new VaultService(
+                vaultStorage,
+                saltGenerator,
+                metadataStorage,
+                verifierGenerator
+        );
+
+        // Act
+
+        // Assert that metadata persistence failure is reported.
+        assertThrows(
+                UncheckedIOException.class,
+                () -> vaultService.createVault(masterPassword)
+        );
+
+        // Verify that the generated salt array was cleared.
+        assertArrayEquals(
+                new byte[16],
+                saltGenerator.lastReturnedSalt,
+                "The generated salt array must be cleared after failure."
+        );
+
+        // Verify that the temporary password verifier array was cleared.
+        assertNotNull(verifierGenerator.generatedVerifier);
+        assertArrayEquals(
+                new byte[32],
+                verifierGenerator.generatedVerifier,
+                "The temporary password verifier must be cleared after failure."
+        );
+
+        // Verify that the caller-owned password array remains unchanged.
+        assertArrayEquals(
+                originalPassword,
+                masterPassword,
+                "The caller-owned master password must remain unchanged."
+        );
+
+        // Verify that vault creation was never attempted.
+        assertFalse(vaultStorage.created);
+    }
+
+
+    /**
+     * Verifies that the temporary vault salt is cleared after successful vault creation.
+     */
+    @Test
+    void shouldClearTemporaryVaultSaltAfterCreatingVault() {
+        // Arrange: configure a non-zero salt to make the cleanup check meaningful.
+        fakeSaltGenerator.customSalt = new byte[] {
+                1, 2, 3, 4, 5, 6, 7, 8,
+                9, 10, 11, 12, 13, 14, 15, 16
+        };
+
+        char[] masterPassword = "TestMasterPassword123!".toCharArray();
+
+        // Act: create the vault using the master password.
+        vaultService.createVault(masterPassword);
+
+        // Assert: verify that the salt passed to the vault storage was cleared.
+        assertArrayEquals(
+                new byte[16],
+                fakeVaultStorage.receivedSalt
+        );
+    }
+
+    /**
+     * Verifies that the original salt returned by the salt generator
+     * is cleared after successfully creating a vault without a master password.
+     */
+    @Test
+    void shouldClearTemporaryGeneratedSaltAfterCreatingVaultWithoutMasterPassword() {
+
+        // Arrange
+
+        // Create fake dependencies to observe the vault creation process.
+        FakeVaultStorage fakeVaultStorage = new FakeVaultStorage();
+        FakeSaltGenerator fakeSaltGenerator = new FakeSaltGenerator();
+
+        FakeVaultMetadataStorage fakeVaultMetadataStorage =
+                new FakeVaultMetadataStorage();
+
+        FakePasswordVerifierGenerator fakePasswordVerifierGenerator =
+                new FakePasswordVerifierGenerator();
+
+        // Configure a non-zero salt to make the test meaningful.
+        fakeSaltGenerator.customSalt = new byte[]{
+                1, 2, 3, 4, 5, 6, 7, 8,
+                9, 10, 11, 12, 13, 14, 15, 16
+        };
+
+        // Preserve the expected original salt for later comparison.
+        byte[] expectedSalt = fakeSaltGenerator.customSalt.clone();
+
+        // Create the service using the fake dependencies.
+        VaultService vaultService = new VaultService(
+                fakeVaultStorage,
+                fakeSaltGenerator,
+                fakeVaultMetadataStorage,
+                fakePasswordVerifierGenerator
+        );
+
+        // Act
+
+        // Create a vault without supplying a master password.
+        vaultService.createVault();
+
+        // Assert
+
+        // Verify that the vault was successfully created.
+        assertTrue(fakeVaultStorage.created);
+
+        // Verify that the original generated salt array was cleared.
+        assertArrayEquals(
+                new byte[16],
+                fakeSaltGenerator.lastReturnedSalt
+        );
+
+        // Verify that storage preserved the original salt values.
+        assertArrayEquals(
+                expectedSalt,
+                fakeVaultStorage.savedSalt
+        );
+    }
+
+
+    /**
+     * Verifies that the temporary salt array passed to vault storage
+     * is cleared after successfully creating a vault.
+     */
+    @Test
+    void shouldClearTemporaryVaultSaltAfterCreatingVaultWithoutMasterPassword() {
+        // Arrange: configure a salt with non-zero values so that the test
+        // can verify that the temporary array is actually cleared.
+        fakeSaltGenerator.customSalt = new byte[] {
+                1, 2, 3, 4, 5, 6, 7, 8,
+                9, 10, 11, 12, 13, 14, 15, 16
+        };
+
+        // Act: create the vault without providing a master password.
+        vaultService.createVault();
+
+        // Assert: verify that the temporary salt passed to the vault storage
+        // has been cleared after the operation.
+        assertArrayEquals(
+                new byte[16],
+                fakeVaultStorage.receivedSalt
+        );
+    }
+
+
+    /**
+     * Verifies that temporary salt arrays are cleared even when
+     * vault creation fails with an IOException.
+     */
+    @Test
+    void shouldClearTemporaryArraysWhenVaultCreationFails() {
+        // Arrange
+        byte[] customSalt = new byte[] {
+                1, 2, 3, 4, 5, 6, 7, 8,
+                9, 10, 11, 12, 13, 14, 15, 16
+        };
+
+        byte[] expectedSalt = customSalt.clone();
+
+        FakeSaltGenerator saltGenerator = new FakeSaltGenerator();
+        saltGenerator.customSalt = customSalt;
+
+        FakeVaultStorage vaultStorage = new FakeVaultStorage();
+        vaultStorage.creationException = new IOException("Storage failure.");
+
+        FakeVaultMetadataStorage metadataStorage =
+                new FakeVaultMetadataStorage();
+
+        FakePasswordVerifierGenerator verifierGenerator =
+                new FakePasswordVerifierGenerator();
+
+        VaultService vaultService = new VaultService(
+                vaultStorage,
+                saltGenerator,
+                metadataStorage,
+                verifierGenerator
+        );
+
+        char[] masterPassword = "TestPassword123!".toCharArray();
+
+        // Act
+        UncheckedIOException exception = assertThrows(
+                UncheckedIOException.class,
+                () -> vaultService.createVault(masterPassword)
+        );
+
+        // Assert
+        assertEquals(
+                "Failed to create the vault.",
+                exception.getMessage()
+        );
+
+        // The original generated salt must be cleared.
+        assertArrayEquals(
+                new byte[16],
+                saltGenerator.lastReturnedSalt
+        );
+
+        // The temporary salt passed to vault storage must be cleared.
+        assertArrayEquals(
+                new byte[16],
+                vaultStorage.receivedSalt
+        );
+
+        assertFalse(vaultStorage.created);
+
+        // Metadata deletion must have been attempted during rollback.
+        assertEquals(1, metadataStorage.deleteCallCount);
+
+        // Metadata must no longer be available after rollback.
+        assertNull(metadataStorage.metadata);
+
+        // The metadata object must still contain the original salt.
+        assertNotNull(metadataStorage.savedMetadata);
+        assertArrayEquals(
+                expectedSalt,
+                metadataStorage.savedMetadata.salt()
+        );
+    }
+
 
 
 }

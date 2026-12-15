@@ -1215,6 +1215,100 @@ class VaultFileStorageTest {
     }
 
 
+    /**
+     * Verifies that createEmptyVault() creates a valid empty vault file.
+     *
+     * <p>The newly created vault must contain the supplied salt,
+     * use format version 1 and start with an empty credential list.</p>
+     *
+     * @throws IOException if an error occurs while creating or loading the vault
+     */
+    @Test
+    void shouldCreateEmptyVaultWithSuppliedSalt() throws IOException {
+
+        // Arrange
+
+        // Create a non-zero 16-byte salt for predictable test data.
+        byte[] salt = new byte[16];
+        Arrays.fill(salt, (byte) 7);
+
+        // Act
+
+        // Create and persist the initial empty vault.
+        vaultFileStorage.createEmptyVault(salt);
+
+        // Load the persisted vault to inspect its contents.
+        VaultFile loadedVault = vaultFileStorage.load();
+
+        // Assert
+
+        // Verify that the vault file was created.
+        assertTrue(
+                vaultFileStorage.exists(),
+                "The vault file should exist after creating an empty vault."
+        );
+
+        // Verify that the initial format version is correct.
+        assertEquals(
+                1,
+                loadedVault.formatVersion(),
+                "The initial vault format version should be 1."
+        );
+
+        // Verify that the supplied salt was preserved.
+        assertArrayEquals(
+                salt,
+                loadedVault.salt(),
+                "The created vault should contain the supplied salt."
+        );
+
+        // Verify that the new vault contains no credentials.
+        assertTrue(
+                loadedVault.credentials().isEmpty(),
+                "A newly created vault should contain no credentials."
+        );
+    }
+
+    /**
+     * Verifies that createEmptyVault() does not overwrite an existing vault.
+     *
+     * @throws IOException if an error occurs while creating or reading the vault
+     */
+    @Test
+    void shouldNotOverwriteExistingVaultWhenCreatingEmptyVault() throws IOException {
+
+        // Arrange
+
+        // Create an initial vault with a known salt.
+        byte[] originalSalt = new byte[16];
+        Arrays.fill(originalSalt, (byte) 3);
+
+        vaultFileStorage.createEmptyVault(originalSalt);
+
+        // Keep a copy of the original file contents.
+        String originalContent = Files.readString(vaultFilePath);
+
+        // Prepare a different salt for the attempted second creation.
+        byte[] newSalt = new byte[16];
+        Arrays.fill(newSalt, (byte) 7);
+
+        // Act & Assert
+
+        // Creating another vault at the same location must fail.
+        assertThrows(
+                IOException.class,
+                () -> vaultFileStorage.createEmptyVault(newSalt),
+                "Creating a vault should fail when a vault already exists."
+        );
+
+        // Verify that the original file contents remain unchanged.
+        assertEquals(
+                originalContent,
+                Files.readString(vaultFilePath),
+                "The existing vault file should not be overwritten."
+        );
+    }
+
 
 
 }
