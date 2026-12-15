@@ -1,8 +1,10 @@
 
-package com.passwordmanager.infrastructure.security;
+package com.passwordmanager.application.service;
 
 // Import JUnit 5's Test annotation to identify individual test methods.
 import org.junit.jupiter.api.Test;
+
+import com.passwordmanager.application.port.MasterKeyDerivation;
 
 // Import SecretKey to represent the AES encryption key managed by VaultSession.
 import javax.crypto.SecretKey;
@@ -80,7 +82,7 @@ class VaultSessionTest {
      * allowing tests to verify that VaultSession passes the correct
      * master password and salt.</p>
      */
-    private static class FakeMasterKeyDeriver extends MasterKeyDeriver {
+    private static class FakeMasterKeyDeriver implements MasterKeyDerivation {
 
         // Predefined AES key returned when key derivation succeeds.
         // A 32-byte array represents a 256-bit AES key.
@@ -193,7 +195,7 @@ class VaultSessionTest {
     void shouldRejectNullMasterKeyDeriver() {
 
         // Arrange: prepare a null reference instead of a key deriver.
-        MasterKeyDeriver masterKeyDeriver = null;
+        MasterKeyDerivation masterKeyDeriver = null;
 
         // Act and Assert: verify that construction throws NullPointerException.
         NullPointerException exception = assertThrows(
@@ -203,7 +205,7 @@ class VaultSessionTest {
 
         // Verify the exception message.
         assertEquals(
-                "MasterKeyDeriver must not be null.",
+                "Master key derivation must not be null.",
                 exception.getMessage()
         );
     }

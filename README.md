@@ -2,11 +2,11 @@
 
 [🇬🇧 English](./README.md) · [🇪🇸 Español](./README.es.md)
 
-A multiplatform password manager currently under development as a **Java 17 command-line application**.
+A multiplatform password manager currently under development as a **Java 17 application**.
 
-The long-term goal is to evolve the project into a desktop and mobile application with a shared graphical interface using Flutter and Dart.
+The initial implementation focuses on a secure application core, with a command-line interface planned for a future stage. The long-term goal is to evolve the project into a desktop and mobile application with a shared graphical interface using Flutter and Dart.
 
-The project focuses on secure credential management, Clean Architecture, separation of responsibilities and maintainable software design.
+The project emphasizes secure credential management, Clean Architecture, separation of responsibilities and maintainable software design.
 
 > 🚧 **Project status: In development**
 >
@@ -23,11 +23,14 @@ The project focuses on secure credential management, Clean Architecture, separat
 | Architecture | Clean Architecture |
 | Encryption | AES-256-GCM |
 | Key derivation | PBKDF2-HMAC-SHA-256 |
-| Password verification | Implemented and integrated into vault creation |
-| Vault metadata | JSON persistence implemented |
+| Password verification | Implemented |
+| Vault creation | Implemented with metadata persistence and rollback handling |
+| Vault authentication and unlocking | Implemented in `VaultService` |
+| Session management | Locked and unlocked states implemented |
+| Vault metadata | JSON file persistence implemented |
 | Vault persistence | JSON file storage implemented |
 | Credential persistence | Encrypted credential repository implemented |
-| Testing | JUnit 5 |
+| Testing | JUnit 5 — 280 tests passing |
 | User interface | Command-line interface planned |
 | Cross-platform GUI | Flutter and Dart planned |
 
@@ -47,11 +50,15 @@ The project focuses on secure credential management, Clean Architecture, separat
 
 ### Application layer
 
-- `VaultService` for coordinating vault creation.
-- Validation of master passwords and generated salts.
-- Password-verifier generation during master-password-based vault creation.
+- `VaultService` for vault creation and unlocking.
+- Master-password validation.
+- Secure salt and password-verifier generation.
 - Persistence of vault security metadata.
-- Compensating metadata deletion when vault creation fails.
+- Coordinated vault and metadata creation.
+- Compensating metadata deletion if vault creation fails.
+- Password authentication against stored metadata.
+- Master-key derivation only after successful password verification.
+- `VaultSession` creation after successful authentication.
 - Storage errors translated into unchecked application exceptions.
 
 ### Security
@@ -61,11 +68,11 @@ The project focuses on secure credential management, Clean Architecture, separat
 - PBKDF2-HMAC-SHA-256 master-key derivation.
 - 256-bit derived encryption keys.
 - Cryptographically secure 16-byte salt generation.
-- Password-verifier generation and verification.
+- Separate password-verifier generation and verification.
 - 600,000 PBKDF2 iterations and 256-bit verifier output.
 - Dedicated domain-separation label for password verification.
 - Constant-time comparison through `MessageDigest.isEqual()`.
-- Defensive handling and cleanup of temporary sensitive arrays where possible.
+- Defensive copying and cleanup of temporary sensitive arrays where possible.
 
 ### Persistence
 
@@ -97,7 +104,7 @@ Current parameters:
 - 16-byte random salt.
 - 256-bit derived key.
 
-The salt is generated when creating a vault and must be reused when deriving the key during future unlock operations.
+The salt is generated when creating a vault and stored in its metadata. The same salt must be reused when deriving the key during future unlock operations.
 
 ### Password verification
 
@@ -111,6 +118,8 @@ It uses:
 - A dedicated authentication domain-separation label.
 
 The separate derivation distinguishes password verification from master-key derivation.
+
+During vault unlocking, the stored verifier is checked before the master encryption key is derived.
 
 ### Credential encryption
 
@@ -154,7 +163,9 @@ Infrastructure adapters implement those contracts.
 |---|---|---|
 | `VaultStorage` | `VaultFileStorage` | Vault file operations. |
 | `SaltGenerator` | `MasterKeyDeriver` | Secure salt generation. |
+| `MasterKeyDerivation` | `MasterKeyDeriver` | Master-key derivation. |
 | `PasswordVerifierGenerator` | `PasswordVerifier` | Password-verifier generation. |
+| `PasswordVerification` | `PasswordVerifier` | Password verification. |
 | `VaultMetadataStorage` | `VaultMetadataFileStorage` | Security metadata persistence. |
 
 This separation allows application services to be tested with fake implementations and keeps business rules independent of filesystem and cryptographic implementations.
@@ -206,6 +217,8 @@ This reduces the risk of partially written files, but the fallback does not prov
 
 The project uses **JUnit 5** for unit tests and component-level validation.
 
+**Current test suite: 280 tests passing.**
+
 Tests follow the **Arrange – Act – Assert (AAA)** pattern:
 
 1. **Arrange:** Prepare dependencies and test data.
@@ -217,13 +230,16 @@ Tests follow the **Arrange – Act – Assert (AAA)** pattern:
 The test suite covers the main domain, application, security and persistence components, including:
 
 - Domain model validation and defensive copying.
-- Vault creation and application-level error handling.
+- Vault creation, unlocking and authentication.
+- Application-level error handling and rollback scenarios.
 - Master-key derivation and salt generation.
 - Password-verifier generation and verification.
+- Temporary sensitive-array cleanup.
 - AES-GCM encryption and decryption.
 - JSON serialization and deserialization.
 - Vault and metadata file operations.
 - Encrypted credential persistence and retrieval.
+- Session locking and unlocking.
 
 Filesystem tests use temporary directories to avoid modifying real user data.
 
@@ -232,7 +248,7 @@ Filesystem tests use temporary directories to avoid modifying real user data.
 Run the complete test suite:
 
 ```bash
-mvn test
+mvn clean test
 ```
 
 Run an individual test class:
@@ -294,8 +310,6 @@ Cryptographic operations use Java's standard security APIs.
 
 ## 📂 Project structure
 
-## 📂 Project structure
-
 ```text
 password-manager/
 ├── src/
@@ -306,22 +320,22 @@ password-manager/
 │   │               ├── domain/
 │   │               │   ├── model/
 │   │               │   │   ├── Credential.java
-│   │               │   │   ├── VaultMetadata.java
-│   │               │   │   └── VaultSession.java
-│   │               │   │
+│   │               │   │   └── VaultMetadata.java
 │   │               │   └── repository/
 │   │               │       └── CredentialRepository.java
 │   │               │
 │   │               ├── application/
 │   │               │   ├── port/
+│   │               │   │   ├── MasterKeyDerivation.java
+│   │               │   │   ├── PasswordVerification.java
 │   │               │   │   ├── PasswordVerifierGenerator.java
 │   │               │   │   ├── SaltGenerator.java
 │   │               │   │   ├── VaultMetadataStorage.java
 │   │               │   │   └── VaultStorage.java
-│   │               │   │
 │   │               │   └── service/
 │   │               │       ├── CreateCredentialService.java
-│   │               │       └── VaultService.java
+│   │               │       ├── VaultService.java
+│   │               │       └── VaultSession.java
 │   │               │
 │   │               ├── infrastructure/
 │   │               │   ├── persistence/
@@ -333,7 +347,6 @@ password-manager/
 │   │               │   │   ├── VaultFileStorage.java
 │   │               │   │   ├── VaultJsonMapper.java
 │   │               │   │   └── VaultMetadataFileStorage.java
-│   │               │   │
 │   │               │   └── security/
 │   │               │       ├── CredentialEncryptor.java
 │   │               │       ├── MasterKeyDeriver.java
@@ -349,13 +362,11 @@ password-manager/
 │                   ├── domain/
 │                   │   └── model/
 │                   │       ├── CredentialTest.java
-│                   │       ├── VaultMetadataTest.java
-│                   │       └── VaultSessionTest.java
-│                   │
+│                   │       └── VaultMetadataTest.java
 │                   ├── application/
 │                   │   └── service/
-│                   │       └── VaultServiceTest.java
-│                   │
+│                   │       ├── VaultServiceTest.java
+│                   │       └── VaultSessionTest.java
 │                   └── infrastructure/
 │                       ├── persistence/
 │                       │   ├── EncryptedCredentialRepositoryTest.java
@@ -364,7 +375,6 @@ password-manager/
 │                       │   ├── VaultFileTest.java
 │                       │   ├── VaultJsonMapperTest.java
 │                       │   └── VaultMetadataFileStorageTest.java
-│                       │
 │                       └── security/
 │                           ├── CredentialEncryptorTest.java
 │                           ├── MasterKeyDeriverTest.java
@@ -375,9 +385,7 @@ password-manager/
 └── README.es.md
 ```
 
-**Note:** This tree shows the main classes and test classes currently identified in the project. The exact directory structure may evolve as development progresses.
-
-The package structure separates business models, application workflows, technical implementations and user interaction.
+**Note:** This tree reflects the project structure identified during development. It should be checked against the current repository if files or packages have changed.
 
 ---
 
@@ -410,7 +418,7 @@ mvn clean compile
 ### Run the tests
 
 ```bash
-mvn test
+mvn clean test
 ```
 
 ---
@@ -433,27 +441,22 @@ The project is being developed incrementally, following a security-first approac
 - [x] Implement PBKDF2 master-key derivation.
 - [x] Implement password-verifier generation and verification.
 - [x] Introduce domain separation for password verification.
-- [x] Implement initial vault creation and metadata persistence.
-- [x] Add vault and metadata deletion operations.
+- [x] Implement vault creation and metadata persistence.
+- [x] Implement compensating metadata deletion on vault creation failure.
+- [x] Implement password authentication against stored metadata.
+- [x] Implement vault unlocking and session creation after authentication.
+- [x] Implement vault and metadata deletion operations.
 - [x] Add unit tests for the implemented components.
+- [x] Reach 280 passing tests.
 
 </details>
 
 <details>
 <summary>🚧 Current and planned work</summary>
 
-### Vault lifecycle and authentication
-
-- [ ] Complete coordinated vault and metadata creation.
-- [ ] Complete failure handling and rollback scenarios.
-- [ ] Implement password authentication against stored metadata.
-- [ ] Complete vault unlocking.
-- [ ] Integrate successful authentication with `VaultSession`.
-- [ ] Implement reliable session locking and closure.
-
 ### Application and user interface
 
-- [ ] Complete application workflows.
+- [ ] Complete remaining application workflows.
 - [ ] Implement the command-line interface.
 - [ ] Add vault creation and unlocking commands.
 - [ ] Add credential management commands.
@@ -468,7 +471,7 @@ The project is being developed incrementally, following a security-first approac
 
 ### Hardening and release preparation
 
-- [ ] Perform a security review.
+- [ ] Perform an independent security review.
 - [ ] Review sensitive-data lifecycle management.
 - [ ] Implement backup and recovery workflows.
 - [ ] Improve error handling and logging.

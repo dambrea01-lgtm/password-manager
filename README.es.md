@@ -1,16 +1,16 @@
-# 🔐 Password Manager
+# 🔐 Gestor de Contraseñas
 
 [🇬🇧 English](./README.md) · [🇪🇸 Español](./README.es.md)
 
-Un gestor de contraseñas multiplataforma que actualmente se encuentra en desarrollo como una **aplicación de consola escrita en Java 17**.
+Un gestor de contraseñas multiplataforma actualmente en desarrollo como una **aplicación Java 17**.
 
-El objetivo a largo plazo es evolucionar el proyecto hacia una aplicación de escritorio y móvil con una interfaz gráfica compartida mediante Flutter y Dart.
+La implementación inicial se centra en un núcleo de aplicación seguro, con una interfaz de línea de comandos prevista para una futura etapa. El objetivo a largo plazo es evolucionar hacia una aplicación de escritorio y móvil con una interfaz gráfica compartida mediante Flutter y Dart.
 
-El proyecto se centra en la gestión segura de credenciales, Clean Architecture, separación de responsabilidades y un diseño de software fácil de mantener.
+El proyecto prioriza la gestión segura de credenciales, Clean Architecture, la separación de responsabilidades y un diseño de software mantenible.
 
 > 🚧 **Estado del proyecto: En desarrollo**
 >
-> Este es un proyecto educativo y todavía no está preparado para producción.
+> Este es un proyecto educativo y no está preparado para producción.
 > No lo utilices para almacenar contraseñas reales ni información sensible.
 
 ---
@@ -23,12 +23,15 @@ El proyecto se centra en la gestión segura de credenciales, Clean Architecture,
 | Arquitectura | Clean Architecture |
 | Cifrado | AES-256-GCM |
 | Derivación de claves | PBKDF2-HMAC-SHA-256 |
-| Verificación de contraseña | Implementada e integrada en la creación del vault |
-| Metadatos del vault | Persistencia JSON implementada |
-| Persistencia del vault | Almacenamiento en archivos JSON |
+| Verificación de contraseña | Implementada |
+| Creación del vault | Implementada con persistencia de metadatos y gestión de rollback |
+| Autenticación y desbloqueo | Implementados en `VaultService` |
+| Gestión de sesiones | Estados bloqueado y desbloqueado implementados |
+| Metadatos del vault | Persistencia en archivos JSON implementada |
+| Persistencia del vault | Almacenamiento en archivos JSON implementado |
 | Persistencia de credenciales | Repositorio de credenciales cifradas implementado |
-| Testing | JUnit 5 |
-| Interfaz de usuario | Interfaz de consola planificada |
+| Tests | JUnit 5 — 280 tests superados |
+| Interfaz de usuario | Interfaz de línea de comandos planificada |
 | Interfaz gráfica multiplataforma | Flutter y Dart planificados |
 
 <details>
@@ -38,39 +41,43 @@ El proyecto se centra en la gestión segura de credenciales, Clean Architecture,
 
 - Proyecto Java 17 configurado con Maven.
 - Estructura de paquetes basada en Clean Architecture.
-- Modelos de dominio con validación de entradas.
+- Modelos de dominio con validación de datos.
 - Entidad `Credential` con UUID y fecha de creación.
 - Record `VaultMetadata` con copias defensivas.
 - `VaultSession` para gestionar los estados bloqueado y desbloqueado.
-- Contratos de repositorio y puertos de aplicación.
+- Contratos de repositorios y puertos de aplicación.
 - Inyección de dependencias mediante constructores.
 
 ### Capa de aplicación
 
-- `VaultService` para coordinar la creación del vault.
-- Validación de contraseñas maestras y salts generados.
-- Generación del verificador de contraseña durante la creación del vault mediante contraseña maestra.
-- Persistencia de los metadatos de seguridad.
-- Eliminación compensatoria de los metadatos cuando falla la creación del vault.
-- Conversión de errores de almacenamiento en excepciones no comprobadas de aplicación.
+- `VaultService` para la creación y el desbloqueo del vault.
+- Validación de la contraseña maestra.
+- Generación segura de salts y verificadores de contraseña.
+- Persistencia de los metadatos de seguridad del vault.
+- Creación coordinada del vault y sus metadatos.
+- Eliminación compensatoria de los metadatos si falla la creación del vault.
+- Autenticación de la contraseña contra los metadatos almacenados.
+- Derivación de la clave maestra únicamente después de verificar correctamente la contraseña.
+- Creación de `VaultSession` después de una autenticación satisfactoria.
+- Conversión de errores de almacenamiento en excepciones de aplicación no verificadas.
 
 ### Seguridad
 
 - Cifrado autenticado AES-256-GCM.
 - Vectores de inicialización aleatorios de 12 bytes.
-- Derivación de la clave maestra mediante PBKDF2-HMAC-SHA-256.
+- Derivación de claves maestras mediante PBKDF2-HMAC-SHA-256.
 - Claves de cifrado derivadas de 256 bits.
 - Generación criptográficamente segura de salts de 16 bytes.
-- Generación y verificación de verificadores de contraseña.
-- 600.000 iteraciones PBKDF2 y una salida de verificación de 256 bits.
-- Etiqueta específica de separación de dominios para la verificación de contraseñas.
-- Comparación mediante `MessageDigest.isEqual()`.
-- Gestión defensiva y limpieza de arrays temporales sensibles cuando es posible.
+- Generación y verificación independiente de contraseñas mediante un verifier.
+- 600.000 iteraciones PBKDF2 y salida del verifier de 256 bits.
+- Etiqueta específica de separación de dominio para la verificación de contraseñas.
+- Comparación en tiempo constante mediante `MessageDigest.isEqual()`.
+- Copias defensivas y limpieza de arrays temporales sensibles cuando es posible.
 
 ### Persistencia
 
 - Serialización y deserialización JSON mediante Jackson.
-- `CredentialData` para transferir información entre el dominio y las representaciones de persistencia.
+- `CredentialData` para transferir información de credenciales entre el dominio y las representaciones de persistencia.
 - `EncryptedCredentialData` para almacenar entradas de credenciales cifradas.
 - `VaultFile` para representar la estructura persistida del vault.
 - `VaultFileStorage` para las operaciones sobre el archivo del vault.
@@ -78,7 +85,7 @@ El proyecto se centra en la gestión segura de credenciales, Clean Architecture,
 - `InMemoryCredentialRepository`.
 - `EncryptedCredentialRepository`.
 - Comprobación de existencia, creación, carga y eliminación de archivos.
-- Creación automática de directorios padre.
+- Creación de directorios padre cuando no existen.
 - Escritura y limpieza de archivos temporales.
 - Intentos de reemplazo atómico cuando el sistema de archivos lo permite.
 
@@ -97,20 +104,22 @@ Parámetros actuales:
 - Salt aleatorio de 16 bytes.
 - Clave derivada de 256 bits.
 
-El salt se genera al crear un vault y debe reutilizarse cuando se derive la clave durante futuros desbloqueos.
+El salt se genera al crear el vault y se almacena en sus metadatos. Debe reutilizarse al derivar la clave durante futuros desbloqueos.
 
 ### Verificación de contraseña
 
-`PasswordVerifier` genera y verifica un valor independiente para la comprobación de contraseñas.
+`PasswordVerifier` genera y verifica un valor independiente para comprobar la contraseña.
 
 Utiliza:
 
 - PBKDF2-HMAC-SHA-256.
 - 600.000 iteraciones.
 - Salida de 256 bits.
-- Una etiqueta específica de separación de dominios para autenticación.
+- Una etiqueta específica de separación de dominio para autenticación.
 
-La derivación independiente distingue la verificación de contraseña de la derivación de la clave maestra.
+Esta derivación independiente diferencia la verificación de la contraseña de la derivación de la clave maestra.
+
+Durante el desbloqueo del vault, el verifier almacenado se comprueba antes de derivar la clave maestra de cifrado.
 
 ### Cifrado de credenciales
 
@@ -118,15 +127,15 @@ La derivación independiente distingue la verificación de contraseña de la der
 
 Cada operación de cifrado utiliza un vector de inicialización (IV) único de 12 bytes.
 
-### Gestión de datos sensibles
+### Tratamiento de datos sensibles
 
 El proyecto aplica prácticas defensivas como:
 
-- Uso de `char[]` para las contraseñas maestras cuando corresponde.
-- Limpieza de arrays temporales cuando es posible.
-- Copias defensivas de arrays de bytes mutables.
+- Utilizar `char[]` para introducir la contraseña maestra cuando corresponde.
+- Limpiar arrays temporales siempre que sea posible.
+- Utilizar copias defensivas para arrays de bytes mutables.
 - Evitar la persistencia directa de credenciales en texto plano.
-- Separar las responsabilidades de cifrado y autenticación.
+- Mantener separadas las responsabilidades de cifrado y autenticación.
 
 Estas prácticas reducen la exposición innecesaria, pero no garantizan la eliminación completa de los datos sensibles de la memoria de Java.
 
@@ -135,18 +144,18 @@ Estas prácticas reducen la exposición innecesaria, pero no garantizan la elimi
 <details>
 <summary>🏗️ Arquitectura</summary>
 
-El proyecto sigue los principios de **Clean Architecture**, separando las reglas de negocio de la coordinación de operaciones, las implementaciones técnicas y la interacción con el usuario.
+El proyecto sigue **Clean Architecture**, separando las reglas de negocio de la coordinación de la aplicación, las implementaciones técnicas y la interacción con el usuario.
 
 | Capa | Responsabilidad |
 |---|---|
-| Domain | Modelos de negocio, validaciones y contratos de repositorio. |
+| Domain | Modelos de negocio, validaciones y contratos de repositorios. |
 | Application | Servicios de aplicación, casos de uso y puertos. |
 | Infrastructure | Criptografía, serialización JSON y persistencia en archivos. |
 | Presentation | Interacción con el usuario e integración de interfaces. |
 
 ### Puertos y adaptadores
 
-Los puertos de aplicación definen las operaciones que necesita la aplicación sin exponer los detalles de implementación.
+Los puertos de aplicación definen las operaciones que necesita la aplicación sin exponer detalles de implementación.
 
 Los adaptadores de infraestructura implementan esos contratos.
 
@@ -154,10 +163,12 @@ Los adaptadores de infraestructura implementan esos contratos.
 |---|---|---|
 | `VaultStorage` | `VaultFileStorage` | Operaciones sobre el archivo del vault. |
 | `SaltGenerator` | `MasterKeyDeriver` | Generación segura de salts. |
-| `PasswordVerifierGenerator` | `PasswordVerifier` | Generación del verificador de contraseña. |
+| `MasterKeyDerivation` | `MasterKeyDeriver` | Derivación de la clave maestra. |
+| `PasswordVerifierGenerator` | `PasswordVerifier` | Generación del verifier de contraseña. |
+| `PasswordVerification` | `PasswordVerifier` | Verificación de la contraseña. |
 | `VaultMetadataStorage` | `VaultMetadataFileStorage` | Persistencia de metadatos de seguridad. |
 
-Esta separación permite probar los servicios de aplicación mediante implementaciones falsas y mantiene las reglas de negocio independientes del sistema de archivos y de las implementaciones criptográficas.
+Esta separación permite probar los servicios de aplicación mediante implementaciones simuladas y mantiene las reglas de negocio independientes del sistema de archivos y de las implementaciones criptográficas.
 
 </details>
 
@@ -179,69 +190,74 @@ Los datos binarios se representan en JSON mediante codificación Base64.
 `VaultMetadata` almacena:
 
 - Un salt de 16 bytes.
-- Un valor de verificación de contraseña de 32 bytes.
+- Un valor verifier de contraseña de 32 bytes.
 
 El archivo de metadatos no almacena la contraseña maestra original ni la clave de cifrado derivada.
 
 ### Persistencia de credenciales
 
-`EncryptedCredentialRepository` coordina la conversión, serialización, encriptación y persistencia de credenciales.
+`EncryptedCredentialRepository` coordina la conversión de credenciales, la serialización, el cifrado y la persistencia del vault.
 
-La información de una credencial se convierte a una representación de persistencia, se serializa en JSON, se cifra y se almacena como una entrada cifrada.
+La información de las credenciales se convierte a una representación de persistencia, se serializa a JSON, se cifra y se almacena como una entrada cifrada.
 
-Los datos de credenciales en texto plano no deben escribirse directamente en el archivo del vault.
+Los datos de credenciales en texto plano no están destinados a escribirse directamente en el archivo del vault.
 
 ### Operaciones con archivos
 
-Los adaptadores de sistema de archivos permiten crear, cargar, guardar y eliminar archivos.
+Los adaptadores del sistema de archivos permiten crear, cargar, guardar y eliminar archivos.
 
-El guardado utiliza archivos temporales e intenta realizar un reemplazo atómico cuando el sistema lo permite. Si los movimientos atómicos no están disponibles, utiliza un reemplazo convencional.
+El guardado utiliza archivos temporales e intenta realizar un reemplazo atómico cuando está soportado. Si no se permiten movimientos atómicos, se utiliza un reemplazo convencional.
 
-Este enfoque reduce el riesgo de dejar archivos escritos parcialmente, pero el mecanismo alternativo no ofrece la misma garantía de atomicidad.
+Esto reduce el riesgo de archivos escritos parcialmente, pero la alternativa convencional no ofrece la misma garantía de atomicidad.
 
 </details>
 
 <details>
 <summary>🧪 Testing</summary>
 
-El proyecto utiliza **JUnit 5** para realizar pruebas unitarias y validar el comportamiento de sus componentes.
+El proyecto utiliza **JUnit 5** para realizar pruebas unitarias y validar los componentes.
+
+**Suite actual: 280 tests superados.**
 
 Los tests siguen el patrón **Arrange – Act – Assert (AAA)**:
 
 1. **Arrange:** Preparar las dependencias y los datos de prueba.
-2. **Act:** Ejecutar la operación que se desea comprobar.
-3. **Assert:** Verificar el resultado o la excepción esperada.
+2. **Act:** Ejecutar la operación.
+3. **Assert:** Comprobar el resultado o la excepción esperada.
 
 ### Cobertura de los tests
 
 La suite cubre los principales componentes del dominio, la aplicación, la seguridad y la persistencia, incluyendo:
 
 - Validación de modelos de dominio y copias defensivas.
-- Creación del vault y gestión de errores en la capa de aplicación.
-- Derivación de claves y generación de salts.
+- Creación, desbloqueo y autenticación del vault.
+- Gestión de errores y escenarios de rollback en la aplicación.
+- Derivación de claves maestras y generación de salts.
 - Generación y verificación de contraseñas.
+- Limpieza de arrays temporales sensibles.
 - Cifrado y descifrado AES-GCM.
 - Serialización y deserialización JSON.
-- Operaciones sobre los archivos del vault y sus metadatos.
+- Operaciones sobre archivos del vault y sus metadatos.
 - Persistencia y recuperación de credenciales cifradas.
+- Bloqueo y desbloqueo de sesiones.
 
 Los tests del sistema de archivos utilizan directorios temporales para evitar modificar datos reales del usuario.
 
 ### Ejecutar los tests
 
-Ejecutar toda la suite:
+Ejecutar la suite completa:
 
 ```bash
-mvn test
+mvn clean test
 ```
 
-Ejecutar una clase de test:
+Ejecutar una clase de test individual:
 
 ```bash
 mvn -Dtest=PasswordVerifierTest test
 ```
 
-Ejecutar un método de test concreto:
+Ejecutar un método de test específico:
 
 ```bash
 mvn -Dtest=PasswordVerifierTest#shouldReturnTrueWhenPasswordMatchesVerifier test
@@ -262,7 +278,7 @@ Las plataformas objetivo a largo plazo son:
 
 Flutter y Dart están previstos para desarrollar una interfaz gráfica compartida entre escritorio y dispositivos móviles.
 
-La integración entre el núcleo de la aplicación Java y Flutter sigue siendo una decisión arquitectónica pendiente.
+La integración entre el núcleo Java de la aplicación y Flutter sigue siendo una decisión arquitectónica pendiente.
 
 Los principios principales son:
 
@@ -294,8 +310,6 @@ Las operaciones criptográficas utilizan las APIs de seguridad estándar de Java
 
 ## 📂 Estructura del proyecto
 
-## 📂 Estructura del proyecto
-
 ```text
 password-manager/
 ├── src/
@@ -306,22 +320,22 @@ password-manager/
 │   │               ├── domain/
 │   │               │   ├── model/
 │   │               │   │   ├── Credential.java
-│   │               │   │   ├── VaultMetadata.java
-│   │               │   │   └── VaultSession.java
-│   │               │   │
+│   │               │   │   └── VaultMetadata.java
 │   │               │   └── repository/
 │   │               │       └── CredentialRepository.java
 │   │               │
 │   │               ├── application/
 │   │               │   ├── port/
+│   │               │   │   ├── MasterKeyDerivation.java
+│   │               │   │   ├── PasswordVerification.java
 │   │               │   │   ├── PasswordVerifierGenerator.java
 │   │               │   │   ├── SaltGenerator.java
 │   │               │   │   ├── VaultMetadataStorage.java
 │   │               │   │   └── VaultStorage.java
-│   │               │   │
 │   │               │   └── service/
 │   │               │       ├── CreateCredentialService.java
-│   │               │       └── VaultService.java
+│   │               │       ├── VaultService.java
+│   │               │       └── VaultSession.java
 │   │               │
 │   │               ├── infrastructure/
 │   │               │   ├── persistence/
@@ -333,7 +347,6 @@ password-manager/
 │   │               │   │   ├── VaultFileStorage.java
 │   │               │   │   ├── VaultJsonMapper.java
 │   │               │   │   └── VaultMetadataFileStorage.java
-│   │               │   │
 │   │               │   └── security/
 │   │               │       ├── CredentialEncryptor.java
 │   │               │       ├── MasterKeyDeriver.java
@@ -349,13 +362,11 @@ password-manager/
 │                   ├── domain/
 │                   │   └── model/
 │                   │       ├── CredentialTest.java
-│                   │       ├── VaultMetadataTest.java
-│                   │       └── VaultSessionTest.java
-│                   │
+│                   │       └── VaultMetadataTest.java
 │                   ├── application/
 │                   │   └── service/
-│                   │       └── VaultServiceTest.java
-│                   │
+│                   │       ├── VaultServiceTest.java
+│                   │       └── VaultSessionTest.java
 │                   └── infrastructure/
 │                       ├── persistence/
 │                       │   ├── EncryptedCredentialRepositoryTest.java
@@ -364,7 +375,6 @@ password-manager/
 │                       │   ├── VaultFileTest.java
 │                       │   ├── VaultJsonMapperTest.java
 │                       │   └── VaultMetadataFileStorageTest.java
-│                       │
 │                       └── security/
 │                           ├── CredentialEncryptorTest.java
 │                           ├── MasterKeyDeriverTest.java
@@ -375,9 +385,7 @@ password-manager/
 └── README.es.md
 ```
 
-**Nota:** Este árbol muestra las principales clases y clases de test identificadas actualmente en el proyecto. La estructura exacta de directorios puede evolucionar a medida que avance el desarrollo.
-
-La estructura de paquetes separa los modelos de negocio, los flujos de aplicación, las implementaciones técnicas y la interacción con el usuario.
+**Nota:** Este árbol refleja la estructura del proyecto identificada durante el desarrollo. Conviene contrastarlo con el repositorio actual si se han producido cambios en archivos o paquetes.
 
 ---
 
@@ -410,14 +418,14 @@ mvn clean compile
 ### Ejecutar los tests
 
 ```bash
-mvn test
+mvn clean test
 ```
 
 ---
 
-## 🗺️ Roadmap
+## 🗺️ Hoja de ruta
 
-El proyecto se desarrolla progresivamente siguiendo un enfoque centrado en la seguridad.
+El proyecto se desarrolla de forma incremental, siguiendo un enfoque que prioriza la seguridad.
 
 <details>
 <summary>✅ Trabajo completado</summary>
@@ -425,53 +433,48 @@ El proyecto se desarrolla progresivamente siguiendo un enfoque centrado en la se
 - [x] Configurar Java y Maven.
 - [x] Establecer la estructura de paquetes de Clean Architecture.
 - [x] Implementar los modelos iniciales del dominio.
-- [x] Definir contratos de repositorio y puertos de aplicación.
-- [x] Implementar el almacenamiento de archivos del vault y metadatos.
-- [x] Implementar la serialización JSON mediante Jackson.
+- [x] Definir los contratos de repositorios y los puertos de aplicación.
+- [x] Implementar el almacenamiento del vault y de sus metadatos.
+- [x] Implementar la serialización JSON con Jackson.
 - [x] Implementar la persistencia de credenciales cifradas.
-- [x] Implementar cifrado AES-256-GCM.
-- [x] Implementar derivación de la clave maestra mediante PBKDF2.
-- [x] Implementar generación y verificación de contraseñas.
-- [x] Introducir separación de dominios para la verificación de contraseñas.
-- [x] Implementar la creación inicial del vault y la persistencia de metadatos.
-- [x] Añadir operaciones de eliminación del vault y sus metadatos.
+- [x] Implementar el cifrado AES-256-GCM.
+- [x] Implementar la derivación de claves maestras mediante PBKDF2.
+- [x] Implementar la generación y verificación del verifier de contraseña.
+- [x] Introducir separación de dominio para la verificación de contraseñas.
+- [x] Implementar la creación del vault y la persistencia de metadatos.
+- [x] Implementar la eliminación compensatoria de metadatos cuando falla la creación del vault.
+- [x] Implementar la autenticación de la contraseña contra los metadatos almacenados.
+- [x] Implementar el desbloqueo del vault y la creación de sesiones tras la autenticación.
+- [x] Implementar las operaciones de eliminación del vault y de sus metadatos.
 - [x] Añadir tests unitarios para los componentes implementados.
+- [x] Alcanzar 280 tests superados.
 
 </details>
 
 <details>
 <summary>🚧 Trabajo actual y planificado</summary>
 
-### Ciclo de vida y autenticación del vault
-
-- [ ] Completar la creación coordinada del vault y sus metadatos.
-- [ ] Completar la gestión de errores y los escenarios de rollback.
-- [ ] Implementar la autenticación mediante los metadatos almacenados.
-- [ ] Completar el desbloqueo del vault.
-- [ ] Integrar la autenticación correcta con `VaultSession`.
-- [ ] Implementar el bloqueo y cierre seguro de las sesiones.
-
 ### Aplicación e interfaz de usuario
 
-- [ ] Completar los flujos de aplicación.
-- [ ] Implementar la interfaz de consola.
-- [ ] Añadir comandos de creación y desbloqueo del vault.
-- [ ] Añadir comandos de gestión de credenciales.
-- [ ] Implementar generación segura de contraseñas y búsqueda de credenciales.
+- [ ] Completar los flujos de aplicación restantes.
+- [ ] Implementar la interfaz de línea de comandos.
+- [ ] Añadir comandos para crear y desbloquear el vault.
+- [ ] Añadir comandos para gestionar credenciales.
+- [ ] Implementar la generación segura de contraseñas y la búsqueda de credenciales.
 
 ### Desarrollo multiplataforma
 
-- [ ] Evaluar la integración de Java y Flutter.
+- [ ] Evaluar la integración entre Java y Flutter.
 - [ ] Diseñar la interfaz compartida para escritorio y dispositivos móviles.
 - [ ] Evaluar el almacenamiento seguro específico de cada plataforma.
-- [ ] Implementar soporte para escritorio y dispositivos móviles.
+- [ ] Implementar la compatibilidad con plataformas de escritorio y móviles.
 
-### Refuerzo de seguridad y preparación para producción
+### Refuerzo de seguridad y preparación para el lanzamiento
 
-- [ ] Realizar una revisión de seguridad.
+- [ ] Realizar una auditoría de seguridad independiente.
 - [ ] Revisar el ciclo de vida de los datos sensibles.
-- [ ] Implementar copias de seguridad y recuperación.
-- [ ] Mejorar la gestión de errores y los registros.
+- [ ] Implementar flujos de copia de seguridad y recuperación.
+- [ ] Mejorar la gestión de errores y el registro de eventos.
 - [ ] Ampliar las pruebas de integración.
 - [ ] Preparar la documentación para producción.
 
@@ -479,15 +482,15 @@ El proyecto se desarrolla progresivamente siguiendo un enfoque centrado en la se
 
 ---
 
-## ⚠️ Aviso
+## ⚠️ Aviso legal y de seguridad
 
-Este es un proyecto educativo que se encuentra en desarrollo activo.
+Este es un proyecto educativo en desarrollo activo.
 
-**Todavía no es un gestor de contraseñas preparado para producción.**
+**No es un gestor de contraseñas preparado para producción.**
 
 No lo utilices para almacenar contraseñas reales, información financiera ni otros datos sensibles.
 
-Su flujo de autenticación, mecanismos de seguridad e integraciones multiplataforma requieren más desarrollo, pruebas y una revisión de seguridad independiente.
+Su flujo de autenticación, mecanismos de seguridad e integraciones con plataformas requieren más desarrollo, pruebas y una auditoría de seguridad independiente.
 
 ---
 

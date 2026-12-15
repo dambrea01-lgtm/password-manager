@@ -10,6 +10,9 @@ import java.util.Arrays;
 import java.nio.charset.StandardCharsets;
 import com.passwordmanager.application.port.PasswordVerifierGenerator;
 
+// Application layer port for password verification.
+import com.passwordmanager.application.port.PasswordVerification;
+
 /**
  * Generates and verifies password verifiers used to authenticate
  * access to the password vault.
@@ -21,7 +24,7 @@ import com.passwordmanager.application.port.PasswordVerifierGenerator;
  * separation prevents the same derived key from being reused for
  * different cryptographic purposes.</p>
  */
-public class PasswordVerifier implements PasswordVerifierGenerator {
+public class PasswordVerifier implements PasswordVerifierGenerator, PasswordVerification {
 
     /**
      * Number of PBKDF2 iterations used for password verification.
@@ -156,6 +159,7 @@ public class PasswordVerifier implements PasswordVerifierGenerator {
      *         false otherwise
      * @throws IllegalArgumentException if any required argument is invalid
      */
+    @Override
     public boolean verifyPassword(
             char[] password,
             byte[] salt,

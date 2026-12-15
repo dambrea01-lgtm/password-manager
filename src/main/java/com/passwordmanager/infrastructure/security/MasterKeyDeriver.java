@@ -3,6 +3,9 @@ package com.passwordmanager.infrastructure.security;
 
 import com.passwordmanager.application.port.SaltGenerator;
 
+// Application layer port for master key derivation.
+import com.passwordmanager.application.port.MasterKeyDerivation;
+
 // Java Cryptography Architecture (JCA) classes used for key management.
 import javax.crypto.SecretKey;          // Represents a cryptographic secret key.
 import javax.crypto.SecretKeyFactory;   // Generates secret keys using a specified derivation algorithm.
@@ -48,14 +51,19 @@ import java.util.Arrays; // Provides methods for handling and clearing temporary
  * application layer to request cryptographically secure salts
  * without depending directly on this infrastructure implementation.</p>
  *
+ * <p>It also implements {@link MasterKeyDerivation}, providing
+ * the application layer with an abstraction for deriving
+ * AES encryption keys from master passwords and stored salts.</p>
+ *
  * @see CredentialEncryptor
  * @see SecretKeyFactory
  * @see PBEKeySpec
  * @see SecretKeySpec
  * @see SecureRandom
  * @see SaltGenerator
+ * @see MasterKeyDerivation
  */
-public class MasterKeyDeriver implements SaltGenerator {
+public class MasterKeyDeriver implements SaltGenerator, MasterKeyDerivation {
 
     /**
      * Cryptographic algorithm used for password-based key derivation.
@@ -277,6 +285,7 @@ public class MasterKeyDeriver implements SaltGenerator {
      *         key material after it has been used.</li>
      * </ul>
      */
+    @Override
     public SecretKey deriveKey(char[] masterPassword, byte[] salt) {
 
         // Validate the master password before starting the derivation process.

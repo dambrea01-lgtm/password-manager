@@ -23,7 +23,7 @@ import com.passwordmanager.infrastructure.security.CredentialEncryptor;
 import com.passwordmanager.infrastructure.security.MasterKeyDeriver;
 
 // Import the vault session component.
-import com.passwordmanager.infrastructure.security.VaultSession;
+import com.passwordmanager.application.service.VaultSession;
 
 // Import JUnit 5's Test annotation.
 import org.junit.jupiter.api.Test;

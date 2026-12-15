@@ -5,6 +5,7 @@ import com.passwordmanager.application.port.SaltGenerator;
 import com.passwordmanager.application.port.VaultMetadataStorage;
 import com.passwordmanager.application.port.VaultStorage;
 import com.passwordmanager.domain.model.VaultMetadata;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -14,6 +15,12 @@ import java.io.UncheckedIOException;
 import java.util.Arrays;
 
 import static org.junit.jupiter.api.Assertions.*;
+
+import com.passwordmanager.application.port.MasterKeyDerivation;
+import com.passwordmanager.application.port.PasswordVerification;
+
+import javax.crypto.SecretKey;
+import javax.crypto.spec.SecretKeySpec;
 
 /**
  * Unit tests for {@link VaultService}.
@@ -52,39 +59,56 @@ class VaultServiceTest {
      */
     private FakePasswordVerifierGenerator fakePasswordVerifierGenerator;
 
+    // Fake master key derivation component used by unlock tests.
+    private FakeMasterKeyDerivation fakeMasterKeyDerivation;
+
+    // Fake password verification component used by unlock tests.
+    private FakePasswordVerification fakePasswordVerification;
+
+
     /**
      * Service under test.
      */
     private VaultService vaultService;
 
+
     /**
-     * Initializes all fake dependencies and creates a fresh service
-     * instance before each test.
+     * Initializes the fake dependencies and the VaultService instance
+     * before each test.
      *
-     * <p>Each test receives independent fake objects to prevent
-     * state changes in one test from affecting another test.</p>
-     *
-     * <p>The service is initialized with all four application ports
-     * required by its constructor.</p>
+     * <p>All dependencies are replaced with fake implementations so
+     * tests can verify the service behavior without accessing the file
+     * system or performing real cryptographic operations.</p>
      */
     @BeforeEach
     void setUp() {
 
-        // Arrange: Create fresh fake dependencies for each test.
-        // Each fake maintains its own state and operation counters.
+        // Initialize the fake vault storage.
         fakeVaultStorage = new FakeVaultStorage();
+
+        // Initialize the fake salt generator.
         fakeSaltGenerator = new FakeSaltGenerator();
+
+        // Initialize the fake metadata storage.
         fakeVaultMetadataStorage = new FakeVaultMetadataStorage();
+
+        // Initialize the fake password verifier generator.
         fakePasswordVerifierGenerator = new FakePasswordVerifierGenerator();
 
-        // Inject all four application ports into the service.
-        // The service receives interfaces rather than infrastructure
-        // implementations, allowing its behavior to be tested in isolation.
+        // Initialize the fake master key derivation component.
+        fakeMasterKeyDerivation = new FakeMasterKeyDerivation();
+
+        // Initialize the fake password verification component.
+        fakePasswordVerification = new FakePasswordVerification();
+
+        // Create the service with all six application dependencies.
         vaultService = new VaultService(
                 fakeVaultStorage,
                 fakeSaltGenerator,
                 fakeVaultMetadataStorage,
-                fakePasswordVerifierGenerator
+                fakePasswordVerifierGenerator,
+                fakeMasterKeyDerivation,
+                fakePasswordVerification
         );
     }
 
@@ -262,6 +286,15 @@ class VaultServiceTest {
         private VaultMetadata savedMetadata;
 
         /**
+         * Forces the metadata existence check to return true,
+         * even when no metadata value is stored.
+         *
+         * <p>This allows tests to simulate an inconsistent storage state
+         * where metadata is reported as existing but cannot be loaded.</p>
+         */
+        private boolean forceMetadataExists;
+
+        /**
          * Counts how many times the metadata existence check is performed.
          */
         private int existsCallCount;
@@ -289,6 +322,9 @@ class VaultServiceTest {
          */
         private IOException saveException;
 
+        // Stores an optional exception to simulate metadata loading failures.
+        private IOException loadException;
+
         /**
          * Optional exception thrown when metadata deletion is requested.
          *
@@ -309,7 +345,7 @@ class VaultServiceTest {
             existsCallCount++;
 
             // Metadata exists whenever a value has been stored.
-            return metadata != null;
+            return forceMetadataExists || metadata != null;
         }
 
         /**
@@ -344,19 +380,23 @@ class VaultServiceTest {
         }
 
         /**
-         * Retrieves the metadata currently stored in memory.
+         * Simulates loading vault metadata from storage.
          *
-         * @return the stored metadata, or null if no metadata exists
-         * @throws IOException if a simulated retrieval error occurs
+         * @return the stored vault metadata
+         * @throws IOException if a loading failure has been configured
          */
         @Override
         public VaultMetadata load() throws IOException {
 
-            // Record the invocation so tests can verify
-            // how often metadata retrieval is requested.
+            // Record that metadata loading was requested.
             loadCallCount++;
 
-            // Return the metadata currently stored.
+            // Simulate an I/O failure when one has been configured.
+            if (loadException != null) {
+                throw loadException;
+            }
+
+            // Return the metadata currently stored by this fake.
             return metadata;
         }
 
@@ -487,6 +527,164 @@ class VaultServiceTest {
             Arrays.fill(generatedVerifier, (byte) 1);
 
             return generatedVerifier;
+        }
+    }
+
+    /**
+     * Fake implementation of the master key derivation application port.
+     *
+     * <p>This fake replaces the real master key derivation component
+     * during unit tests. Instead of performing an actual cryptographic
+     * operation, it returns a predictable AES key.</p>
+     *
+     * <p>It also records how many times the derivation method is called
+     * and captures the arguments received. This allows tests to verify
+     * that key derivation happens only after successful password
+     * verification.</p>
+     */
+    private static class FakeMasterKeyDerivation implements MasterKeyDerivation {
+
+        // Stores how many times the deriveKey method has been called.
+        private int deriveKeyCallCount;
+
+        // Stores the password reference received by the fake.
+        private char[] receivedPassword;
+
+        // Stores a copy of the salt received by the fake.
+        // A copy is necessary because VaultService clears its temporary
+        // salt array after the unlock operation finishes.
+        private byte[] receivedSalt;
+
+        // Provides a predictable 256-bit AES key for unit tests.
+        // This avoids performing real key derivation during testing.
+        private final SecretKey generatedKey = new SecretKeySpec(
+                new byte[32],
+                "AES"
+        );
+
+        /**
+         * Simulates master key derivation using a predictable test key.
+         *
+         * @param masterPassword the master password received by the method
+         * @param salt the salt used for key derivation
+         * @return the predefined AES key used by this fake
+         */
+        @Override
+        public SecretKey deriveKey(char[] masterPassword, byte[] salt) {
+
+            // Record that the derivation method was invoked.
+            deriveKeyCallCount++;
+
+            // Keep the original password reference for identity assertions.
+            receivedPassword = masterPassword;
+
+            // Store a defensive copy because the original temporary array
+            // may be cleared by VaultService after this method returns.
+            receivedSalt = salt.clone();
+
+            // Return the predefined key instead of performing PBKDF2.
+            return generatedKey;
+        }
+    }
+
+    /**
+     * Fake implementation of the password verification application port.
+     *
+     * <p>This fake simulates password verification without performing
+     * any real cryptographic operations. Tests can configure whether
+     * the supplied password should be considered correct or incorrect.</p>
+     *
+     * <p>It also records the number of invocations and captures copies
+     * of the verification arguments. This makes it possible to verify
+     * that VaultService uses the expected metadata and performs password
+     * verification before deriving the master key.</p>
+     *
+     * <p>Additionally, it supports simulated runtime exceptions during
+     * password verification. This allows tests to verify how
+     * VaultService handles unexpected authentication failures.</p>
+     *
+     * <p>References to the original salt and verifier arrays are also
+     * retained so tests can inspect whether VaultService clears its
+     * temporary cryptographic data after verification.</p>
+     */
+    private static class FakePasswordVerification implements PasswordVerification {
+
+        // Stores how many times the verifyPassword method has been called.
+        private int verifyPasswordCallCount;
+
+        // Controls the simulated verification result.
+        // The default value represents a successful password verification.
+        private boolean passwordMatches = true;
+
+        /**
+         * Optional exception thrown during password verification.
+         *
+         * <p>This allows tests to simulate unexpected failures
+         * in the password verification component.</p>
+         */
+        private RuntimeException verificationException;
+
+        // Stores the password reference received by the fake.
+        private char[] receivedPassword;
+
+        // Stores a copy of the salt received during password verification.
+        private byte[] receivedSalt;
+
+        // Stores a copy of the expected verifier received by the fake.
+        private byte[] receivedExpectedVerifier;
+
+        // Keeps a reference to the original salt array received by the fake.
+        // This allows tests to inspect whether VaultService clears it.
+        private byte[] receivedSaltReference;
+
+        // Keeps a reference to the original expected verifier array.
+        // This allows tests to inspect whether VaultService clears it.
+        private byte[] receivedExpectedVerifierReference;
+
+        /**
+         * Simulates password verification using the configured test result.
+         *
+         * <p>The method records the received arguments before checking
+         * whether an exception has been configured. This ensures that
+         * tests can inspect the original arrays even when verification
+         * fails unexpectedly.</p>
+         *
+         * @param password the password to verify
+         * @param salt the salt associated with the stored verifier
+         * @param expectedVerifier the verifier stored in vault metadata
+         * @return the configured verification result
+         * @throws RuntimeException if a simulated verification failure occurs
+         */
+        @Override
+        public boolean verifyPassword(
+                char[] password,
+                byte[] salt,
+                byte[] expectedVerifier
+        ) {
+
+            // Record that password verification was requested.
+            verifyPasswordCallCount++;
+
+            // Keep the original password reference for identity assertions.
+            receivedPassword = password;
+
+            // Keep references to the original arrays so tests can inspect
+            // whether VaultService clears them after verification.
+            receivedSaltReference = salt;
+            receivedExpectedVerifierReference = expectedVerifier;
+
+            // Capture copies of the arrays because VaultService clears
+            // its temporary verification data after the operation.
+            receivedSalt = salt.clone();
+            receivedExpectedVerifier = expectedVerifier.clone();
+
+            // Simulate an unexpected verification failure when configured.
+            if (verificationException != null) {
+                throw verificationException;
+            }
+
+            // Return the result configured by the test.
+            return passwordMatches;
         }
     }
 
@@ -2079,6 +2277,749 @@ class VaultServiceTest {
                 metadataStorage.savedMetadata.salt()
         );
     }
+
+
+    /**
+     * Verifies that a vault can be successfully unlocked when the
+     * supplied master password matches the stored password verifier.
+     *
+     * <p>The test checks that password verification takes place before
+     * master key derivation and that the returned session is unlocked.</p>
+     */
+    @Test
+    void shouldUnlockVaultWhenMasterPasswordIsCorrect() {
+
+        // Arrange
+
+        // Prepare a valid salt and password verifier for the test metadata.
+        byte[] expectedSalt = new byte[16];
+        byte[] expectedVerifier = new byte[32];
+
+        Arrays.fill(expectedSalt, (byte) 1);
+        Arrays.fill(expectedVerifier, (byte) 2);
+
+        // Configure the fake vault storage to indicate that a vault exists.
+        fakeVaultStorage.vaultExists = true;
+
+        // Configure the fake metadata storage with valid vault metadata.
+        fakeVaultMetadataStorage.metadata = new VaultMetadata(
+                expectedSalt,
+                expectedVerifier
+        );
+
+        // Prepare a fictitious master password for this test.
+        char[] masterPassword = "TestMasterPassword123!".toCharArray();
+
+        // Act
+
+        // Attempt to unlock the vault using the configured password.
+        VaultSession session = vaultService.unlockVault(masterPassword);
+
+        // Assert
+
+        // Verify that the returned session is unlocked.
+        assertTrue(session.isUnlocked());
+
+        // Verify that the session contains the key returned by the fake derivation.
+        assertSame(
+                fakeMasterKeyDerivation.generatedKey,
+                session.getMasterKey()
+        );
+
+        // Verify that password verification was performed exactly once.
+        assertEquals(1, fakePasswordVerification.verifyPasswordCallCount);
+
+        // Verify that master key derivation was performed exactly once.
+        assertEquals(1, fakeMasterKeyDerivation.deriveKeyCallCount);
+
+        // Verify that the original password reference was passed to verification.
+        assertSame(
+                masterPassword,
+                fakePasswordVerification.receivedPassword
+        );
+
+        // Verify that the expected salt was used during password verification.
+        assertArrayEquals(
+                expectedSalt,
+                fakePasswordVerification.receivedSalt
+        );
+
+        // Verify that the stored verifier was passed to password verification.
+        assertArrayEquals(
+                expectedVerifier,
+                fakePasswordVerification.receivedExpectedVerifier
+        );
+
+        // Verify that the expected salt was used for master key derivation.
+        assertArrayEquals(
+                expectedSalt,
+                fakeMasterKeyDerivation.receivedSalt
+        );
+
+        // Verify that the vault metadata was loaded exactly once.
+        assertEquals(1, fakeVaultMetadataStorage.loadCallCount);
+    }
+
+    /**
+     * Verifies that the vault cannot be unlocked when the supplied
+     * master password does not match the stored password verifier.
+     *
+     * <p>The test also ensures that master key derivation is never
+     * attempted when password verification fails.</p>
+     */
+    @Test
+    void shouldRejectUnlockWhenMasterPasswordIsIncorrect() {
+
+        // Arrange
+
+        // Prepare valid metadata for the existing vault.
+        byte[] salt = new byte[16];
+        byte[] verifier = new byte[32];
+
+        Arrays.fill(salt, (byte) 1);
+        Arrays.fill(verifier, (byte) 2);
+
+        fakeVaultStorage.vaultExists = true;
+
+        fakeVaultMetadataStorage.metadata = new VaultMetadata(
+                salt,
+                verifier
+        );
+
+        // Configure password verification to simulate an incorrect password.
+        fakePasswordVerification.passwordMatches = false;
+
+        // Prepare a fictitious incorrect password.
+        char[] incorrectPassword = "IncorrectTestPassword123!".toCharArray();
+
+        // Act
+
+        // Assert that unlocking fails because the password is incorrect.
+        IllegalStateException exception = assertThrows(
+                IllegalStateException.class,
+                () -> vaultService.unlockVault(incorrectPassword)
+        );
+
+        // Verify that the expected exception message is returned.
+        assertEquals("Incorrect master password.", exception.getMessage());
+
+        // Verify that password verification was performed exactly once.
+        assertEquals(1, fakePasswordVerification.verifyPasswordCallCount);
+
+        // Verify that master key derivation was never attempted.
+        assertEquals(0, fakeMasterKeyDerivation.deriveKeyCallCount);
+
+        // Verify that the metadata was loaded exactly once.
+        assertEquals(1, fakeVaultMetadataStorage.loadCallCount);
+    }
+
+
+    /**
+     * Verifies that a vault cannot be unlocked when the vault does not exist.
+     *
+     * <p>The test ensures that the service rejects the operation before
+     * attempting to load metadata, verify the password or derive the
+     * master key.</p>
+     */
+    @Test
+    void shouldRejectUnlockWhenVaultDoesNotExist() {
+
+        // Arrange
+
+        // Configure the fake vault storage to indicate that no vault exists.
+        fakeVaultStorage.vaultExists = false;
+
+        // Prepare a fictitious master password.
+        char[] masterPassword = "TestMasterPassword123!".toCharArray();
+
+        // Act
+
+        // Assert that unlocking fails because the vault does not exist.
+        IllegalStateException exception = assertThrows(
+                IllegalStateException.class,
+                () -> vaultService.unlockVault(masterPassword)
+        );
+
+        // Verify the expected exception message.
+        assertEquals("Vault does not exist.", exception.getMessage());
+
+        // Verify that metadata was never loaded.
+        assertEquals(0, fakeVaultMetadataStorage.loadCallCount);
+
+        // Verify that password verification was never attempted.
+        assertEquals(0, fakePasswordVerification.verifyPasswordCallCount);
+
+        // Verify that master key derivation was never attempted.
+        assertEquals(0, fakeMasterKeyDerivation.deriveKeyCallCount);
+    }
+
+
+    /**
+     * Verifies that a vault cannot be unlocked when its metadata does not exist.
+     *
+     * <p>The test ensures that the service rejects the operation before
+     * attempting password verification or master key derivation.</p>
+     */
+    @Test
+    void shouldRejectUnlockWhenVaultMetadataDoesNotExist() {
+
+        // Arrange
+
+        // Configure the fake vault storage to indicate that a vault exists.
+        fakeVaultStorage.vaultExists = true;
+
+        // Leave the fake metadata storage without any metadata.
+        fakeVaultMetadataStorage.metadata = null;
+
+        // Prepare a fictitious master password.
+        char[] masterPassword = "TestMasterPassword123!".toCharArray();
+
+        // Act
+
+        // Assert that unlocking fails because metadata does not exist.
+        IllegalStateException exception = assertThrows(
+                IllegalStateException.class,
+                () -> vaultService.unlockVault(masterPassword)
+        );
+
+        // Verify the expected exception message.
+        assertEquals(
+                "Vault metadata does not exist.",
+                exception.getMessage()
+        );
+
+        // Verify that metadata loading was not attempted.
+        assertEquals(0, fakeVaultMetadataStorage.loadCallCount);
+
+        // Verify that password verification was never attempted.
+        assertEquals(0, fakePasswordVerification.verifyPasswordCallCount);
+
+        // Verify that master key derivation was never attempted.
+        assertEquals(0, fakeMasterKeyDerivation.deriveKeyCallCount);
+    }
+
+    /**
+     * Verifies that an IOException occurring while loading vault metadata
+     * is wrapped in an UncheckedIOException.
+     *
+     * <p>The test also ensures that password verification and master key
+     * derivation are not attempted when metadata loading fails.</p>
+     */
+    @Test
+    void shouldWrapIOExceptionWhenLoadingVaultMetadataFails() {
+
+        // Arrange
+
+        // Configure the fake vault storage to indicate that a vault exists.
+        fakeVaultStorage.vaultExists = true;
+
+        // Provide valid metadata so the metadata existence check succeeds.
+        // The fake storage will throw an IOException when load() is called.
+        fakeVaultMetadataStorage.metadata = new VaultMetadata(
+                new byte[16],
+                new byte[32]
+        );
+
+        // Create an IOException to simulate a metadata loading failure.
+        IOException expectedCause = new IOException(
+                "Simulated metadata loading failure."
+        );
+
+        // Configure the fake metadata storage to throw the exception.
+        fakeVaultMetadataStorage.loadException = expectedCause;
+
+        // Prepare a fictitious master password.
+        char[] masterPassword = "TestMasterPassword123!".toCharArray();
+
+        // Act
+
+        // Assert that the IOException is wrapped in an UncheckedIOException.
+        UncheckedIOException exception = assertThrows(
+                UncheckedIOException.class,
+                () -> vaultService.unlockVault(masterPassword)
+        );
+
+        // Verify the expected exception message.
+        assertEquals(
+                "Failed to load vault metadata.",
+                exception.getMessage()
+        );
+
+        // Verify that the original IOException is preserved as the cause.
+        assertSame(expectedCause, exception.getCause());
+
+        // Verify that metadata loading was attempted exactly once.
+        assertEquals(1, fakeVaultMetadataStorage.loadCallCount);
+
+        // Verify that password verification was never attempted.
+        assertEquals(0, fakePasswordVerification.verifyPasswordCallCount);
+
+        // Verify that master key derivation was never attempted.
+        assertEquals(0, fakeMasterKeyDerivation.deriveKeyCallCount);
+    }
+
+    @Test
+    void shouldRejectUnlockWhenAuthenticationDependenciesAreUnavailable() {
+        // Arrange
+        VaultService serviceWithoutAuthentication = new VaultService(
+                fakeVaultStorage,
+                fakeSaltGenerator,
+                fakeVaultMetadataStorage,
+                fakePasswordVerifierGenerator
+        );
+
+        char[] masterPassword = "TestMasterPassword123!".toCharArray();
+
+        // Act
+        IllegalStateException exception = assertThrows(
+                IllegalStateException.class,
+                () -> serviceWithoutAuthentication.unlockVault(masterPassword)
+        );
+
+        // Assert
+        assertEquals(
+                "Master key derivation is not configured.",
+                exception.getMessage()
+        );
+
+        // Verify that the vault storage was not accessed.
+        assertEquals(0, fakeVaultStorage.existsCallCount);
+    }
+
+    @Test
+    void shouldRejectUnlockWhenPasswordVerificationIsUnavailable() {
+        // Arrange
+        VaultService serviceWithoutPasswordVerification = new VaultService(
+                fakeVaultStorage,
+                fakeSaltGenerator,
+                fakeVaultMetadataStorage,
+                fakePasswordVerifierGenerator,
+                fakeMasterKeyDerivation,
+                null
+        );
+
+        char[] masterPassword = "TestMasterPassword123!".toCharArray();
+
+        // Act
+        IllegalStateException exception = assertThrows(
+                IllegalStateException.class,
+                () -> serviceWithoutPasswordVerification.unlockVault(masterPassword)
+        );
+
+        // Assert
+        assertEquals(
+                "Password verification is not configured.",
+                exception.getMessage()
+        );
+
+        // Verify that the vault storage was not accessed.
+        assertEquals(0, fakeVaultStorage.existsCallCount);
+
+        // Verify that the master key was not derived.
+        assertEquals(0, fakeMasterKeyDerivation.deriveKeyCallCount);
+    }
+
+
+    /**
+     * Verifies that unlocking the vault is rejected when the master password
+     * is an empty character array.
+     *
+     * <p>The service must throw an {@link IllegalArgumentException} before
+     * accessing vault storage, attempting password verification, or deriving
+     * the master key.</p>
+     */
+    @Test
+    void shouldRejectUnlockWhenMasterPasswordIsEmpty() {
+        // Arrange
+        char[] masterPassword = new char[0];
+
+        // Act
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> vaultService.unlockVault(masterPassword)
+        );
+
+        // Assert
+        assertEquals(
+                "Master password must not be null, empty or blank.",
+                exception.getMessage()
+        );
+
+        // Verify that the vault storage was not accessed.
+        assertEquals(0, fakeVaultStorage.existsCallCount);
+
+        // Verify that password verification was not attempted.
+        assertEquals(0, fakePasswordVerification.verifyPasswordCallCount);
+
+        // Verify that the master key was not derived.
+        assertEquals(0, fakeMasterKeyDerivation.deriveKeyCallCount);
+    }
+
+
+    /**
+     * Verifies that unlocking the vault is rejected when the master password
+     * contains only whitespace characters.
+     *
+     * <p>The service must recognize the password as blank and throw an
+     * {@link IllegalArgumentException} before accessing vault storage,
+     * attempting password verification, or deriving the master key.</p>
+     */
+    @Test
+    void shouldRejectUnlockWhenMasterPasswordContainsOnlyWhitespace() {
+        // Arrange
+        char[] masterPassword = "     ".toCharArray();
+
+        // Act
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> vaultService.unlockVault(masterPassword)
+        );
+
+        // Assert
+        assertEquals(
+                "Master password must not be null, empty or blank.",
+                exception.getMessage()
+        );
+
+        // Verify that the vault storage was not accessed.
+        assertEquals(0, fakeVaultStorage.existsCallCount);
+
+        // Verify that password verification was not attempted.
+        assertEquals(0, fakePasswordVerification.verifyPasswordCallCount);
+
+        // Verify that the master key was not derived.
+        assertEquals(0, fakeMasterKeyDerivation.deriveKeyCallCount);
+    }
+
+
+    /**
+     * Verifies that vault unlocking is rejected when the metadata storage
+     * reports that metadata exists but returns null when loading it.
+     *
+     * <p>This test simulates an inconsistent storage state. The service
+     * must detect the invalid metadata and prevent password verification
+     * and master key derivation.</p>
+     */
+    @Test
+    void shouldRejectUnlockWhenLoadedMetadataIsNull() {
+
+        // Arrange
+
+        // Simulate an existing vault.
+        fakeVaultStorage.vaultExists = true;
+
+        // Force the metadata existence check to return true,
+        // even though no metadata value is stored.
+        fakeVaultMetadataStorage.forceMetadataExists = true;
+
+        char[] password = "TestMasterPassword123!".toCharArray();
+
+
+        // Act
+
+        // Attempt to unlock the vault and capture the expected exception.
+        IllegalStateException exception = assertThrows(
+                IllegalStateException.class,
+                () -> vaultService.unlockVault(password)
+        );
+
+
+        // Assert
+
+        // Verify that the service reports the invalid metadata state.
+        assertEquals("Vault metadata is invalid.", exception.getMessage());
+
+        // Verify that metadata loading was attempted exactly once.
+        assertEquals(1, fakeVaultMetadataStorage.loadCallCount);
+
+        // Password verification must not occur with invalid metadata.
+        assertEquals(0, fakePasswordVerification.verifyPasswordCallCount);
+
+        // Master key derivation must not occur with invalid metadata.
+        assertEquals(0, fakeMasterKeyDerivation.deriveKeyCallCount);
+    }
+
+
+    /**
+     * Verifies that an unexpected exception during password verification
+     * is propagated and prevents master key derivation.
+     *
+     * <p>The test ensures that VaultService does not continue the
+     * unlocking process when password verification fails unexpectedly.</p>
+     */
+    @Test
+    void shouldPropagateExceptionWhenPasswordVerificationFails() {
+
+        // Arrange
+
+        // Configure an existing vault with valid metadata.
+        byte[] salt = new byte[16];
+        byte[] verifier = new byte[32];
+
+        fakeVaultStorage.vaultExists = true;
+        fakeVaultMetadataStorage.metadata = new VaultMetadata(salt, verifier);
+
+        // Configure password verification to throw an unexpected exception.
+        IllegalStateException verificationFailure =
+                new IllegalStateException("Simulated verification failure.");
+
+        fakePasswordVerification.verificationException = verificationFailure;
+
+        char[] password = "TestMasterPassword123!".toCharArray();
+
+
+        // Act
+
+        // Attempt to unlock the vault and capture the propagated exception.
+        IllegalStateException exception = assertThrows(
+                IllegalStateException.class,
+                () -> vaultService.unlockVault(password)
+        );
+
+
+        // Assert
+
+        // Verify that the original exception is propagated.
+        assertSame(verificationFailure, exception);
+
+        // Verify that password verification was attempted exactly once.
+        assertEquals(1, fakePasswordVerification.verifyPasswordCallCount);
+
+        // Verify that master key derivation was never attempted.
+        assertEquals(0, fakeMasterKeyDerivation.deriveKeyCallCount);
+    }
+
+
+
+    /**
+     * Verifies that temporary cryptographic metadata arrays are cleared
+     * after a successful vault unlocking operation.
+     *
+     * <p>The test checks that VaultService clears its temporary salt
+     * and password verifier copies without modifying the original
+     * metadata stored in VaultMetadata.</p>
+     */
+    @Test
+    void shouldClearTemporaryMetadataArraysAfterSuccessfulUnlock() {
+
+        // Arrange
+
+        // Prepare valid metadata using fictitious test data.
+        byte[] salt = new byte[16];
+        byte[] verifier = new byte[32];
+
+        Arrays.fill(salt, (byte) 1);
+        Arrays.fill(verifier, (byte) 2);
+
+        VaultMetadata metadata = new VaultMetadata(salt, verifier);
+
+        fakeVaultStorage.vaultExists = true;
+        fakeVaultMetadataStorage.metadata = metadata;
+
+        char[] password = "TestMasterPassword123!".toCharArray();
+
+
+        // Act
+
+        // Unlock the vault using the configured successful verification.
+        VaultSession session = vaultService.unlockVault(password);
+
+
+        // Assert
+
+        // Verify that the vault session was successfully unlocked.
+        assertTrue(session.isUnlocked());
+
+        // Verify that the temporary salt array was cleared.
+        assertArrayEquals(
+                new byte[16],
+                fakePasswordVerification.receivedSaltReference
+        );
+
+        // Verify that the temporary verifier array was cleared.
+        assertArrayEquals(
+                new byte[32],
+                fakePasswordVerification.receivedExpectedVerifierReference
+        );
+
+        // Verify that the original metadata salt remains unchanged.
+        assertArrayEquals(
+                salt,
+                metadata.salt()
+        );
+
+        // Verify that the original metadata verifier remains unchanged.
+        assertArrayEquals(
+                verifier,
+                metadata.passwordVerifier()
+        );
+    }
+
+
+    /**
+     * Verifies that temporary cryptographic metadata arrays are cleared
+     * when password verification fails.
+     *
+     * <p>The test ensures that VaultService clears its temporary salt
+     * and password verifier copies even when the supplied password
+     * is incorrect.</p>
+     */
+    @Test
+    void shouldClearTemporaryMetadataArraysAfterFailedUnlock() {
+
+        // Arrange
+
+        // Prepare valid metadata using fictitious test data.
+        byte[] salt = new byte[16];
+        byte[] verifier = new byte[32];
+
+        Arrays.fill(salt, (byte) 1);
+        Arrays.fill(verifier, (byte) 2);
+
+        VaultMetadata metadata = new VaultMetadata(salt, verifier);
+
+        fakeVaultStorage.vaultExists = true;
+        fakeVaultMetadataStorage.metadata = metadata;
+
+        // Configure password verification to reject the supplied password.
+        fakePasswordVerification.passwordMatches = false;
+
+        char[] password = "IncorrectTestPassword123!".toCharArray();
+
+
+        // Act
+
+        // Attempt to unlock the vault and capture the expected exception.
+        IllegalStateException exception = assertThrows(
+                IllegalStateException.class,
+                () -> vaultService.unlockVault(password)
+        );
+
+
+        // Assert
+
+        // Verify that the service reports an incorrect master password.
+        assertEquals("Incorrect master password.", exception.getMessage());
+
+        // Verify that the temporary salt array was cleared.
+        assertArrayEquals(
+                new byte[16],
+                fakePasswordVerification.receivedSaltReference
+        );
+
+        // Verify that the temporary verifier array was cleared.
+        assertArrayEquals(
+                new byte[32],
+                fakePasswordVerification.receivedExpectedVerifierReference
+        );
+
+        // Verify that the original metadata salt remains unchanged.
+        assertArrayEquals(salt, metadata.salt());
+
+        // Verify that the original metadata verifier remains unchanged.
+        assertArrayEquals(verifier, metadata.passwordVerifier());
+
+        // Verify that master key derivation was never attempted.
+        assertEquals(0, fakeMasterKeyDerivation.deriveKeyCallCount);
+    }
+
+
+    /**
+     * Verifies that temporary cryptographic metadata arrays are cleared
+     * when password verification throws an unexpected exception.
+     *
+     * <p>The test ensures that VaultService clears its temporary salt
+     * and password verifier copies even when the verification component
+     * fails unexpectedly.</p>
+     */
+    @Test
+    void shouldClearTemporaryMetadataArraysWhenPasswordVerificationThrowsException() {
+        // Arrange
+        byte[] salt = new byte[16];
+        byte[] verifier = new byte[32];
+
+        Arrays.fill(salt, (byte) 1);
+        Arrays.fill(verifier, (byte) 2);
+
+        VaultMetadata metadata = new VaultMetadata(salt, verifier);
+
+        fakeVaultStorage.vaultExists = true;
+        fakeVaultMetadataStorage.metadata = metadata;
+
+        IllegalStateException verificationException =
+                new IllegalStateException("Simulated verification failure.");
+
+        fakePasswordVerification.verificationException = verificationException;
+
+        char[] password = "TestMasterPassword123!".toCharArray();
+
+        // Act
+        IllegalStateException exception = assertThrows(
+                IllegalStateException.class,
+                () -> vaultService.unlockVault(password)
+        );
+
+        // Assert
+        assertSame(verificationException, exception);
+
+        assertArrayEquals(
+                new byte[16],
+                fakePasswordVerification.receivedSaltReference
+        );
+
+        assertArrayEquals(
+                new byte[32],
+                fakePasswordVerification.receivedExpectedVerifierReference
+        );
+
+        assertArrayEquals(salt, metadata.salt());
+        assertArrayEquals(verifier, metadata.passwordVerifier());
+
+        assertEquals(1, fakePasswordVerification.verifyPasswordCallCount);
+        assertEquals(0, fakeMasterKeyDerivation.deriveKeyCallCount);
+    }
+
+
+    /**
+     * Verifies that the master key is not derived when loading vault
+     * metadata fails.
+     *
+     * <p>The test ensures that VaultService stops the unlock process
+     * immediately when metadata cannot be loaded.</p>
+     */
+    @Test
+    void shouldNotDeriveMasterKeyWhenLoadingVaultMetadataFails() {
+        // Arrange
+        fakeVaultStorage.vaultExists = true;
+
+        fakeVaultMetadataStorage.metadata = new VaultMetadata(
+                new byte[16],
+                new byte[32]
+        );
+
+        IOException loadingException =
+                new IOException("Simulated metadata loading failure.");
+
+        fakeVaultMetadataStorage.loadException = loadingException;
+
+        char[] password = "TestMasterPassword123!".toCharArray();
+
+        // Act
+        UncheckedIOException exception = assertThrows(
+                UncheckedIOException.class,
+                () -> vaultService.unlockVault(password)
+        );
+
+        // Assert
+        assertEquals("Failed to load vault metadata.", exception.getMessage());
+        assertSame(loadingException, exception.getCause());
+
+        assertEquals(1, fakeVaultMetadataStorage.loadCallCount);
+        assertEquals(0, fakePasswordVerification.verifyPasswordCallCount);
+        assertEquals(0, fakeMasterKeyDerivation.deriveKeyCallCount);
+    }
+
+
 
 
 

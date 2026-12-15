@@ -7,7 +7,7 @@ import com.passwordmanager.domain.repository.CredentialRepository;
 
 // Security infrastructure imports.
 import com.passwordmanager.infrastructure.security.CredentialEncryptor;
-import com.passwordmanager.infrastructure.security.VaultSession;
+import com.passwordmanager.application.service.VaultSession;
 
 // Java standard library imports.
 import java.io.IOException;

@@ -1,35 +1,20 @@
 
 package com.passwordmanager.infrastructure.persistence;
 
-// Import the domain Credential model to create objects for persistence conversion tests.
-import com.passwordmanager.domain.model.Credential;
-
-// Import LocalDateTime to work with the credential creation timestamp.
-import java.time.LocalDateTime;
-
-// Import UUID to work with unique credential identifiers.
-import java.util.UUID;
-
-// Import JUnit's Test annotation to identify methods executed as tests.
-import org.junit.jupiter.api.Test;
-
-// Import static assertion methods to compare expected and actual values.
-import static org.junit.jupiter.api.Assertions.assertEquals;
-
-// Import assertThrows to verify that invalid operations produce the expected exception.
-import static org.junit.jupiter.api.Assertions.assertThrows;
-
-// Imports Jackson classes required for JSON serialization.
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
-// Provides serialization and deserialization support for Java time classes.
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
-
-// Provides configuration options that control Jackson serialization behavior.
 import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.passwordmanager.domain.model.Credential;
+
+import org.junit.jupiter.api.Test;
+
+import java.time.LocalDateTime;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Unit tests for the {@link CredentialData} persistence model.

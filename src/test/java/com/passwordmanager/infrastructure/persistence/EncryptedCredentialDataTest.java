@@ -145,4 +145,35 @@ class EncryptedCredentialDataTest {
         );
     }
 
+    /**
+     * Verifies that consecutive calls to the encryptedData accessor
+     * return different array instances.
+     *
+     * <p>Arrange: Create a record containing encrypted data.</p>
+     * <p>Act: Retrieve the encrypted data twice.</p>
+     * <p>Assert: Verify that both returned arrays are different instances
+     * but contain identical values.</p>
+     */
+    @Test
+    void shouldReturnDifferentArrayInstancesWhenAccessingEncryptedData() {
+
+        // Arrange: Create a valid identifier and encrypted data.
+        UUID id = UUID.randomUUID();
+        byte[] encryptedData = {10, 20, 30, 40};
+
+        // Arrange: Construct the record.
+        EncryptedCredentialData credentialData =
+                new EncryptedCredentialData(id, encryptedData);
+
+        // Act: Retrieve the encrypted data twice.
+        byte[] firstCopy = credentialData.encryptedData();
+        byte[] secondCopy = credentialData.encryptedData();
+
+        // Assert: Verify that both arrays are different instances.
+        assertNotSame(firstCopy, secondCopy);
+
+        // Assert: Verify that both arrays contain the same data.
+        assertArrayEquals(firstCopy, secondCopy);
+    }
+
 }
