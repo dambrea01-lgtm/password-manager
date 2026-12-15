@@ -310,6 +310,9 @@ Cryptographic operations use Java's standard security APIs.
 
 ## 📂 Project structure
 
+<details>
+<summary>View project structure</summary>
+
 ```text
 password-manager/
 ├── src/
@@ -384,6 +387,7 @@ password-manager/
 ├── README.md
 └── README.es.md
 ```
+</details>
 
 **Note:** This tree reflects the project structure identified during development. It should be checked against the current repository if files or packages have changed.
 
@@ -432,22 +436,22 @@ The project is being developed incrementally, following a security-first approac
 
 - [x] Configure Java and Maven.
 - [x] Establish the Clean Architecture package structure.
-- [x] Implement the initial domain models.
-- [x] Define repository contracts and application ports.
+- [x] Implement domain models and repository contracts.
+- [x] Define application ports and services.
 - [x] Implement vault and metadata file storage.
 - [x] Implement JSON serialization with Jackson.
 - [x] Implement encrypted credential persistence.
-- [x] Implement AES-256-GCM encryption.
-- [x] Implement PBKDF2 master-key derivation.
+- [x] Implement AES-256-GCM authenticated encryption.
+- [x] Implement PBKDF2-HMAC-SHA-256 master-key derivation.
 - [x] Implement password-verifier generation and verification.
 - [x] Introduce domain separation for password verification.
-- [x] Implement vault creation and metadata persistence.
-- [x] Implement compensating metadata deletion on vault creation failure.
-- [x] Implement password authentication against stored metadata.
+- [x] Implement vault creation and cryptographic metadata persistence.
+- [x] Implement compensating rollback when vault creation fails.
+- [x] Implement master password authentication against stored metadata.
 - [x] Implement vault unlocking and session creation after authentication.
+- [x] Implement vault locking and session management.
 - [x] Implement vault and metadata deletion operations.
-- [x] Add unit tests for the implemented components.
-- [x] Reach 280 passing tests.
+- [x] Add unit tests for implemented components.
 
 </details>
 

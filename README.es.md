@@ -310,6 +310,9 @@ Las operaciones criptográficas utilizan las APIs de seguridad estándar de Java
 
 ## 📂 Estructura del proyecto
 
+<details>
+<summary>Ver estructura del proyecto</summary>
+
 ```text
 password-manager/
 ├── src/
@@ -384,6 +387,7 @@ password-manager/
 ├── README.md
 └── README.es.md
 ```
+</details>
 
 **Nota:** Este árbol refleja la estructura del proyecto identificada durante el desarrollo. Conviene contrastarlo con el repositorio actual si se han producido cambios en archivos o paquetes.
 
@@ -431,23 +435,23 @@ El proyecto se desarrolla de forma incremental, siguiendo un enfoque que prioriz
 <summary>✅ Trabajo completado</summary>
 
 - [x] Configurar Java y Maven.
-- [x] Establecer la estructura de paquetes de Clean Architecture.
-- [x] Implementar los modelos iniciales del dominio.
-- [x] Definir los contratos de repositorios y los puertos de aplicación.
-- [x] Implementar el almacenamiento del vault y de sus metadatos.
-- [x] Implementar la serialización JSON con Jackson.
-- [x] Implementar la persistencia de credenciales cifradas.
-- [x] Implementar el cifrado AES-256-GCM.
-- [x] Implementar la derivación de claves maestras mediante PBKDF2.
-- [x] Implementar la generación y verificación del verifier de contraseña.
-- [x] Introducir separación de dominio para la verificación de contraseñas.
-- [x] Implementar la creación del vault y la persistencia de metadatos.
-- [x] Implementar la eliminación compensatoria de metadatos cuando falla la creación del vault.
-- [x] Implementar la autenticación de la contraseña contra los metadatos almacenados.
-- [x] Implementar el desbloqueo del vault y la creación de sesiones tras la autenticación.
-- [x] Implementar las operaciones de eliminación del vault y de sus metadatos.
-- [x] Añadir tests unitarios para los componentes implementados.
-- [x] Alcanzar 280 tests superados.
+- [x] Establecer la estructura de paquetes siguiendo Clean Architecture.
+- [x] Implementar los modelos de dominio y los contratos de repositorio.
+- [x] Definir los puertos y servicios de aplicación.
+- [x] Implementar el almacenamiento de la bóveda y sus metadatos en archivos.
+- [x] Implementar la serialización JSON mediante Jackson.
+- [x] Implementar la persistencia cifrada de credenciales.
+- [x] Implementar cifrado autenticado AES-256-GCM.
+- [x] Implementar la derivación de la clave maestra mediante PBKDF2-HMAC-SHA-256.
+- [x] Implementar la generación y verificación del verificador de contraseña.
+- [x] Introducir separación de dominio en la verificación de contraseñas.
+- [x] Implementar la creación de la bóveda y la persistencia de metadatos criptográficos.
+- [x] Implementar la reversión compensatoria cuando falla la creación de la bóveda.
+- [x] Implementar la autenticación de la contraseña maestra mediante los metadatos almacenados.
+- [x] Implementar el desbloqueo de la bóveda y la creación de sesiones tras la autenticación.
+- [x] Implementar el bloqueo de la bóveda y la gestión de sesiones.
+- [x] Implementar operaciones de eliminación de la bóveda y sus metadatos.
+- [x] Añadir pruebas unitarias para los componentes implementados.
 
 </details>
 
