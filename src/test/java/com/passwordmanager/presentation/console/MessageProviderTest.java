@@ -889,4 +889,156 @@ class MessageProviderTest {
         );
     }
 
+
+    /**
+     * Verifies that the saved credentials title is returned in English.
+     *
+     * <p>This test ensures that the message provider returns the correct
+     * English translation when the selected language is ENGLISH.</p>
+     */
+    @Test
+    void shouldReturnSavedCredentialsTitleInEnglish() {
+
+        // Arrange: create a message provider configured for English.
+        MessageProvider messageProvider =
+                new MessageProvider(Language.ENGLISH);
+
+        // Act: retrieve the saved credentials title.
+        String message =
+                messageProvider.getMessage("saved_credentials_title");
+
+        // Assert: verify that the expected English title is returned.
+        assertEquals("SAVED PASSWORDS", message);
+    }
+
+    /**
+     * Verifies that the saved credentials title is returned in Spanish.
+     *
+     * <p>This test ensures that the message provider returns the correct
+     * Spanish translation when the selected language is SPANISH.</p>
+     */
+    @Test
+    void shouldReturnSavedCredentialsTitleInSpanish() {
+
+        // Arrange: create a message provider configured for Spanish.
+        MessageProvider messageProvider =
+                new MessageProvider(Language.SPANISH);
+
+        // Act: retrieve the saved credentials title.
+        String message =
+                messageProvider.getMessage("saved_credentials_title");
+
+        // Assert: verify that the expected Spanish title is returned.
+        assertEquals("CONTRASEÑAS GUARDADAS", message);
+    }
+
+    /**
+     * Verifies that the empty credentials message is returned in English.
+     *
+     * <p>This test ensures that users receive an informative message
+     * when no saved credentials are available.</p>
+     */
+    @Test
+    void shouldReturnNoSavedCredentialsMessageInEnglish() {
+
+        // Arrange: create a message provider configured for English.
+        MessageProvider messageProvider =
+                new MessageProvider(Language.ENGLISH);
+
+        // Act: retrieve the empty credentials message.
+        String message =
+                messageProvider.getMessage("no_saved_credentials");
+
+        // Assert: verify that the expected English message is returned.
+        assertEquals("No saved passwords found.", message);
+    }
+
+    /**
+     * Verifies that the empty credentials message is returned in Spanish.
+     *
+     * <p>This test ensures that Spanish-speaking users receive an
+     * informative message when no saved credentials are available.</p>
+     */
+    @Test
+    void shouldReturnNoSavedCredentialsMessageInSpanish() {
+
+        // Arrange: create a message provider configured for Spanish.
+        MessageProvider messageProvider =
+                new MessageProvider(Language.SPANISH);
+
+        // Act: retrieve the empty credentials message.
+        String message =
+                messageProvider.getMessage("no_saved_credentials");
+
+        // Assert: verify that the expected Spanish message is returned.
+        assertEquals("No hay contraseñas guardadas.", message);
+    }
+
+    /**
+     * Verifies that all credential display labels are returned in English.
+     *
+     * <p>This test checks the translations used when displaying saved
+     * credential information in the console.</p>
+     */
+    @Test
+    void shouldReturnCredentialLabelsInEnglish() {
+
+        // Arrange: create a message provider configured for English.
+        MessageProvider messageProvider =
+                new MessageProvider(Language.ENGLISH);
+
+        // Act: retrieve all labels used to display credential information.
+        String service =
+                messageProvider.getMessage("credential_service");
+
+        String username =
+                messageProvider.getMessage("credential_username");
+
+        String notes =
+                messageProvider.getMessage("credential_notes");
+
+        String hidden =
+                messageProvider.getMessage("hidden_password");
+
+        // Assert: verify that every label has the expected English translation.
+        assertEquals("Service", service);
+        assertEquals("Username", username);
+        assertEquals("Notes", notes);
+        assertEquals("Hidden", hidden);
+    }
+
+    /**
+     * Verifies that all credential display labels are returned in Spanish.
+     *
+     * <p>This test checks the Spanish translations used when displaying
+     * saved credential information in the console.</p>
+     */
+    @Test
+    void shouldReturnCredentialLabelsInSpanish() {
+
+        // Arrange: create a message provider configured for Spanish.
+        MessageProvider messageProvider =
+                new MessageProvider(Language.SPANISH);
+
+        // Act: retrieve all labels used to display credential information.
+        String service =
+                messageProvider.getMessage("credential_service");
+
+        String username =
+                messageProvider.getMessage("credential_username");
+
+        String notes =
+                messageProvider.getMessage("credential_notes");
+
+        String hidden =
+                messageProvider.getMessage("hidden_password");
+
+        // Assert: verify that every label has the expected Spanish translation.
+        assertEquals("Servicio", service);
+        assertEquals("Usuario", username);
+        assertEquals("Notas", notes);
+        assertEquals("Oculta", hidden);
+    }
+
+
 }

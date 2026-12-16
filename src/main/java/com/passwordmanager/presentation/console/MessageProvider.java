@@ -347,6 +347,39 @@ public class MessageProvider {
                 case SPANISH -> "Pulsa Enter para volver al menú principal.";
             };
 
+
+            // Saved credentials display messages.
+            case "saved_credentials_title" -> switch (language) {
+                case ENGLISH -> "SAVED PASSWORDS";
+                case SPANISH -> "CONTRASEÑAS GUARDADAS";
+            };
+
+            case "no_saved_credentials" -> switch (language) {
+                case ENGLISH -> "No saved passwords found.";
+                case SPANISH -> "No hay contraseñas guardadas.";
+            };
+
+            case "credential_service" -> switch (language) {
+                case ENGLISH -> "Service";
+                case SPANISH -> "Servicio";
+            };
+
+            case "credential_username" -> switch (language) {
+                case ENGLISH -> "Username";
+                case SPANISH -> "Usuario";
+            };
+
+            case "credential_notes" -> switch (language) {
+                case ENGLISH -> "Notes";
+                case SPANISH -> "Notas";
+            };
+
+            case "hidden_password" -> switch (language) {
+                case ENGLISH -> "Hidden";
+                case SPANISH -> "Oculta";
+            };
+
+
             default -> throw new IllegalArgumentException(
                     "Unknown message key: " + key
             );
