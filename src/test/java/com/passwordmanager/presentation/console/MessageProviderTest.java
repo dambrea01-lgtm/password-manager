@@ -1250,5 +1250,222 @@ class MessageProviderTest {
         assertEquals("No se pudo guardar la credencial.", message);
     }
 
+    /**
+     * Verifies that the view password option is displayed in English.
+     */
+    @Test
+    void shouldReturnViewPasswordOptionInEnglish() {
+
+        // Arrange
+        MessageProvider messageProvider =
+                new MessageProvider(Language.ENGLISH);
+
+        // Act
+        String message =
+                messageProvider.getMessage("view_password_option");
+
+        // Assert
+        assertEquals("View a password", message);
+    }
+
+    /**
+     * Verifies that the view password option is displayed in Spanish.
+     */
+    @Test
+    void shouldReturnViewPasswordOptionInSpanish() {
+
+        // Arrange
+        MessageProvider messageProvider =
+                new MessageProvider(Language.SPANISH);
+
+        // Act
+        String message =
+                messageProvider.getMessage("view_password_option");
+
+        // Assert
+        assertEquals("Ver una contraseña", message);
+    }
+
+    /**
+     * Verifies that the back to credentials message is displayed in English.
+     */
+    @Test
+    void shouldReturnBackToCredentialsMessageInEnglish() {
+
+        // Arrange
+        MessageProvider messageProvider =
+                new MessageProvider(Language.ENGLISH);
+
+        // Act
+        String message =
+                messageProvider.getMessage("back_to_credentials");
+
+        // Assert
+        assertEquals("Back to saved passwords", message);
+    }
+
+    /**
+     * Verifies that the back to credentials message is displayed in Spanish.
+     */
+    @Test
+    void shouldReturnBackToCredentialsMessageInSpanish() {
+
+        // Arrange
+        MessageProvider messageProvider =
+                new MessageProvider(Language.SPANISH);
+
+        // Act
+        String message =
+                messageProvider.getMessage("back_to_credentials");
+
+        // Assert
+        assertEquals("Volver a las contraseñas guardadas", message);
+    }
+
+    /**
+     * Verifies that the credential number prompt is displayed in English.
+     */
+    @Test
+    void shouldReturnEnterCredentialNumberMessageInEnglish() {
+
+        // Arrange
+        MessageProvider messageProvider =
+                new MessageProvider(Language.ENGLISH);
+
+        // Act
+        String message =
+                messageProvider.getMessage("enter_credential_number");
+
+        // Assert
+        assertEquals("Enter the credential number:", message);
+    }
+
+    /**
+     * Verifies that the credential number prompt is displayed in Spanish.
+     */
+    @Test
+    void shouldReturnEnterCredentialNumberMessageInSpanish() {
+
+        // Arrange
+        MessageProvider messageProvider =
+                new MessageProvider(Language.SPANISH);
+
+        // Act
+        String message =
+                messageProvider.getMessage("enter_credential_number");
+
+        // Assert
+        assertEquals("Introduce el número de la credencial:", message);
+    }
+
+    /**
+     * Verifies that the credential not found message is displayed in English.
+     */
+    @Test
+    void shouldReturnCredentialNotFoundMessageInEnglish() {
+
+        // Arrange
+        MessageProvider messageProvider =
+                new MessageProvider(Language.ENGLISH);
+
+        // Act
+        String message =
+                messageProvider.getMessage("credential_not_found");
+
+        // Assert
+        assertEquals("Credential not found.", message);
+    }
+
+    /**
+     * Verifies that the credential not found message is displayed in Spanish.
+     */
+    @Test
+    void shouldReturnCredentialNotFoundMessageInSpanish() {
+
+        // Arrange
+        MessageProvider messageProvider =
+                new MessageProvider(Language.SPANISH);
+
+        // Act
+        String message =
+                messageProvider.getMessage("credential_not_found");
+
+        // Assert
+        assertEquals("No se encontró la credencial.", message);
+    }
+
+    /**
+     * Verifies that the revealed password label is displayed in English.
+     */
+    @Test
+    void shouldReturnRevealedPasswordLabelInEnglish() {
+
+        // Arrange
+        MessageProvider messageProvider =
+                new MessageProvider(Language.ENGLISH);
+
+        // Act
+        String message =
+                messageProvider.getMessage("revealed_password");
+
+        // Assert
+        assertEquals("Password", message);
+    }
+
+    /**
+     * Verifies that the revealed password label is displayed in Spanish.
+     */
+    @Test
+    void shouldReturnRevealedPasswordLabelInSpanish() {
+
+        // Arrange
+        MessageProvider messageProvider =
+                new MessageProvider(Language.SPANISH);
+
+        // Act
+        String message =
+                messageProvider.getMessage("revealed_password");
+
+        // Assert
+        assertEquals("Contraseña", message);
+    }
+
+    /**
+     * Verifies that the press Enter instruction is displayed in English.
+     */
+    @Test
+    void shouldReturnPressEnterToReturnMessageInEnglish() {
+
+        // Arrange
+        MessageProvider messageProvider =
+                new MessageProvider(Language.ENGLISH);
+
+        // Act
+        String message =
+                messageProvider.getMessage("press_enter_to_return");
+
+        // Assert
+        assertEquals("Press Enter to return.", message);
+    }
+
+    /**
+     * Verifies that the press Enter instruction is displayed in Spanish.
+     */
+    @Test
+    void shouldReturnPressEnterToReturnMessageInSpanish() {
+
+        // Arrange
+        MessageProvider messageProvider =
+                new MessageProvider(Language.SPANISH);
+
+        // Act
+        String message =
+                messageProvider.getMessage("press_enter_to_return");
+
+        // Assert
+        assertEquals("Pulsa Enter para volver.", message);
+    }
+
+
 
 }

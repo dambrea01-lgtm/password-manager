@@ -5,6 +5,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import java.util.Arrays;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -15,6 +16,22 @@ import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import com.passwordmanager.application.service.CreateCredentialService;
+import com.passwordmanager.application.service.VaultService;
+import com.passwordmanager.domain.model.Credential;
+import com.passwordmanager.infrastructure.persistence.EncryptedCredentialRepository;
+import com.passwordmanager.infrastructure.persistence.VaultFileStorage;
+import com.passwordmanager.infrastructure.persistence.VaultJsonMapper;
+import com.passwordmanager.infrastructure.persistence.VaultMetadataFileStorage;
+import com.passwordmanager.infrastructure.security.CredentialEncryptor;
+import com.passwordmanager.infrastructure.security.MasterKeyDeriver;
+import com.passwordmanager.infrastructure.security.MasterPasswordValidator;
+import com.passwordmanager.infrastructure.security.PasswordVerifier;
+import com.passwordmanager.application.service.VaultSession;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 
 /**
  * Unit tests for the application's main entry point.
@@ -266,4 +283,182 @@ class MainTest {
         // Verify that the application exited successfully.
         assertTrue(displayedOutput.contains("Goodbye!"));
     }
+
+
+    /**
+     * Creates an isolated vault with two fictitious credentials for testing.
+     *
+     * @return an unlocked vault session containing the test credentials
+     */
+    private VaultSession createVaultWithCredentials() {
+
+        ObjectMapper objectMapper = new ObjectMapper();
+        objectMapper.registerModule(new JavaTimeModule());
+
+        VaultJsonMapper vaultJsonMapper =
+                new VaultJsonMapper(objectMapper);
+
+        VaultFileStorage vaultFileStorage =
+                new VaultFileStorage(vaultFilePath, vaultJsonMapper);
+
+        VaultMetadataFileStorage vaultMetadataFileStorage =
+                new VaultMetadataFileStorage(
+                        vaultMetadataFilePath,
+                        objectMapper
+                );
+
+        MasterKeyDeriver masterKeyDeriver = new MasterKeyDeriver();
+        PasswordVerifier passwordVerifier = new PasswordVerifier();
+        MasterPasswordValidator validator = new MasterPasswordValidator();
+
+        VaultService vaultService = new VaultService(
+                vaultFileStorage,
+                masterKeyDeriver,
+                vaultMetadataFileStorage,
+                passwordVerifier,
+                masterKeyDeriver,
+                passwordVerifier,
+                validator
+        );
+
+        char[] masterPassword =
+                "TestMasterPassword2026!".toCharArray();
+
+        try {
+            vaultService.createVault(masterPassword);
+
+            VaultSession vaultSession =
+                    vaultService.unlockVault(masterPassword);
+
+            EncryptedCredentialRepository repository =
+                    new EncryptedCredentialRepository(
+                            vaultFileStorage,
+                            vaultJsonMapper,
+                            new CredentialEncryptor(),
+                            vaultSession
+                    );
+
+            CreateCredentialService createCredentialService =
+                    new CreateCredentialService(repository);
+
+            createCredentialService.execute(
+                    "GitHub",
+                    "test-user",
+                    "FakeGitHubPassword2026!",
+                    "First fictitious credential"
+            );
+
+            createCredentialService.execute(
+                    "Email",
+                    "test@example.com",
+                    "FakeEmailPassword2026!",
+                    "Second fictitious credential"
+            );
+
+            return vaultSession;
+
+        } finally {
+            Arrays.fill(masterPassword, '\0');
+        }
+    }
+
+
+    /**
+     * Verifies that saved credentials are displayed with sequential numbers
+     * and that their passwords remain hidden.
+     */
+    @Test
+    void shouldDisplayNumberedCredentialsWithoutRevealingPasswords() {
+
+        // Arrange: create a vault containing two fictitious credentials.
+        VaultSession vaultSession = createVaultWithCredentials();
+
+        // Lock the preparation session so Main must authenticate independently.
+        vaultSession.lock();
+
+        // Simulate selecting English, opening the vault, authenticating,
+        // viewing the credentials, returning to the saved credentials menu,
+        // returning to the main menu and exiting.
+        String simulatedInput =
+                "1\n"       // Select English.
+                        + "2\n"     // Open the existing password space.
+                        + "TestMasterPassword2026!\n"
+                        + "1\n"     // View saved credentials.
+                        + "0\n"     // Return to the saved credentials menu.
+                        + "0\n"     // Return to the main menu.
+                        + "0\n";    // Exit the application.
+
+        System.setIn(new ByteArrayInputStream(
+                simulatedInput.getBytes(StandardCharsets.UTF_8)
+        ));
+
+        // Act: run the application using the prepared temporary vault.
+        Main.run(vaultFilePath, vaultMetadataFilePath);
+
+        String displayedOutput =
+                outputStream.toString(StandardCharsets.UTF_8);
+
+        // Assert: verify that both credentials are displayed with numbers.
+        assertTrue(displayedOutput.contains("[1] GitHub"));
+        assertTrue(displayedOutput.contains("[2] Email"));
+
+        // Verify that the actual passwords are never displayed.
+        assertFalse(displayedOutput.contains("FakeGitHubPassword2026!"));
+        assertFalse(displayedOutput.contains("FakeEmailPassword2026!"));
+
+        // Verify that the password placeholders are displayed.
+        assertTrue(displayedOutput.contains("********"));
+    }
+
+    /**
+     * Verifies that the user can select a saved credential
+     * and display its password without exposing other passwords.
+     */
+    @Test
+    void shouldDisplaySelectedCredentialPassword() {
+
+        // Arrange: prepare a vault containing two fictitious credentials.
+        createVaultWithCredentials();
+
+        // Simulate the following interaction:
+        // 1. Select English.
+        // 2. Open the existing password space.
+        // 3. Enter the master password.
+        // 4. Select the option to view saved credentials.
+        // 5. Select the option to view a password.
+        // 6. Select credential number one.
+        // 7. Press Enter to return to the credentials list.
+        // 8. Return to the main menu.
+        // 9. Exit the application.
+        String simulatedInput =
+                "1\n"       // Select English.
+                        + "2\n"     // Open the existing password space.
+                        + "TestMasterPassword2026!\n"
+                        + "1\n"     // View saved credentials.
+                        + "1\n"     // Select View a password.
+                        + "1\n"     // Select the first credential.
+                        + "\n"      // Press Enter after displaying the password.
+                        + "0\n"     // Return to the saved credentials menu.
+                        + "0\n"     // Return to the main menu.
+                        + "0\n";    // Exit the application.
+
+        System.setIn(new ByteArrayInputStream(
+                simulatedInput.getBytes(StandardCharsets.UTF_8)
+        ));
+
+        // Act: execute the application using the prepared vault.
+        Main.run(vaultFilePath, vaultMetadataFilePath);
+
+        String displayedOutput =
+                outputStream.toString(StandardCharsets.UTF_8);
+
+        // Assert: verify that the selected password is displayed.
+        assertTrue(displayedOutput.contains("FakeGitHubPassword2026!"));
+
+        // Verify that the other credential password is not displayed.
+        assertFalse(displayedOutput.contains("FakeEmailPassword2026!"));
+    }
+
+
+
 }

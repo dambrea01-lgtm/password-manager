@@ -332,4 +332,239 @@ class PasswordSpaceMenuTest {
                 () -> new PasswordSpaceMenu(scanner, null)
         );
     }
+
+    /**
+     * Verifies that the credential options are displayed in English.
+     */
+    @Test
+    void shouldDisplayCredentialOptionsInEnglish() {
+
+        // Arrange:
+        // Provide option 0 to return to the saved credentials list.
+        Scanner scanner = new Scanner("0\n");
+
+        // Configure the message provider to use English.
+        MessageProvider messageProvider =
+                new MessageProvider(Language.ENGLISH);
+
+        // Create the password space menu.
+        PasswordSpaceMenu menu =
+                new PasswordSpaceMenu(scanner, messageProvider);
+
+        // Capture the console output.
+        ByteArrayOutputStream outputStream =
+                new ByteArrayOutputStream();
+
+        PrintStream originalOutput = System.out;
+
+        try (PrintStream testOutput =
+                     new PrintStream(outputStream, true, StandardCharsets.UTF_8)) {
+
+            // Redirect console output.
+            System.setOut(testOutput);
+
+            // Act:
+            // Display the credential options.
+            String option = menu.displayCredentialOptions();
+
+            // Assert:
+            String output = outputStream.toString(StandardCharsets.UTF_8);
+
+            assertEquals("0", option);
+            assertTrue(output.contains("View a password"));
+            assertTrue(output.contains("Back to saved passwords"));
+
+        } finally {
+            // Restore the original console output.
+            System.setOut(originalOutput);
+        }
+    }
+
+    /**
+     * Verifies that the credential options are displayed in Spanish.
+     */
+    @Test
+    void shouldDisplayCredentialOptionsInSpanish() {
+
+        // Arrange:
+        Scanner scanner = new Scanner("0\n");
+
+        MessageProvider messageProvider =
+                new MessageProvider(Language.SPANISH);
+
+        PasswordSpaceMenu menu =
+                new PasswordSpaceMenu(scanner, messageProvider);
+
+        ByteArrayOutputStream outputStream =
+                new ByteArrayOutputStream();
+
+        PrintStream originalOutput = System.out;
+
+        try (PrintStream testOutput =
+                     new PrintStream(outputStream, true, StandardCharsets.UTF_8)) {
+
+            System.setOut(testOutput);
+
+            // Act:
+            String option = menu.displayCredentialOptions();
+
+            // Assert:
+            String output = outputStream.toString(StandardCharsets.UTF_8);
+
+            assertEquals("0", option);
+            assertTrue(output.contains("Ver una contraseña"));
+            assertTrue(output.contains("Volver a las contraseñas guardadas"));
+
+        } finally {
+            System.setOut(originalOutput);
+        }
+    }
+
+    /**
+     * Verifies that option 1 is returned when the user
+     * chooses to view an individual password.
+     */
+    @Test
+    void shouldReturnOptionOneWhenUserSelectsViewPassword() {
+
+        // Arrange:
+        Scanner scanner = new Scanner("1\n");
+
+        MessageProvider messageProvider =
+                new MessageProvider(Language.ENGLISH);
+
+        PasswordSpaceMenu menu =
+                new PasswordSpaceMenu(scanner, messageProvider);
+
+        // Act:
+        String option = menu.displayCredentialOptions();
+
+        // Assert:
+        assertEquals("1", option);
+    }
+
+    /**
+     * Verifies that option 0 is returned when the user
+     * chooses to return to the saved credentials list.
+     */
+    @Test
+    void shouldReturnOptionZeroWhenUserSelectsBackToCredentials() {
+
+        // Arrange:
+        Scanner scanner = new Scanner("0\n");
+
+        MessageProvider messageProvider =
+                new MessageProvider(Language.ENGLISH);
+
+        PasswordSpaceMenu menu =
+                new PasswordSpaceMenu(scanner, messageProvider);
+
+        // Act:
+        String option = menu.displayCredentialOptions();
+
+        // Assert:
+        assertEquals("0", option);
+    }
+
+    /**
+     * Verifies that the credential number prompt is displayed in English.
+     */
+    @Test
+    void shouldDisplayCredentialNumberPromptInEnglish() {
+
+        // Arrange:
+        // Provide a credential number as user input.
+        Scanner scanner = new Scanner("2\n");
+
+        MessageProvider messageProvider =
+                new MessageProvider(Language.ENGLISH);
+
+        PasswordSpaceMenu menu =
+                new PasswordSpaceMenu(scanner, messageProvider);
+
+        ByteArrayOutputStream outputStream =
+                new ByteArrayOutputStream();
+
+        PrintStream originalOutput = System.out;
+
+        try (PrintStream testOutput =
+                     new PrintStream(outputStream, true, StandardCharsets.UTF_8)) {
+
+            System.setOut(testOutput);
+
+            // Act:
+            String credentialNumber = menu.requestCredentialNumber();
+
+            // Assert:
+            String output = outputStream.toString(StandardCharsets.UTF_8);
+
+            assertEquals("2", credentialNumber);
+            assertTrue(output.contains("Enter the credential number:"));
+
+        } finally {
+            System.setOut(originalOutput);
+        }
+    }
+
+    /**
+     * Verifies that the credential number prompt is displayed in Spanish.
+     */
+    @Test
+    void shouldDisplayCredentialNumberPromptInSpanish() {
+
+        // Arrange:
+        Scanner scanner = new Scanner("2\n");
+
+        MessageProvider messageProvider =
+                new MessageProvider(Language.SPANISH);
+
+        PasswordSpaceMenu menu =
+                new PasswordSpaceMenu(scanner, messageProvider);
+
+        ByteArrayOutputStream outputStream =
+                new ByteArrayOutputStream();
+
+        PrintStream originalOutput = System.out;
+
+        try (PrintStream testOutput =
+                     new PrintStream(outputStream, true, StandardCharsets.UTF_8)) {
+
+            System.setOut(testOutput);
+
+            // Act:
+            String credentialNumber = menu.requestCredentialNumber();
+
+            // Assert:
+            String output = outputStream.toString(StandardCharsets.UTF_8);
+
+            assertEquals("2", credentialNumber);
+            assertTrue(output.contains("Introduce el número de la credencial:"));
+
+        } finally {
+            System.setOut(originalOutput);
+        }
+    }
+
+    /**
+     * Verifies that unnecessary whitespace is removed
+     * from the entered credential number.
+     */
+    @Test
+    void shouldTrimWhitespaceFromCredentialNumber() {
+
+        // Arrange:
+        Scanner scanner = new Scanner("  3  \n");
+
+        MessageProvider messageProvider =
+                new MessageProvider(Language.ENGLISH);
+
+        PasswordSpaceMenu menu =
+                new PasswordSpaceMenu(scanner, messageProvider);
+
+        // Act:
+        String credentialNumber = menu.requestCredentialNumber();
+
+        // Assert:
+        assertEquals("3", credentialNumber);
+    }
 }

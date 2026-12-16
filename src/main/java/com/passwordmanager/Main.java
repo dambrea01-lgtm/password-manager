@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.passwordmanager.application.service.CreateCredentialService;
 import com.passwordmanager.application.service.FindAllCredentialsService;
+import com.passwordmanager.application.service.FindCredentialByIdService;
 import com.passwordmanager.application.service.MasterPasswordService;
 import com.passwordmanager.application.service.VaultService;
 import com.passwordmanager.application.service.VaultSession;
@@ -31,6 +32,7 @@ import java.nio.file.Path;
 import java.security.SecureRandom;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import java.util.Scanner;
 
 /**
@@ -53,18 +55,12 @@ public class Main {
 
     /**
      * Relative path used to store the encrypted vault file.
-     *
-     * <p>The file contains the vault format version, cryptographic
-     * salt and encrypted credential data.</p>
      */
     private static final Path VAULT_FILE_PATH =
             Path.of("data", "vault.json");
 
     /**
      * Relative path used to store the vault authentication metadata.
-     *
-     * <p>This file contains the salt and password verifier required
-     * to authenticate the master password.</p>
      */
     private static final Path VAULT_METADATA_FILE_PATH =
             Path.of("data", "vault-metadata.json");
@@ -85,7 +81,6 @@ public class Main {
     public static void main(String[] args) {
 
         // Delegate application startup to the configurable run method.
-        // Normal application execution continues to use the data directory.
         run(
                 VAULT_FILE_PATH,
                 VAULT_METADATA_FILE_PATH
@@ -95,11 +90,6 @@ public class Main {
     /**
      * Initializes and runs the Password Manager application using
      * the supplied storage locations.
-     *
-     * <p>This method separates application initialization from the
-     * default entry point. It allows automated tests to provide
-     * temporary storage paths and prevents tests from modifying
-     * real application data.</p>
      *
      * @param vaultFilePath location of the encrypted vault file;
      *                      must not be null
@@ -125,52 +115,44 @@ public class Main {
         }
 
         // Create one shared scanner for the entire console application.
-        // Sharing the scanner avoids creating multiple readers for System.in.
         Scanner scanner = new Scanner(System.in);
 
-        // Create the Jackson ObjectMapper responsible for JSON conversion.
+        // Configure Jackson for JSON serialization and deserialization.
         ObjectMapper objectMapper = new ObjectMapper();
-
-        // Register JavaTimeModule to support LocalDateTime serialization.
         objectMapper.registerModule(new JavaTimeModule());
 
-        // Create the mapper responsible for converting vault data
-        // to and from JSON.
+        // Create the mapper responsible for converting vault data to JSON.
         VaultJsonMapper vaultJsonMapper =
                 new VaultJsonMapper(objectMapper);
 
-        // Create the storage component responsible for the encrypted vault file.
+        // Create the storage component for the encrypted vault.
         VaultFileStorage vaultFileStorage =
                 new VaultFileStorage(
                         vaultFilePath,
                         vaultJsonMapper
                 );
 
-        // Create the storage component responsible for authentication metadata.
-        // Both storage components receive their paths independently.
+        // Create the storage component for authentication metadata.
         VaultMetadataFileStorage vaultMetadataFileStorage =
                 new VaultMetadataFileStorage(
                         vaultMetadataFilePath,
                         objectMapper
                 );
 
-        // Create the component responsible for generating random salts
+        // Create the component responsible for generating salts
         // and deriving the master encryption key using PBKDF2.
         MasterKeyDeriver masterKeyDeriver =
                 new MasterKeyDeriver();
 
-        // Create the component responsible for generating password verifiers
-        // and verifying master passwords during vault authentication.
+        // Create the component responsible for master password verification.
         PasswordVerifier passwordVerifier =
                 new PasswordVerifier();
 
-        // Create the component responsible for validating master passwords
-        // against the security requirements defined by the application.
+        // Create the component responsible for validating master passwords.
         MasterPasswordValidator masterPasswordValidator =
                 new MasterPasswordValidator();
 
         // Create the application service responsible for vault management.
-        // Each dependency is supplied through constructor injection.
         VaultService vaultService =
                 new VaultService(
                         vaultFileStorage,
@@ -196,7 +178,7 @@ public class Main {
             MessageProvider messageProvider =
                     new MessageProvider(selectedLanguage);
 
-            // Create the main menu with the shared scanner and translations.
+            // Create the main menu.
             ConsoleMenu consoleMenu =
                     new ConsoleMenu(scanner, messageProvider);
 
@@ -205,8 +187,7 @@ public class Main {
 
             while (running) {
 
-                // Check whether at least one vault-related file already exists.
-                // If either file exists, the application must not offer vault creation.
+                // Check whether either vault-related file already exists.
                 boolean vaultFilesExist =
                         vaultFileStorage.exists()
                                 || vaultMetadataFileStorage.exists();
@@ -215,7 +196,6 @@ public class Main {
                 String selectedOption =
                         consoleMenu.displayMenu(vaultFilesExist);
 
-                // Process the selected menu option.
                 switch (selectedOption) {
 
                     // Option 0 terminates the application.
@@ -234,16 +214,15 @@ public class Main {
                         PasswordGenerator passwordGenerator =
                                 new PasswordGenerator(new SecureRandom());
 
-                        // Create the application service responsible for
-                        // generating and validating master passwords.
+                        // Create the service responsible for master password operations.
                         MasterPasswordService masterPasswordService =
                                 new MasterPasswordService(
                                         passwordGenerator,
                                         masterPasswordValidator
                                 );
 
-                        // Create the console component responsible for
-                        // obtaining a valid master password.
+                        // Create the console component responsible for obtaining
+                        // a valid master password.
                         MasterPasswordConsole masterPasswordConsole =
                                 new MasterPasswordConsole(
                                         scanner,
@@ -260,56 +239,50 @@ public class Main {
 
                             try {
 
-                                // Create the password vault using the selected master password.
-                                // This operation generates the authentication metadata
-                                // and creates the encrypted vault file.
+                                // Create the password vault using the selected password.
                                 vaultService.createVault(masterPassword);
 
-                                // Authenticate with the newly created master password
-                                // and obtain an unlocked vault session.
+                                // Authenticate with the newly created password.
                                 VaultSession vaultSession =
                                         vaultService.unlockVault(masterPassword);
 
-                                // Check that the vault session was successfully unlocked.
                                 if (vaultSession.isUnlocked()) {
 
-                                    // Create the password space menu using the shared scanner
-                                    // and the current message provider.
+                                    // Create the password space menu.
                                     PasswordSpaceMenu passwordSpaceMenu =
                                             new PasswordSpaceMenu(
                                                     scanner,
                                                     messageProvider
                                             );
 
-                                    // Keep displaying the password space menu until
-                                    // the user chooses to return to the main menu.
+                                    // Keep the password space menu active
+                                    // until the user chooses to return.
                                     boolean passwordSpaceRunning = true;
 
                                     while (passwordSpaceRunning
                                             && vaultSession.isUnlocked()) {
 
-                                        // Display the password space menu and read the selected option.
                                         String passwordSpaceOption =
                                                 passwordSpaceMenu.displayMenu();
 
-                                        // Process the selected password space menu option.
                                         switch (passwordSpaceOption) {
 
-                                            // Option 0 returns to the main menu and locks the vault session.
+                                            // Lock the session and return to the main menu.
                                             case "0" -> {
                                                 vaultSession.lock();
                                                 passwordSpaceRunning = false;
                                             }
 
-                                            // Option 1 retrieves and displays all saved credentials.
+                                            // Display saved credentials and their viewing options.
                                             case "1" -> displaySavedCredentials(
+                                                    scanner,
                                                     vaultFileStorage,
                                                     vaultJsonMapper,
                                                     vaultSession,
                                                     messageProvider
                                             );
 
-                                            // Option 2 creates and saves a new encrypted credential.
+                                            // Create and save a new encrypted credential.
                                             case "2" -> addNewCredential(
                                                     scanner,
                                                     messageProvider,
@@ -318,7 +291,7 @@ public class Main {
                                                     vaultSession
                                             );
 
-                                            // Other operations will be implemented in subsequent steps.
+                                            // Handle invalid selections.
                                             default -> System.out.println(
                                                     messageProvider.getMessage("invalid_option")
                                             );
@@ -329,8 +302,6 @@ public class Main {
                             } finally {
 
                                 // Clear the password array after its use.
-                                // This reduces the time the password remains
-                                // available in this mutable character array.
                                 Arrays.fill(masterPassword, '\0');
                             }
                         }
@@ -352,16 +323,14 @@ public class Main {
                         PasswordGenerator passwordGenerator =
                                 new PasswordGenerator(new SecureRandom());
 
-                        // Create the application service that coordinates
-                        // password generation and validation.
+                        // Create the service responsible for password operations.
                         MasterPasswordService masterPasswordService =
                                 new MasterPasswordService(
                                         passwordGenerator,
                                         masterPasswordValidator
                                 );
 
-                        // Create the console component using the existing
-                        // scanner and message provider.
+                        // Create the console component for password generation.
                         PasswordGeneratorConsole passwordGeneratorConsole =
                                 new PasswordGeneratorConsole(
                                         scanner,
@@ -370,22 +339,21 @@ public class Main {
                                 );
 
                         // Start the password generation interaction.
-                        // When it finishes, execution returns to the main menu.
                         passwordGeneratorConsole.run();
                     }
 
                     // Option 4 allows the user to change the application language.
                     case "4" -> {
 
-                        // Display the language selector again.
+                        // Ask the user to select another language.
                         selectedLanguage =
                                 languageSelector.selectLanguage();
 
-                        // Create a new message provider with the selected language.
+                        // Recreate the message provider with the selected language.
                         messageProvider =
                                 new MessageProvider(selectedLanguage);
 
-                        // Recreate the menu so it uses the updated translations.
+                        // Recreate the menu using the updated translations.
                         consoleMenu =
                                 new ConsoleMenu(scanner, messageProvider);
                     }
@@ -400,7 +368,6 @@ public class Main {
         } finally {
 
             // Close the scanner when the application finishes.
-            // This also releases the underlying System.in resource.
             scanner.close();
         }
     }
@@ -408,15 +375,11 @@ public class Main {
     /**
      * Opens an existing password space after authenticating the user.
      *
-     * <p>This method requests the existing master password and delegates
-     * authentication and master key derivation to {@link VaultService}.</p>
+     * <p>Authentication and master key derivation are delegated
+     * to {@link VaultService}.</p>
      *
-     * <p>If authentication succeeds, the method creates and displays
-     * the password space menu. The vault session remains unlocked while
-     * the user is interacting with that menu.</p>
-     *
-     * <p>When the user chooses to return to the main menu, the session
-     * is locked and the entered master password array is cleared.</p>
+     * <p>The vault session remains unlocked while the user interacts
+     * with the password space menu.</p>
      *
      * @param scanner shared scanner used to read console input
      * @param messageProvider provider of translated console messages
@@ -433,8 +396,6 @@ public class Main {
     ) {
 
         // Create the password generator required by MasterPasswordService.
-        // The existing-password workflow does not generate a new password,
-        // but MasterPasswordConsole requires this service in its constructor.
         PasswordGenerator passwordGenerator =
                 new PasswordGenerator(new SecureRandom());
 
@@ -446,7 +407,7 @@ public class Main {
                 );
 
         // Create the console component responsible for reading
-        // the existing master password from the user.
+        // the existing master password.
         MasterPasswordConsole masterPasswordConsole =
                 new MasterPasswordConsole(
                         scanner,
@@ -454,51 +415,48 @@ public class Main {
                         masterPasswordService
                 );
 
-        // Request the master password associated with the existing vault.
+        // Request the existing master password.
         char[] masterPassword =
                 masterPasswordConsole.requestExistingMasterPassword();
 
         try {
 
-            // Delegate password verification and key derivation to VaultService.
-            // The service verifies the password before unlocking the vault.
+            // Verify the password and unlock the vault.
             VaultSession vaultSession =
                     vaultService.unlockVault(masterPassword);
 
-            // Create the password space menu after successful authentication.
+            // Create the password space menu after authentication.
             PasswordSpaceMenu passwordSpaceMenu =
                     new PasswordSpaceMenu(
                             scanner,
                             messageProvider
                     );
 
-            // Keep the password space menu active while the session is unlocked.
             boolean passwordSpaceRunning = true;
 
             while (passwordSpaceRunning && vaultSession.isUnlocked()) {
 
-                // Display the menu and read the user's selected option.
                 String passwordSpaceOption =
                         passwordSpaceMenu.displayMenu();
 
-                // Process the selected password space operation.
                 switch (passwordSpaceOption) {
 
-                    // Option 0 locks the session and returns to the main menu.
+                    // Lock the session and return to the main menu.
                     case "0" -> {
                         vaultSession.lock();
                         passwordSpaceRunning = false;
                     }
 
-                    // Option 1 retrieves and displays all saved credentials.
+                    // Display saved credentials and their viewing options.
                     case "1" -> displaySavedCredentials(
+                            scanner,
                             vaultFileStorage,
                             vaultJsonMapper,
                             vaultSession,
                             messageProvider
                     );
 
-                    // Option 2 creates and saves a new encrypted credential.
+                    // Create and save a new encrypted credential.
                     case "2" -> addNewCredential(
                             scanner,
                             messageProvider,
@@ -507,7 +465,7 @@ public class Main {
                             vaultSession
                     );
 
-                    // Handle invalid menu selections.
+                    // Handle invalid selections.
                     default -> System.out.println(
                             messageProvider.getMessage("invalid_option")
                     );
@@ -517,61 +475,55 @@ public class Main {
         } catch (IllegalStateException exception) {
 
             // Distinguish an incorrect password from other application errors.
-            // VaultService can also throw IllegalStateException for missing
-            // or invalid vault data, so those errors must not be misreported.
             if ("Incorrect master password.".equals(exception.getMessage())) {
 
-                // Display a translated message when the supplied password is incorrect.
                 System.out.println(
                         messageProvider.getMessage("incorrect_master_password")
                 );
 
             } else {
 
-                // Propagate unexpected errors instead of hiding storage
-                // or vault integrity problems.
+                // Propagate unexpected errors instead of hiding them.
                 throw exception;
             }
 
         } finally {
 
-            // Clear the entered password after the authentication attempt.
-            // This reduces the time the password remains in this mutable array.
+            // Clear the entered password after authentication.
             Arrays.fill(masterPassword, '\0');
         }
     }
 
     /**
-     * Retrieves and displays all credentials stored in the unlocked vault.
+     * Displays the saved credentials and allows the user to reveal
+     * an individual credential password.
      *
-     * <p>This method creates the encrypted credential repository using
-     * the current unlocked vault session and delegates credential
-     * retrieval to {@link FindAllCredentialsService}.</p>
+     * <p>The credential list never displays actual passwords.
+     * Passwords are retrieved individually using
+     * {@link FindCredentialByIdService}.</p>
      *
-     * <p>If no credentials are available, an appropriate translated
-     * message is displayed. Otherwise, the service name, username
-     * and notes are displayed. Password values are never exposed
-     * in the credential list.</p>
+     * <p>After a password is displayed, the user must press Enter
+     * before returning to the credential list.</p>
      *
-     * @param vaultFileStorage storage component used to access the vault file
+     * @param scanner shared scanner used to read console input
+     * @param vaultFileStorage storage component used to access the vault
      * @param vaultJsonMapper mapper used to convert vault data from JSON
      * @param vaultSession unlocked session providing access to the master key
-     * @param messageProvider provider used to retrieve translated messages
+     * @param messageProvider provider of translated console messages
      */
     private static void displaySavedCredentials(
+            Scanner scanner,
             VaultFileStorage vaultFileStorage,
             VaultJsonMapper vaultJsonMapper,
             VaultSession vaultSession,
             MessageProvider messageProvider
     ) {
 
-        // Create the encryption component responsible for decrypting
-        // credential data using the master key from the current session.
+        // Create the encryption component used by the repository.
         CredentialEncryptor credentialEncryptor =
                 new CredentialEncryptor();
 
-        // Create the repository responsible for retrieving encrypted
-        // credentials and converting them into domain objects.
+        // Create the repository responsible for encrypted credential persistence.
         EncryptedCredentialRepository credentialRepository =
                 new EncryptedCredentialRepository(
                         vaultFileStorage,
@@ -580,77 +532,170 @@ public class Main {
                         vaultSession
                 );
 
-        // Create the application service responsible for retrieving
-        // all credentials without exposing persistence details.
+        // Create the service responsible for retrieving all credentials.
         FindAllCredentialsService findAllCredentialsService =
                 new FindAllCredentialsService(credentialRepository);
 
-        // Retrieve all credentials from the encrypted vault.
-        List<Credential> credentials =
-                findAllCredentialsService.execute();
+        // Create the service responsible for retrieving one credential by UUID.
+        FindCredentialByIdService findCredentialByIdService =
+                new FindCredentialByIdService(credentialRepository);
 
-        // Display the translated title of the credentials section.
-        System.out.println();
-        System.out.println("==============================");
-        System.out.println(
-                messageProvider.getMessage("saved_credentials_title")
-        );
-        System.out.println("==============================");
+        // Keep the credential viewing interaction active until the user returns.
+        boolean viewingCredentials = true;
 
-        // Check whether the vault contains any saved credentials.
-        if (credentials.isEmpty()) {
+        while (viewingCredentials) {
 
-            // Inform the user that no credentials have been saved yet.
-            System.out.println(
-                    messageProvider.getMessage("no_saved_credentials")
-            );
+            // Retrieve the current credentials from the repository.
+            List<Credential> credentials =
+                    findAllCredentialsService.execute();
 
-            return;
-        }
-
-        // Display every credential retrieved from the repository.
-        for (Credential credential : credentials) {
-
+            // Display the translated credentials section.
             System.out.println();
-
-            // Display the service associated with this credential.
+            System.out.println("==============================");
             System.out.println(
-                    messageProvider.getMessage("credential_service")
-                            + ": " + credential.getService()
+                    messageProvider.getMessage("saved_credentials_title")
             );
+            System.out.println("==============================");
 
-            // Display the username associated with this credential.
-            System.out.println(
-                    messageProvider.getMessage("credential_username")
-                            + ": " + credential.getUsername()
-            );
+            // Check whether the vault contains any saved credentials.
+            if (credentials.isEmpty()) {
 
-            // Display the notes when available.
-            // If no notes exist, display a dash instead of null.
-            String notes = credential.getNotes();
+                System.out.println(
+                        messageProvider.getMessage("no_saved_credentials")
+                );
 
-            System.out.println(
-                    messageProvider.getMessage("credential_notes")
-                            + ": "
-                            + (notes == null || notes.isBlank() ? "-" : notes)
-            );
+                // There is nothing to display or select.
+                return;
+            }
 
-            // Never display the actual password in the credentials list.
-            System.out.println(
-                    messageProvider.getMessage("hidden_password")
-                            + ": ********"
-            );
+            // Display every credential with a sequential number.
+            for (int i = 0; i < credentials.size(); i++) {
 
-            System.out.println("------------------------------");
+                Credential credential = credentials.get(i);
+
+                System.out.println();
+
+                // Display the credential number and service name.
+                System.out.println(
+                        "[" + (i + 1) + "] " + credential.getService()
+                );
+
+                // Display the associated username.
+                System.out.println(
+                        messageProvider.getMessage("credential_username")
+                                + ": " + credential.getUsername()
+                );
+
+                // Display notes or a dash when no notes are available.
+                String notes = credential.getNotes();
+
+                System.out.println(
+                        messageProvider.getMessage("credential_notes")
+                                + ": "
+                                + (notes == null || notes.isBlank() ? "-" : notes)
+                );
+
+                // Keep the actual password hidden in the credential list.
+                System.out.println(
+                        messageProvider.getMessage("hidden_password")
+                                + ": ********"
+                );
+
+                System.out.println("------------------------------");
+            }
+
+            // Display the available credential viewing options.
+            PasswordSpaceMenu passwordSpaceMenu =
+                    new PasswordSpaceMenu(scanner, messageProvider);
+
+            String selectedOption =
+                    passwordSpaceMenu.displayCredentialOptions();
+
+            switch (selectedOption) {
+
+                // Return to the password space menu.
+                case "0" -> viewingCredentials = false;
+
+                // Ask the user which credential password should be displayed.
+                case "1" -> {
+
+                    String credentialNumber =
+                            passwordSpaceMenu.requestCredentialNumber();
+
+                    try {
+
+                        // Convert the selected number into a zero-based list index.
+                        int selectedIndex =
+                                Integer.parseInt(credentialNumber) - 1;
+
+                        // Check that the selected number identifies an existing credential.
+                        if (selectedIndex < 0
+                                || selectedIndex >= credentials.size()) {
+
+                            System.out.println(
+                                    messageProvider.getMessage("credential_not_found")
+                            );
+
+                            break;
+                        }
+
+                        // Obtain the UUID of the selected credential.
+                        Credential selectedCredential =
+                                credentials.get(selectedIndex);
+
+                        // Retrieve the credential through the application service.
+                        Optional<Credential> credentialResult =
+                                findCredentialByIdService.execute(
+                                        selectedCredential.getId()
+                                );
+
+                        if (credentialResult.isEmpty()) {
+
+                            System.out.println(
+                                    messageProvider.getMessage("credential_not_found")
+                            );
+
+                            break;
+                        }
+
+                        // Display only the password belonging to the selected credential.
+                        System.out.println();
+                        System.out.println(
+                                messageProvider.getMessage("revealed_password")
+                                        + ": "
+                                        + credentialResult.get().getPassword()
+                        );
+
+                        // Ask the user to press Enter before returning to the list.
+                        System.out.println(
+                                messageProvider.getMessage("press_enter_to_return")
+                        );
+
+                        scanner.nextLine();
+
+                        // The loop starts again and refreshes the credential list.
+                    } catch (NumberFormatException exception) {
+
+                        // Handle input that is not a valid integer.
+                        System.out.println(
+                                messageProvider.getMessage("credential_not_found")
+                        );
+                    }
+                }
+
+                // Handle invalid viewing menu selections.
+                default -> System.out.println(
+                        messageProvider.getMessage("invalid_option")
+                );
+            }
         }
     }
 
     /**
      * Requests, creates and saves a new credential in the encrypted vault.
      *
-     * <p>The method uses the current unlocked vault session to create
-     * an encrypted credential repository. Credential creation is
-     * delegated to {@link CreateCredentialService}.</p>
+     * <p>Credential creation is delegated to
+     * {@link CreateCredentialService}.</p>
      *
      * @param scanner shared scanner used to read console input
      * @param messageProvider provider of translated console messages
@@ -702,7 +747,6 @@ public class Main {
                     credentialData[3]
             );
 
-            // Display the translated success message.
             System.out.println(
                     messageProvider.getMessage("credential_created")
             );
@@ -716,7 +760,7 @@ public class Main {
 
         } finally {
 
-            // Clear references to the collected values when the operation ends.
+            // Clear references to the collected values.
             // This does not erase immutable String objects from memory.
             Arrays.fill(credentialData, null);
         }

@@ -14,7 +14,7 @@ import java.util.Scanner;
  * the user.</p>
  *
  * <p>This class does not execute the selected operations.
- * It only displays the menu and returns the user's choice.</p>
+ * It only displays menus and returns the user's choices.</p>
  */
 public class PasswordSpaceMenu {
 
@@ -59,7 +59,7 @@ public class PasswordSpaceMenu {
             );
         }
 
-        // Store the dependencies for use when displaying the menu.
+        // Store the dependencies for use when displaying the menus.
         this.scanner = scanner;
         this.messageProvider = messageProvider;
     }
@@ -114,6 +114,69 @@ public class PasswordSpaceMenu {
         );
 
         // Read the complete input line and remove surrounding whitespace.
+        return scanner.nextLine().trim();
+    }
+
+    /**
+     * Displays the options available after listing saved credentials.
+     *
+     * <p>The user can choose to view an individual password
+     * or return to the saved credentials list.</p>
+     *
+     * <p>This method only displays the options and reads the selection.
+     * The execution of the selected operation is handled by the
+     * application layer.</p>
+     *
+     * @return the selected option as a trimmed string:
+     *         {@code "1"} to view a password or {@code "0"} to return
+     */
+    public String displayCredentialOptions() {
+
+        // Display a separator to distinguish this menu from the credential list.
+        System.out.println();
+        System.out.println("==============================");
+
+        // Display the option to reveal an individual saved password.
+        System.out.println(
+                "[1] " + messageProvider.getMessage("view_password_option")
+        );
+
+        // Display the option to return to the saved credentials list.
+        System.out.println(
+                "[0] " + messageProvider.getMessage("back_to_credentials")
+        );
+
+        System.out.println("==============================");
+
+        // Ask the user to select one of the available options.
+        System.out.println(
+                messageProvider.getMessage("select_option")
+        );
+
+        // Read the selection and remove unnecessary surrounding whitespace.
+        return scanner.nextLine().trim();
+    }
+
+    /**
+     * Requests the number of a credential from the user.
+     *
+     * <p>The method displays a translated prompt and reads the complete
+     * input line. It removes surrounding whitespace but does not validate
+     * whether the input represents a valid number or an existing credential.</p>
+     *
+     * <p>Credential number validation and lookup are handled by the
+     * application layer.</p>
+     *
+     * @return the entered credential number as a trimmed string
+     */
+    public String requestCredentialNumber() {
+
+        // Display the translated prompt asking for the credential number.
+        System.out.println(
+                messageProvider.getMessage("enter_credential_number")
+        );
+
+        // Read the user's input and remove surrounding whitespace.
         return scanner.nextLine().trim();
     }
 }

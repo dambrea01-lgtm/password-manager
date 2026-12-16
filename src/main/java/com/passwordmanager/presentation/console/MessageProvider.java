@@ -413,7 +413,36 @@ public class MessageProvider {
                 case SPANISH -> "No se pudo guardar la credencial.";
             };
 
+            // Individual password viewing messages.
+            case "view_password_option" -> switch (language) {
+                case ENGLISH -> "View a password";
+                case SPANISH -> "Ver una contraseña";
+            };
 
+            case "back_to_credentials" -> switch (language) {
+                case ENGLISH -> "Back to saved passwords";
+                case SPANISH -> "Volver a las contraseñas guardadas";
+            };
+
+            case "enter_credential_number" -> switch (language) {
+                case ENGLISH -> "Enter the credential number:";
+                case SPANISH -> "Introduce el número de la credencial:";
+            };
+
+            case "credential_not_found" -> switch (language) {
+                case ENGLISH -> "Credential not found.";
+                case SPANISH -> "No se encontró la credencial.";
+            };
+
+            case "revealed_password" -> switch (language) {
+                case ENGLISH -> "Password";
+                case SPANISH -> "Contraseña";
+            };
+
+            case "press_enter_to_return" -> switch (language) {
+                case ENGLISH -> "Press Enter to return.";
+                case SPANISH -> "Pulsa Enter para volver.";
+            };
 
 
             default -> throw new IllegalArgumentException(
