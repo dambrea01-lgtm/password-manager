@@ -16,14 +16,20 @@ import java.util.List;
 // Import used to validate that the injected dependency is not null.
 import java.util.Objects;
 
+// Import that defines the application-level password generation contract.
+import com.passwordmanager.application.port.MasterPasswordGenerator;
+
 /**
  * Generates cryptographically strong random passwords.
  *
- * <p>This class is responsible for generating random passwords that can
- * be used as master passwords when creating a new vault.</p>
+ * <p>This class belongs to the infrastructure layer and provides the
+ * concrete implementation of the {@link MasterPasswordGenerator}
+ * application port.</p>
  *
- * <p>The caller can choose which character categories should be included:
- * uppercase letters, lowercase letters, digits and symbols.</p>
+ * <p>It generates passwords that can be used as master passwords when
+ * creating a new vault. The caller can choose which character categories
+ * should be included: uppercase letters, lowercase letters, digits
+ * and symbols.</p>
  *
  * <p>The generator guarantees that at least one character from every
  * selected category will be present in the generated password.</p>
@@ -36,7 +42,7 @@ import java.util.Objects;
  * This improves testability and avoids creating a new random generator
  * every time a password is requested.</p>
  */
-public class PasswordGenerator {
+public class PasswordGenerator implements MasterPasswordGenerator {
 
     /**
      * Defines the minimum permitted length for generated master passwords.
@@ -117,6 +123,7 @@ public class PasswordGenerator {
      *         the minimum, no character category is selected, or the length
      *         cannot accommodate all selected categories
      */
+    @Override
     public String generate(
             int length,
             boolean includeUppercase,

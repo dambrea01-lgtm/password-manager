@@ -1,5 +1,6 @@
 package com.passwordmanager.application.service;
 
+import com.passwordmanager.application.port.MasterPasswordValidation;
 import com.passwordmanager.application.port.PasswordVerifierGenerator;
 import com.passwordmanager.application.port.SaltGenerator;
 import com.passwordmanager.application.port.VaultMetadataStorage;
@@ -65,6 +66,11 @@ class VaultServiceTest {
     // Fake password verification component used by unlock tests.
     private FakePasswordVerification fakePasswordVerification;
 
+    /**
+     * Fake master password validation component used by vault creation tests.
+     */
+    private FakeMasterPasswordValidation fakeMasterPasswordValidation;
+
 
     /**
      * Service under test.
@@ -101,14 +107,18 @@ class VaultServiceTest {
         // Initialize the fake password verification component.
         fakePasswordVerification = new FakePasswordVerification();
 
-        // Create the service with all six application dependencies.
+        // Initialize the fake master password validation component.
+        fakeMasterPasswordValidation = new FakeMasterPasswordValidation();
+
+        // Create the service with all seven application dependencies.
         vaultService = new VaultService(
                 fakeVaultStorage,
                 fakeSaltGenerator,
                 fakeVaultMetadataStorage,
                 fakePasswordVerifierGenerator,
                 fakeMasterKeyDerivation,
-                fakePasswordVerification
+                fakePasswordVerification,
+                fakeMasterPasswordValidation
         );
     }
 
@@ -179,7 +189,6 @@ class VaultServiceTest {
 
         /**
          * Keeps a reference to the last salt array returned by this fake.
-         * This allows tests to verify whether the returned array is modified.
          */
         private byte[] lastReturnedSalt;
 
@@ -195,7 +204,6 @@ class VaultServiceTest {
 
         /**
          * Optional salt returned by the fake generator.
-         * When null, the fake returns the default generated salt.
          */
         private byte[] saltToReturn;
 
@@ -205,49 +213,29 @@ class VaultServiceTest {
         private boolean returnNullSalt;
 
         /**
-         * Generates and returns a salt according to the configuration of this fake
-         * salt generator.
+         * Generates and returns a salt according to the configuration.
          *
-         * <p>This method simulates the behavior of the {@link SaltGenerator}
-         * application port. It allows unit tests to control the salt returned
-         * by the fake implementation and to simulate both valid and invalid
-         * generator results.</p>
-         *
-         * <p>The method supports three possible behaviors:</p>
-         * <ul>
-         *     <li>If {@code returnNullSalt} is {@code true}, the method returns
-         *     {@code null} to simulate a salt generation failure.</li>
-         *     <li>If {@code customSalt} is not {@code null}, the method returns
-         *     a defensive copy of the configured custom salt. This allows tests
-         *     to simulate salts with invalid lengths.</li>
-         *     <li>Otherwise, the method returns a defensive copy of the default
-         *     16-byte salt, representing a valid salt for the application.</li>
-         * </ul>
-         *
-         * <p>The invocation counter is incremented every time this method is called.
-         * This allows unit tests to verify whether salt generation was requested
-         * and how many times the application service invoked this dependency.</p>
-         *
-         * <p>Defensive copies are returned to prevent callers from modifying
-         * the internal byte arrays maintained by this fake implementation.
-         * This keeps the test data isolated and predictable.</p>
-         *
-         * @return a defensive copy of the configured salt, the default 16-byte
-         *         salt, or {@code null} when null-result simulation is enabled
+         * @return the configured salt or null when null-result simulation is enabled
          */
         @Override
         public byte[] generateSalt() {
 
-            // Record the invocation so tests can verify how often salt generation occurs.
+            // Record the invocation.
             generateSaltCallCount++;
 
-            // Simulate an invalid null result when requested.
+            // Simulate a null result when requested.
             if (returnNullSalt) {
                 lastReturnedSalt = null;
                 return null;
             }
 
-            // Return a defensive copy of the custom salt when configured.
+            // Use the explicitly configured salt when available.
+            if (saltToReturn != null) {
+                lastReturnedSalt = saltToReturn.clone();
+                return lastReturnedSalt;
+            }
+
+            // Otherwise, use the custom salt when configured.
             if (customSalt != null) {
                 lastReturnedSalt = customSalt.clone();
                 return lastReturnedSalt;
@@ -685,6 +673,90 @@ class VaultServiceTest {
 
             // Return the result configured by the test.
             return passwordMatches;
+        }
+    }
+
+    /**
+     * Fake implementation of the master password validation application port.
+     *
+     * <p>This fake allows tests to verify that VaultService validates
+     * master passwords before creating password-protected vaults.</p>
+     *
+     * <p>It records the number of validation requests and the password
+     * reference received. It can also simulate validation failures and
+     * reject invalid password inputs.</p>
+     */
+    private static class FakeMasterPasswordValidation
+            implements MasterPasswordValidation {
+
+        /**
+         * Counts how many times password validation is requested.
+         */
+        private int validateCallCount;
+
+        /**
+         * Stores the password reference received by the validator.
+         */
+        private char[] receivedPassword;
+
+        /**
+         * Optional exception used to simulate validation failures.
+         */
+        private RuntimeException validationException;
+
+        /**
+         * Validates a password using the configured fake behavior.
+         *
+         * @param password the master password to validate
+         * @throws RuntimeException if a simulated validation failure occurs
+         * @throws IllegalArgumentException if the password is null, empty,
+         *                                  or contains only whitespace
+         */
+        @Override
+        public void validate(char[] password) {
+
+            // Record the validation request.
+            validateCallCount++;
+
+            // Retain the original reference for test assertions.
+            receivedPassword = password;
+
+            // Simulate a validation failure when configured.
+            if (validationException != null) {
+                throw validationException;
+            }
+
+            // Reject null passwords.
+            if (password == null) {
+                throw new IllegalArgumentException(
+                        "Master password cannot be null."
+                );
+            }
+
+            // Reject empty passwords.
+            if (password.length == 0) {
+                throw new IllegalArgumentException(
+                        "Master password cannot be empty."
+                );
+            }
+
+            // Check whether the password contains at least one
+            // character that is not whitespace.
+            boolean containsNonWhitespaceCharacter = false;
+
+            for (char character : password) {
+                if (!Character.isWhitespace(character)) {
+                    containsNonWhitespaceCharacter = true;
+                    break;
+                }
+            }
+
+            // Reject passwords containing only whitespace.
+            if (!containsNonWhitespaceCharacter) {
+                throw new IllegalArgumentException(
+                        "Master password cannot contain only whitespace."
+                );
+            }
         }
     }
 
@@ -1832,12 +1904,15 @@ class VaultServiceTest {
         FakeVaultMetadataStorage metadataStorage =
                 new FakeVaultMetadataStorage();
 
-        // Inject all dependencies into the service.
+        // Inject the locally configured dependencies into the service.
         VaultService vaultService = new VaultService(
                 vaultStorage,
                 saltGenerator,
                 metadataStorage,
-                verifierGenerator
+                verifierGenerator,
+                fakeMasterKeyDerivation,
+                fakePasswordVerification,
+                fakeMasterPasswordValidation
         );
 
         // Act
@@ -1854,9 +1929,12 @@ class VaultServiceTest {
         assertNotNull(receivedSalt);
 
         // Verify that every byte in the received array was cleared.
-        assertArrayEquals(new byte[16], receivedSalt);
+        assertArrayEquals(
+                new byte[16],
+                receivedSalt,
+                "The temporary salt array passed to the verifier generator must be cleared."
+        );
     }
-
 
     /**
      * Verifies that the temporary password verifier array is cleared
@@ -1898,12 +1976,15 @@ class VaultServiceTest {
         FakeVaultMetadataStorage metadataStorage =
                 new FakeVaultMetadataStorage();
 
-        // Inject all dependencies into the service.
+        // Inject the locally configured dependencies into the service.
         VaultService vaultService = new VaultService(
                 vaultStorage,
                 saltGenerator,
                 metadataStorage,
-                verifierGenerator
+                verifierGenerator,
+                fakeMasterKeyDerivation,
+                fakePasswordVerification,
+                fakeMasterPasswordValidation
         );
 
         // Act
@@ -1927,7 +2008,6 @@ class VaultServiceTest {
         assertNotNull(metadataStorage.metadata);
 
         // Create the expected verifier retained by VaultMetadata.
-        // The fake generator initially fills the verifier with byte value 1.
         byte[] expectedVerifier = new byte[32];
         Arrays.fill(expectedVerifier, (byte) 1);
 
@@ -1975,12 +2055,15 @@ class VaultServiceTest {
         FakeVaultMetadataStorage metadataStorage =
                 new FakeVaultMetadataStorage();
 
-        // Inject all dependencies into the service.
+        // Inject the locally configured dependencies into the service.
         VaultService vaultService = new VaultService(
                 vaultStorage,
                 saltGenerator,
                 metadataStorage,
-                verifierGenerator
+                verifierGenerator,
+                fakeMasterKeyDerivation,
+                fakePasswordVerification,
+                fakeMasterPasswordValidation
         );
 
         // Act
@@ -1993,7 +2076,7 @@ class VaultServiceTest {
         // Verify that the salt generator returned an array.
         assertNotNull(saltGenerator.lastReturnedSalt);
 
-        // Verify that the original generated salt array was cleared.
+        // Verify that the temporary generated salt array was cleared.
         assertArrayEquals(
                 new byte[16],
                 saltGenerator.lastReturnedSalt,
@@ -2005,7 +2088,10 @@ class VaultServiceTest {
 
         // Verify that metadata retains its own defensive copy of the original salt.
         assertArrayEquals(
-                saltGenerator.customSalt,
+                new byte[]{
+                        1, 1, 1, 1, 1, 1, 1, 1,
+                        1, 1, 1, 1, 1, 1, 1, 1
+                },
                 metadataStorage.metadata.salt(),
                 "Metadata must retain its own copy of the original salt."
         );
@@ -2021,8 +2107,6 @@ class VaultServiceTest {
      * <p>Even though vault creation fails, the service must clear the
      * temporary salt and password verifier arrays. The original password
      * array must remain unchanged because it belongs to the caller.</p>
-     *
-     * @throws IOException if the simulated metadata storage operation fails
      */
     @Test
     void shouldClearTemporaryArraysWhenMetadataSavingFails() {
@@ -2052,12 +2136,15 @@ class VaultServiceTest {
         // Create the fake vault storage.
         FakeVaultStorage vaultStorage = new FakeVaultStorage();
 
-        // Inject all dependencies into the service.
+        // Inject the locally configured dependencies into the service.
         VaultService vaultService = new VaultService(
                 vaultStorage,
                 saltGenerator,
                 metadataStorage,
-                verifierGenerator
+                verifierGenerator,
+                fakeMasterKeyDerivation,
+                fakePasswordVerification,
+                fakeMasterPasswordValidation
         );
 
         // Act
@@ -2151,7 +2238,10 @@ class VaultServiceTest {
                 fakeVaultStorage,
                 fakeSaltGenerator,
                 fakeVaultMetadataStorage,
-                fakePasswordVerifierGenerator
+                fakePasswordVerifierGenerator,
+                fakeMasterKeyDerivation,
+                fakePasswordVerification,
+                fakeMasterPasswordValidation
         );
 
         // Act
@@ -2209,8 +2299,11 @@ class VaultServiceTest {
      */
     @Test
     void shouldClearTemporaryArraysWhenVaultCreationFails() {
+
         // Arrange
-        byte[] customSalt = new byte[] {
+
+        // Configure a predictable salt for this test.
+        byte[] customSalt = new byte[]{
                 1, 2, 3, 4, 5, 6, 7, 8,
                 9, 10, 11, 12, 13, 14, 15, 16
         };
@@ -2220,6 +2313,7 @@ class VaultServiceTest {
         FakeSaltGenerator saltGenerator = new FakeSaltGenerator();
         saltGenerator.customSalt = customSalt;
 
+        // Configure vault storage to simulate a creation failure.
         FakeVaultStorage vaultStorage = new FakeVaultStorage();
         vaultStorage.creationException = new IOException("Storage failure.");
 
@@ -2229,11 +2323,15 @@ class VaultServiceTest {
         FakePasswordVerifierGenerator verifierGenerator =
                 new FakePasswordVerifierGenerator();
 
+        // Inject the locally configured dependencies into the service.
         VaultService vaultService = new VaultService(
                 vaultStorage,
                 saltGenerator,
                 metadataStorage,
-                verifierGenerator
+                verifierGenerator,
+                fakeMasterKeyDerivation,
+                fakePasswordVerification,
+                fakeMasterPasswordValidation
         );
 
         char[] masterPassword = "TestPassword123!".toCharArray();
@@ -2595,7 +2693,8 @@ class VaultServiceTest {
                 fakeVaultMetadataStorage,
                 fakePasswordVerifierGenerator,
                 fakeMasterKeyDerivation,
-                null
+                null,
+                fakeMasterPasswordValidation
         );
 
         char[] masterPassword = "TestMasterPassword123!".toCharArray();

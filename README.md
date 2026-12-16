@@ -1,3 +1,4 @@
+
 # 🔐 Password Manager
 
 [🇬🇧 English](./README.md) · [🇪🇸 Español](./README.es.md)
@@ -25,6 +26,7 @@ The project emphasizes secure credential management, Clean Architecture, separat
 | Key derivation | PBKDF2-HMAC-SHA-256 |
 | Password verification | Implemented |
 | Master-password validation | Implemented |
+| Master-password generation service | Implemented |
 | Secure password generation | Implemented |
 | Vault creation and authentication | Implemented |
 | Session management | Implemented |
@@ -53,7 +55,9 @@ The project emphasizes secure credential management, Clean Architecture, separat
 ### Application layer
 
 - `VaultService` for vault creation and unlocking.
-- Master-password validation.
+- `MasterPasswordService` for coordinating master-password generation and validation.
+- Master-password validation through an application port.
+- Master-password generation through an application port.
 - Secure salt and password-verifier generation.
 - Persistence of vault security metadata.
 - Coordinated vault and metadata creation.
@@ -149,9 +153,17 @@ Its current requirements are:
 
 Internal whitespace is permitted.
 
+### Master-password generation
+
+`MasterPasswordService` provides an application-level interface for master-password generation and validation.
+
+It delegates generation to `MasterPasswordGenerator` and validation to `MasterPasswordValidation`, keeping application workflows independent of infrastructure implementations.
+
 ### Secure password generation
 
 `PasswordGenerator` generates random passwords using Java's `SecureRandom`.
+
+It implements the `MasterPasswordGenerator` application port.
 
 Current characteristics:
 
@@ -206,6 +218,10 @@ Infrastructure adapters implement those contracts.
 | `PasswordVerifierGenerator` | `PasswordVerifier` | Password-verifier generation. |
 | `PasswordVerification` | `PasswordVerifier` | Password verification. |
 | `VaultMetadataStorage` | `VaultMetadataFileStorage` | Security metadata persistence. |
+| `MasterPasswordGenerator` | `PasswordGenerator` | Secure master-password generation. |
+| `MasterPasswordValidation` | `MasterPasswordValidator` | Master-password validation. |
+
+`MasterPasswordService` coordinates the master-password operations through application ports, without depending directly on infrastructure classes.
 
 This separation allows application services to be tested with fake implementations and keeps business rules independent of filesystem and cryptographic implementations.
 
@@ -277,6 +293,7 @@ The test suite covers the main domain, application, security and persistence com
 - Domain model validation and defensive copying.
 - Vault creation, unlocking and authentication.
 - Application-level error handling and rollback scenarios.
+- Master-password generation and validation services.
 - Credential creation, deletion, lookup by UUID, retrieval of all credentials and updates.
 - Credential repository operations.
 - Master-key derivation and salt generation.
@@ -379,6 +396,8 @@ password-manager/
 │   │               ├── application/
 │   │               │   ├── port/
 │   │               │   │   ├── MasterKeyDerivation.java
+│   │               │   │   ├── MasterPasswordGenerator.java
+│   │               │   │   ├── MasterPasswordValidation.java
 │   │               │   │   ├── PasswordVerification.java
 │   │               │   │   ├── PasswordVerifierGenerator.java
 │   │               │   │   ├── SaltGenerator.java
@@ -389,6 +408,7 @@ password-manager/
 │   │               │       ├── DeleteCredentialService.java
 │   │               │       ├── FindAllCredentialsService.java
 │   │               │       ├── FindCredentialByIdService.java
+│   │               │       ├── MasterPasswordService.java
 │   │               │       ├── UpdateCredentialService.java
 │   │               │       ├── VaultService.java
 │   │               │       └── VaultSession.java
@@ -427,6 +447,7 @@ password-manager/
 │                   │       ├── DeleteCredentialServiceTest.java
 │                   │       ├── FindAllCredentialsServiceTest.java
 │                   │       ├── FindCredentialByIdServiceTest.java
+│                   │       ├── MasterPasswordServiceTest.java
 │                   │       ├── UpdateCredentialServiceTest.java
 │                   │       ├── VaultServiceTest.java
 │                   │       └── VaultSessionTest.java
@@ -512,7 +533,9 @@ The project is being developed incrementally, following a security-first approac
 - [x] Implement compensating rollback when vault creation fails.
 - [x] Implement master-password authentication against stored metadata.
 - [x] Implement master-password validation.
+- [x] Implement master-password generation service.
 - [x] Implement secure password generation using `SecureRandom`.
+- [x] Define application ports for master-password generation and validation.
 - [x] Implement vault unlocking and session creation after authentication.
 - [x] Implement vault locking and session management.
 - [x] Implement vault and metadata deletion operations.

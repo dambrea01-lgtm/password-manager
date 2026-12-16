@@ -1,14 +1,18 @@
 
 package com.passwordmanager.infrastructure.security;
 
-// Import used to validate objects and prevent null references.
-import java.util.Objects;
+// Import used to implement the application-level password validation contract.
+import com.passwordmanager.application.port.MasterPasswordValidation;
 
 /**
  * Validates master passwords entered manually by the user.
  *
- * <p>This class checks whether a master password meets the minimum
- * security requirements defined by the application.</p>
+ * <p>This class belongs to the infrastructure layer and provides the
+ * concrete implementation of the {@link MasterPasswordValidation}
+ * application port.</p>
+ *
+ * <p>It checks whether a master password meets the minimum security
+ * requirements defined by the application.</p>
  *
  * <p>A valid master password must:</p>
  * <ul>
@@ -27,20 +31,12 @@ import java.util.Objects;
  * <p>This class does not modify the supplied password array.
  * The caller remains responsible for clearing it when appropriate.</p>
  */
-public class MasterPasswordValidator {
+public class MasterPasswordValidator implements MasterPasswordValidation {
 
     /**
      * Defines the minimum permitted length for a master password.
      */
     private static final int MIN_PASSWORD_LENGTH = 16;
-
-    /**
-     * Private constructor prevents unnecessary instances
-     * from being created if the class is later adapted to a utility design.
-     *
-     * <p>This class currently uses public instance methods, so this
-     * constructor is intentionally not declared.</p>
-     */
 
     /**
      * Checks whether a password satisfies all master password requirements.
@@ -110,13 +106,18 @@ public class MasterPasswordValidator {
     /**
      * Validates a master password and throws an exception if it is invalid.
      *
-     * <p>This method is useful when password validation is mandatory
+     * <p>This method implements the {@link MasterPasswordValidation}
+     * contract and is useful when password validation is mandatory
      * before continuing with vault creation.</p>
+     *
+     * <p>The validation rules are centralized in {@link #isValid(char[])},
+     * avoiding duplicated validation logic.</p>
      *
      * @param password the password to validate
      * @throws IllegalArgumentException if the password is null
      *         or does not satisfy the required rules
      */
+    @Override
     public void validate(char[] password) {
 
         // Reuse the central validation method to avoid duplicating
