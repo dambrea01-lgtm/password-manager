@@ -32,8 +32,8 @@ import java.util.Scanner;
  * <p>This class initializes the application's infrastructure,
  * security components and console interface.</p>
  *
- * <p>It also coordinates master password operations and initializes
- * the application service responsible for vault management.</p>
+ * <p>It coordinates master password operations, vault creation,
+ * vault authentication and access to the password space menu.</p>
  *
  * <p>The encrypted vault and its authentication metadata are stored
  * in separate JSON files.</p>
@@ -313,6 +313,13 @@ public class Main {
                         }
                     }
 
+                    // Option 2 opens an existing password space.
+                    case "2" -> openPasswordSpace(
+                            scanner,
+                            messageProvider,
+                            vaultService
+                    );
+
                     // Option 3 allows the user to generate a password.
                     case "3" -> {
 
@@ -370,6 +377,123 @@ public class Main {
             // Close the scanner when the application finishes.
             // This also releases the underlying System.in resource.
             scanner.close();
+        }
+    }
+
+    /**
+     * Opens an existing password space after authenticating the user.
+     *
+     * <p>This method requests the existing master password and delegates
+     * authentication and master key derivation to {@link VaultService}.</p>
+     *
+     * <p>If authentication succeeds, the method creates and displays
+     * the password space menu. The vault session remains unlocked while
+     * the user is interacting with that menu.</p>
+     *
+     * <p>When the user chooses to return to the main menu, the session
+     * is locked and the entered master password array is cleared.</p>
+     *
+     * @param scanner shared scanner used to read console input
+     * @param messageProvider provider of translated console messages
+     * @param vaultService application service responsible for vault operations
+     */
+    private static void openPasswordSpace(
+            Scanner scanner,
+            MessageProvider messageProvider,
+            VaultService vaultService
+    ) {
+
+        // Create the password generator required by MasterPasswordService.
+        // The existing-password workflow does not generate a new password,
+        // but MasterPasswordConsole requires this service in its constructor.
+        PasswordGenerator passwordGenerator =
+                new PasswordGenerator(new SecureRandom());
+
+        // Create the service responsible for master password operations.
+        MasterPasswordService masterPasswordService =
+                new MasterPasswordService(
+                        passwordGenerator,
+                        new MasterPasswordValidator()
+                );
+
+        // Create the console component responsible for reading
+        // the existing master password from the user.
+        MasterPasswordConsole masterPasswordConsole =
+                new MasterPasswordConsole(
+                        scanner,
+                        messageProvider,
+                        masterPasswordService
+                );
+
+        // Request the master password associated with the existing vault.
+        char[] masterPassword =
+                masterPasswordConsole.requestExistingMasterPassword();
+
+        try {
+
+            // Delegate password verification and key derivation to VaultService.
+            // The service verifies the password before unlocking the vault.
+            VaultSession vaultSession =
+                    vaultService.unlockVault(masterPassword);
+
+            // Create the password space menu after successful authentication.
+            PasswordSpaceMenu passwordSpaceMenu =
+                    new PasswordSpaceMenu(
+                            scanner,
+                            messageProvider
+                    );
+
+            // Keep the password space menu active while the session is unlocked.
+            boolean passwordSpaceRunning = true;
+
+            while (passwordSpaceRunning && vaultSession.isUnlocked()) {
+
+                // Display the menu and read the user's selected option.
+                String passwordSpaceOption =
+                        passwordSpaceMenu.displayMenu();
+
+                // Process the selected password space operation.
+                switch (passwordSpaceOption) {
+
+                    // Option 0 locks the session and returns to the main menu.
+                    case "0" -> {
+                        vaultSession.lock();
+                        passwordSpaceRunning = false;
+                    }
+
+                    // Credential operations will be connected in later steps.
+                    default -> System.out.println(
+                            messageProvider.getMessage("invalid_option")
+                    );
+                }
+            }
+
+        } catch (IllegalStateException exception) {
+
+            // Distinguish an incorrect password from other application errors.
+            // VaultService can also throw IllegalStateException for missing
+            // or invalid vault data, so those errors must not be misreported.
+            if ("Incorrect master password.".equals(exception.getMessage())) {
+
+                // Display a message when the supplied password is incorrect.
+                // This message will be moved to MessageProvider when the
+                // translated authentication messages are added.
+                System.out.println(
+                        messageProvider.getMessage("incorrect_master_password")
+                );
+
+            } else {
+
+                // Propagate unexpected errors instead of hiding storage
+                // or vault integrity problems.
+                throw exception;
+            }
+
+        } finally {
+
+            // Clear the entered password after the authentication attempt.
+            // This reduces the time the password remains in this mutable array.
+            Arrays.fill(masterPassword, '\0');
         }
     }
 }

@@ -306,6 +306,31 @@ public class MessageProvider {
                         "Contraseña automática generada. Cópiala en algún lugar seguro y pulsa Enter para continuar.";
             };
 
+            // Password space unlocking.
+            case "enter_master_password_to_unlock" -> switch (language) {
+                case ENGLISH ->
+                        "Enter your master password to open your password space:";
+                case SPANISH ->
+                        "Introduce tu contraseña maestra para abrir tu espacio de contraseñas:";
+            };
+
+            case "vault_unlocked" -> switch (language) {
+                case ENGLISH -> "Password space opened successfully.";
+                case SPANISH -> "Espacio de contraseñas abierto correctamente.";
+            };
+
+            case "incorrect_master_password" -> switch (language) {
+                case ENGLISH ->
+                        "Incorrect master password. Please try again.";
+                case SPANISH ->
+                        "Contraseña maestra incorrecta. Inténtalo de nuevo.";
+            };
+
+            case "vault_not_found" -> switch (language) {
+                case ENGLISH -> "No password space was found.";
+                case SPANISH -> "No se encontró ningún espacio de contraseñas.";
+            };
+
             // Language selection.
             case "change_language" -> switch (language) {
                 case ENGLISH -> "Change language";

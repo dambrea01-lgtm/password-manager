@@ -15,7 +15,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
  *
  * <p>The tests cover English and Spanish translations,
  * password generation messages, master password messages,
- * password space menu messages, and invalid input handling.</p>
+ * password space menu messages, password space unlocking
+ * messages, and invalid input handling.</p>
  *
  * <p>Each test follows the Arrange, Act, Assert (AAA) pattern
  * to keep the test structure clear and easy to understand.</p>
@@ -683,4 +684,209 @@ class MessageProviderTest {
                 messageProvider.getMessage("back_to_main_menu")
         );
     }
+
+    // ---------------------------------------------------------
+    // Password space unlocking tests
+    // ---------------------------------------------------------
+
+    /**
+     * Verifies that the password space unlocking prompt
+     * is correctly returned in English.
+     */
+    @Test
+    void shouldReturnVaultUnlockPromptInEnglish() {
+
+        // Arrange:
+        // Configure the provider to use English.
+        MessageProvider messageProvider =
+                new MessageProvider(Language.ENGLISH);
+
+        // Act:
+        // Retrieve the prompt displayed when opening an existing vault.
+        String message = messageProvider.getMessage(
+                "enter_master_password_to_unlock"
+        );
+
+        // Assert:
+        // Verify the exact English unlocking prompt.
+        assertEquals(
+                "Enter your master password to open your password space:",
+                message
+        );
+    }
+
+    /**
+     * Verifies that the password space unlocking prompt
+     * is correctly returned in Spanish.
+     */
+    @Test
+    void shouldReturnVaultUnlockPromptInSpanish() {
+
+        // Arrange:
+        // Configure the provider to use Spanish.
+        MessageProvider messageProvider =
+                new MessageProvider(Language.SPANISH);
+
+        // Act:
+        // Retrieve the prompt displayed when opening an existing vault.
+        String message = messageProvider.getMessage(
+                "enter_master_password_to_unlock"
+        );
+
+        // Assert:
+        // Verify the exact Spanish unlocking prompt.
+        assertEquals(
+                "Introduce tu contraseña maestra para abrir tu espacio de contraseñas:",
+                message
+        );
+    }
+
+    /**
+     * Verifies that the successful vault unlocking message
+     * is correctly returned in English.
+     */
+    @Test
+    void shouldReturnVaultUnlockedMessageInEnglish() {
+
+        // Arrange:
+        // Configure the provider to use English.
+        MessageProvider messageProvider =
+                new MessageProvider(Language.ENGLISH);
+
+        // Act:
+        // Retrieve the message displayed after successful authentication.
+        String message = messageProvider.getMessage("vault_unlocked");
+
+        // Assert:
+        // Verify the exact English success message.
+        assertEquals(
+                "Password space opened successfully.",
+                message
+        );
+    }
+
+    /**
+     * Verifies that the successful vault unlocking message
+     * is correctly returned in Spanish.
+     */
+    @Test
+    void shouldReturnVaultUnlockedMessageInSpanish() {
+
+        // Arrange:
+        // Configure the provider to use Spanish.
+        MessageProvider messageProvider =
+                new MessageProvider(Language.SPANISH);
+
+        // Act:
+        // Retrieve the message displayed after successful authentication.
+        String message = messageProvider.getMessage("vault_unlocked");
+
+        // Assert:
+        // Verify the exact Spanish success message.
+        assertEquals(
+                "Espacio de contraseñas abierto correctamente.",
+                message
+        );
+    }
+
+    /**
+     * Verifies that the incorrect master password message
+     * is correctly returned in English.
+     */
+    @Test
+    void shouldReturnIncorrectMasterPasswordMessageInEnglish() {
+
+        // Arrange:
+        // Configure the provider to use English.
+        MessageProvider messageProvider =
+                new MessageProvider(Language.ENGLISH);
+
+        // Act:
+        // Retrieve the message displayed after failed authentication.
+        String message = messageProvider.getMessage(
+                "incorrect_master_password"
+        );
+
+        // Assert:
+        // Verify the exact English authentication error message.
+        assertEquals(
+                "Incorrect master password. Please try again.",
+                message
+        );
+    }
+
+    /**
+     * Verifies that the incorrect master password message
+     * is correctly returned in Spanish.
+     */
+    @Test
+    void shouldReturnIncorrectMasterPasswordMessageInSpanish() {
+
+        // Arrange:
+        // Configure the provider to use Spanish.
+        MessageProvider messageProvider =
+                new MessageProvider(Language.SPANISH);
+
+        // Act:
+        // Retrieve the message displayed after failed authentication.
+        String message = messageProvider.getMessage(
+                "incorrect_master_password"
+        );
+
+        // Assert:
+        // Verify the exact Spanish authentication error message.
+        assertEquals(
+                "Contraseña maestra incorrecta. Inténtalo de nuevo.",
+                message
+        );
+    }
+
+    /**
+     * Verifies that the missing password space message
+     * is correctly returned in English.
+     */
+    @Test
+    void shouldReturnVaultNotFoundMessageInEnglish() {
+
+        // Arrange:
+        // Configure the provider to use English.
+        MessageProvider messageProvider =
+                new MessageProvider(Language.ENGLISH);
+
+        // Act:
+        // Retrieve the message displayed when no vault exists.
+        String message = messageProvider.getMessage("vault_not_found");
+
+        // Assert:
+        // Verify the exact English message.
+        assertEquals(
+                "No password space was found.",
+                message
+        );
+    }
+
+    /**
+     * Verifies that the missing password space message
+     * is correctly returned in Spanish.
+     */
+    @Test
+    void shouldReturnVaultNotFoundMessageInSpanish() {
+
+        // Arrange:
+        // Configure the provider to use Spanish.
+        MessageProvider messageProvider =
+                new MessageProvider(Language.SPANISH);
+
+        // Act:
+        // Retrieve the message displayed when no vault exists.
+        String message = messageProvider.getMessage("vault_not_found");
+
+        // Assert:
+        // Verify the exact Spanish message.
+        assertEquals(
+                "No se encontró ningún espacio de contraseñas.",
+                message
+        );
+    }
+
 }

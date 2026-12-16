@@ -350,4 +350,28 @@ public class MasterPasswordConsole {
             }
         }
     }
+
+
+    /**
+     * Requests the existing master password from the user.
+     *
+     * <p>This method is intended for unlocking an existing password space.
+     * Unlike the password creation workflow, it does not generate or
+     * validate a new password. Authentication is handled by VaultService.</p>
+     *
+     * @return the entered master password as a character array
+     */
+    public char[] requestExistingMasterPassword() {
+
+        // Display the translated prompt for the existing master password.
+        System.out.println(
+                messageProvider.getMessage("enter_master_password")
+        );
+
+        // Read the password directly into a character array.
+        // This avoids creating an additional immutable String copy.
+        return scanner.nextLine().toCharArray();
+    }
+
+
 }
