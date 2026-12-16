@@ -1,4 +1,3 @@
-
 # 🔐 Password Manager
 
 [🇬🇧 English](./README.md) · [🇪🇸 Español](./README.es.md)
@@ -29,7 +28,7 @@ The project emphasizes secure credential management, Clean Architecture, separat
 | Session management | Implemented |
 | Vault and metadata persistence | Implemented |
 | Encrypted credential persistence | Implemented |
-| Credential creation and deletion services | Implemented |
+| Credential creation, deletion and lookup services | Implemented |
 | Credential repository operations | Save, retrieve, search by UUID, update and delete |
 | Testing | JUnit 5 |
 | User interface | Command-line interface planned |
@@ -62,6 +61,8 @@ The project emphasizes secure credential management, Clean Architecture, separat
 - `VaultSession` creation after successful authentication.
 - `CreateCredentialService` for credential creation.
 - `DeleteCredentialService` for credential deletion.
+- `FindCredentialByIdService` for retrieving credentials by UUID.
+- Repository exceptions propagated by credential application services.
 - Storage errors translated into unchecked application exceptions where appropriate.
 
 ### Security
@@ -242,7 +243,7 @@ The test suite covers the main domain, application, security and persistence com
 - Domain model validation and defensive copying.
 - Vault creation, unlocking and authentication.
 - Application-level error handling and rollback scenarios.
-- Credential creation and deletion services.
+- Credential creation, deletion and lookup services.
 - Credential repository operations.
 - Master-key derivation and salt generation.
 - Password-verifier generation and verification.
@@ -350,6 +351,7 @@ password-manager/
 │   │               │   └── service/
 │   │               │       ├── CreateCredentialService.java
 │   │               │       ├── DeleteCredentialService.java
+│   │               │       ├── FindCredentialByIdService.java
 │   │               │       ├── VaultService.java
 │   │               │       └── VaultSession.java
 │   │               │
@@ -383,6 +385,7 @@ password-manager/
 │                   │   └── service/
 │                   │       ├── CreateCredentialServiceTest.java
 │                   │       ├── DeleteCredentialServiceTest.java
+│                   │       ├── FindCredentialByIdServiceTest.java
 │                   │       ├── VaultServiceTest.java
 │                   │       └── VaultSessionTest.java
 │                   └── infrastructure/
@@ -463,12 +466,13 @@ The project is being developed incrementally, following a security-first approac
 - [x] Introduce domain separation for password verification.
 - [x] Implement vault creation and cryptographic metadata persistence.
 - [x] Implement compensating rollback when vault creation fails.
-- [x] Implement master password authentication against stored metadata.
+- [x] Implement master-password authentication against stored metadata.
 - [x] Implement vault unlocking and session creation after authentication.
 - [x] Implement vault locking and session management.
 - [x] Implement vault and metadata deletion operations.
 - [x] Implement credential repository save, retrieval, search and deletion operations.
 - [x] Implement credential creation and deletion services.
+- [x] Implement credential lookup by UUID.
 - [x] Add unit tests for implemented components.
 
 </details>
@@ -478,7 +482,7 @@ The project is being developed incrementally, following a security-first approac
 
 ### Application and user interface
 
-- [ ] Implement credential lookup application service.
+- [ ] Implement service for retrieving all credentials.
 - [ ] Complete remaining application workflows.
 - [ ] Implement the command-line interface.
 - [ ] Add vault creation and unlocking commands.
