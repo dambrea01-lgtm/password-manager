@@ -195,9 +195,8 @@ public class VaultService {
      * @throws UncheckedIOException if vault creation fails
      */
     public void createVault() {
-        if (vaultStorage.exists()) {
-            throw new IllegalStateException("A vault already exists.");
-        }
+
+        ensureVaultDoesNotExist();
 
         byte[] salt = saltGenerator.generateSalt();
 
@@ -484,4 +483,23 @@ public class VaultService {
 
         return true;
     }
+
+    /**
+     * Ensures that neither the vault file nor its metadata already exists.
+     *
+     * @throws IllegalStateException if a vault or its metadata already exists
+     */
+    private void ensureVaultDoesNotExist() {
+
+        // Check whether the vault file already exists.
+        if (vaultStorage.exists()) {
+            throw new IllegalStateException("A vault already exists.");
+        }
+
+        // Check whether vault metadata already exists.
+        if (vaultMetadataStorage.exists()) {
+            throw new IllegalStateException("Vault metadata already exists.");
+        }
+    }
+
 }

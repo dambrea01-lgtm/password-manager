@@ -3119,6 +3119,134 @@ class VaultServiceTest {
     }
 
 
+    /**
+     * Verifies that password-protected vault creation is rejected
+     * when the vault file already exists.
+     *
+     * <p>No cryptographic material should be generated and no metadata
+     * should be persisted when a vault already exists.</p>
+     */
+    @Test
+    void shouldRejectPasswordProtectedVaultCreationWhenVaultAlreadyExists() {
+
+        // Arrange
+        fakeVaultStorage.vaultExists = true;
+
+        char[] masterPassword = "TestMasterPassword123!".toCharArray();
+
+        // Act
+        IllegalStateException exception = assertThrows(
+                IllegalStateException.class,
+                () -> vaultService.createVault(masterPassword)
+        );
+
+        // Assert
+        assertEquals("A vault already exists.", exception.getMessage());
+
+        assertEquals(1, fakeVaultStorage.existsCallCount);
+        assertEquals(0, fakeVaultMetadataStorage.existsCallCount);
+
+        assertEquals(0, fakeSaltGenerator.generateSaltCallCount);
+        assertEquals(0, fakePasswordVerifierGenerator.generateVerifierCallCount);
+
+        assertEquals(0, fakeVaultMetadataStorage.saveCallCount);
+        assertEquals(0, fakeVaultStorage.createEmptyVaultCallCount);
+    }
+
+    /**
+     * Verifies that password-protected vault creation is rejected
+     * when metadata already exists, even if the vault file does not.
+     *
+     * <p>This protects against creating a new vault over residual
+     * metadata from a previous or incomplete creation operation.</p>
+     */
+    @Test
+    void shouldRejectPasswordProtectedVaultCreationWhenMetadataAlreadyExists() {
+
+        // Arrange
+        fakeVaultMetadataStorage.forceMetadataExists = true;
+
+        char[] masterPassword = "TestMasterPassword123!".toCharArray();
+
+        // Act
+        IllegalStateException exception = assertThrows(
+                IllegalStateException.class,
+                () -> vaultService.createVault(masterPassword)
+        );
+
+        // Assert
+        assertEquals("Vault metadata already exists.", exception.getMessage());
+
+        assertEquals(1, fakeVaultStorage.existsCallCount);
+        assertEquals(1, fakeVaultMetadataStorage.existsCallCount);
+
+        assertEquals(0, fakeSaltGenerator.generateSaltCallCount);
+        assertEquals(0, fakePasswordVerifierGenerator.generateVerifierCallCount);
+
+        assertEquals(0, fakeVaultMetadataStorage.saveCallCount);
+        assertEquals(0, fakeVaultStorage.createEmptyVaultCallCount);
+    }
+
+    /**
+     * Verifies that basic vault creation is rejected when metadata
+     * already exists, even if the vault file does not.
+     *
+     * <p>The service must check both storage locations before generating
+     * a salt or attempting to create the vault.</p>
+     */
+    @Test
+    void shouldRejectBasicVaultCreationWhenMetadataAlreadyExists() {
+
+        // Arrange
+        fakeVaultMetadataStorage.forceMetadataExists = true;
+
+        // Act
+        IllegalStateException exception = assertThrows(
+                IllegalStateException.class,
+                () -> vaultService.createVault()
+        );
+
+        // Assert
+        assertEquals("Vault metadata already exists.", exception.getMessage());
+
+        assertEquals(1, fakeVaultStorage.existsCallCount);
+        assertEquals(1, fakeVaultMetadataStorage.existsCallCount);
+
+        assertEquals(0, fakeSaltGenerator.generateSaltCallCount);
+        assertEquals(0, fakeVaultStorage.createEmptyVaultCallCount);
+    }
+
+    /**
+     * Verifies that basic vault creation is rejected when the vault
+     * file already exists.
+     *
+     * <p>The metadata existence check and all creation operations
+     * must be skipped when the vault file is already present.</p>
+     */
+    @Test
+    void shouldRejectBasicVaultCreationWhenVaultAlreadyExists() {
+
+        // Arrange
+        fakeVaultStorage.vaultExists = true;
+
+        // Act
+        IllegalStateException exception = assertThrows(
+                IllegalStateException.class,
+                () -> vaultService.createVault()
+        );
+
+        // Assert
+        assertEquals("A vault already exists.", exception.getMessage());
+
+        assertEquals(1, fakeVaultStorage.existsCallCount);
+        assertEquals(0, fakeVaultMetadataStorage.existsCallCount);
+
+        assertEquals(0, fakeSaltGenerator.generateSaltCallCount);
+        assertEquals(0, fakeVaultStorage.createEmptyVaultCallCount);
+    }
+
+
+
 
 
 
