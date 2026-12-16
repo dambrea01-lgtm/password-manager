@@ -1,11 +1,12 @@
-
 # 🔐 Password Manager
 
 [🇬🇧 English](./README.md) · [🇪🇸 Español](./README.es.md)
 
 A multiplatform password manager currently under development as a **Java 17 application**.
 
-The initial implementation focuses on a secure application core, with a command-line interface planned for a future stage. The long-term goal is to evolve the project into a desktop and mobile application with a shared graphical interface using Flutter and Dart.
+The initial implementation focuses on a secure application core and an interactive command-line interface (CLI). The CLI currently includes an initial language selection with support for English and Spanish.
+
+The long-term goal is to evolve the project into a desktop and mobile application with a shared graphical interface using Flutter and Dart.
 
 The project emphasizes secure credential management, Clean Architecture, separation of responsibilities and maintainable software design.
 
@@ -34,8 +35,10 @@ The project emphasizes secure credential management, Clean Architecture, separat
 | Encrypted credential persistence | Implemented |
 | Credential creation, deletion, lookup, retrieval and update services | Implemented |
 | Credential repository operations | Save, retrieve all, search by UUID, update and delete |
+| Console language selection | Implemented |
+| Console translations | English and Spanish |
+| Console interface | In development |
 | Testing | JUnit 5 |
-| User interface | Command-line interface planned |
 | Cross-platform GUI | Flutter and Dart planned |
 
 <details>
@@ -105,6 +108,14 @@ The project emphasizes secure credential management, Clean Architecture, separat
 - Creation of missing parent directories.
 - Temporary-file writing and cleanup.
 - Atomic replacement attempts when supported by the filesystem.
+
+### Console presentation
+
+- `Language` enum defining the supported languages.
+- Initial language selection through `LanguageSelector`.
+- `MessageProvider` for centralized English and Spanish translations.
+- Initial integration of language selection into `Main`.
+- Console presentation package separated from the application and domain layers.
 
 </details>
 
@@ -223,6 +234,10 @@ Infrastructure adapters implement those contracts.
 
 `MasterPasswordService` coordinates the master-password operations through application ports, without depending directly on infrastructure classes.
 
+The presentation layer contains the console components responsible for language selection and translated messages.
+
+`MessageProvider` centralizes user-facing translations, while `LanguageSelector` handles the initial language selection.
+
 This separation allows application services to be tested with fake implementations and keeps business rules independent of filesystem and cryptographic implementations.
 
 </details>
@@ -306,6 +321,9 @@ The test suite covers the main domain, application, security and persistence com
 - Vault and metadata file operations.
 - Encrypted credential persistence and retrieval.
 - Session locking and unlocking.
+- Console language selection.
+- English and Spanish message retrieval.
+- Invalid language-selection input handling.
 
 Filesystem tests use temporary directories to avoid modifying real user data.
 
@@ -327,6 +345,12 @@ Run a specific test method:
 
 ```bash
 mvn -Dtest=PasswordVerifierTest#shouldReturnTrueWhenPasswordMatchesVerifier test
+```
+
+Run the console language tests:
+
+```bash
+mvn -Dtest=MessageProviderTest,LanguageSelectorTest test
 ```
 
 </details>
@@ -386,6 +410,8 @@ password-manager/
 │   │   └── java/
 │   │       └── com/
 │   │           └── passwordmanager/
+│   │               ├── Main.java
+│   │               │
 │   │               ├── domain/
 │   │               │   ├── model/
 │   │               │   │   ├── Credential.java
@@ -432,11 +458,18 @@ password-manager/
 │   │               │
 │   │               └── presentation/
 │   │                   └── console/
+│   │                       ├── Language.java
+│   │                       ├── LanguageSelector.java
+│   │                       └── MessageProvider.java
 │   │
 │   └── test/
 │       └── java/
 │           └── com/
 │               └── passwordmanager/
+│                   ├── presentation/
+│                   │   └── console/
+│                   │       ├── LanguageSelectorTest.java
+│                   │       └── MessageProviderTest.java
 │                   ├── domain/
 │                   │   └── model/
 │                   │       ├── CredentialTest.java
@@ -509,6 +542,18 @@ mvn clean compile
 mvn clean test
 ```
 
+### Run the console application
+
+The application can be launched through Maven:
+
+```bash
+mvn exec:java -Dexec.mainClass="com.passwordmanager.Main"
+```
+
+The initial console screen allows the user to select English or Spanish.
+
+The current console implementation displays a translated welcome message after language selection. Additional menus and credential-management workflows are still under development.
+
 ---
 
 ## 🗺️ Roadmap
@@ -545,6 +590,12 @@ The project is being developed incrementally, following a security-first approac
 - [x] Implement service for retrieving all credentials.
 - [x] Implement credential update service.
 - [x] Add unit tests for implemented components.
+- [x] Create the console presentation package.
+- [x] Implement the `Language` enum.
+- [x] Implement centralized English and Spanish translations.
+- [x] Implement the initial console language selector.
+- [x] Integrate initial language selection into `Main`.
+- [x] Add unit tests for console language selection and translations.
 
 </details>
 
@@ -554,10 +605,13 @@ The project is being developed incrementally, following a security-first approac
 ### Application and user interface
 
 - [ ] Complete remaining application workflows.
-- [ ] Implement the command-line interface.
-- [ ] Add vault creation and unlocking commands.
-- [ ] Add credential management commands.
+- [ ] Implement the main console menu in both languages.
+- [ ] Implement runtime language switching.
+- [ ] Add vault creation and unlocking workflows to the console.
+- [ ] Add credential management workflows.
 - [ ] Implement credential search by service or username.
+- [ ] Improve console input validation and error handling.
+- [ ] Integrate the password generator into the console.
 
 ### Cross-platform development
 
