@@ -4,18 +4,18 @@
 
 Gestor de contraseñas multiplataforma actualmente en desarrollo como una **aplicación Java 17**.
 
-La implementación inicial se centra en un núcleo seguro de aplicación, con una interfaz de línea de comandos prevista para una fase futura. El objetivo a largo plazo es evolucionar el proyecto hacia una aplicación de escritorio y móvil con una interfaz gráfica compartida mediante Flutter y Dart.
+La implementación inicial se centra en un núcleo de aplicación seguro, con una interfaz de línea de comandos prevista para una fase futura. El objetivo a largo plazo es evolucionar el proyecto hacia una aplicación de escritorio y móvil con una interfaz gráfica compartida mediante Flutter y Dart.
 
-El proyecto prioriza la gestión segura de credenciales, Clean Architecture, la separación de responsabilidades y el diseño de software mantenible.
+El proyecto prioriza la gestión segura de credenciales, Clean Architecture, la separación de responsabilidades y un diseño de software mantenible.
 
 > 🚧 **Estado del proyecto: En desarrollo**
 >
 > Este es un proyecto educativo y no está preparado para producción.
-> No lo utilices para almacenar contraseñas reales ni información sensible.
+> No debe utilizarse para almacenar contraseñas reales ni información sensible.
 
 ---
 
-## ✨ Resumen del proyecto
+## ✨ Descripción general del proyecto
 
 | Área | Estado actual |
 |---|---|
@@ -28,8 +28,8 @@ El proyecto prioriza la gestión segura de credenciales, Clean Architecture, la 
 | Gestión de sesiones | Implementada |
 | Persistencia de bóveda y metadatos | Implementada |
 | Persistencia cifrada de credenciales | Implementada |
-| Servicios de creación, eliminación y búsqueda de credenciales | Implementados |
-| Operaciones del repositorio de credenciales | Guardar, recuperar, buscar por UUID, actualizar y eliminar |
+| Servicios de creación, eliminación, búsqueda, consulta y actualización de credenciales | Implementados |
+| Operaciones del repositorio de credenciales | Guardar, recuperar todas, buscar por UUID, actualizar y eliminar |
 | Testing | JUnit 5 |
 | Interfaz de usuario | Interfaz de línea de comandos planificada |
 | Interfaz gráfica multiplataforma | Flutter y Dart planificados |
@@ -50,19 +50,21 @@ El proyecto prioriza la gestión segura de credenciales, Clean Architecture, la 
 
 ### Capa de aplicación
 
-- `VaultService` para la creación y desbloqueo de la bóveda.
+- `VaultService` para la creación y apertura de la bóveda.
 - Validación de la contraseña maestra.
 - Generación segura de salt y verificadores de contraseña.
 - Persistencia de los metadatos de seguridad de la bóveda.
 - Creación coordinada de la bóveda y sus metadatos.
 - Eliminación compensatoria de los metadatos si falla la creación de la bóveda.
-- Autenticación de contraseña mediante los metadatos almacenados.
+- Autenticación de la contraseña mediante los metadatos almacenados.
 - Derivación de la clave maestra únicamente después de verificar correctamente la contraseña.
 - Creación de `VaultSession` tras una autenticación satisfactoria.
 - `CreateCredentialService` para crear credenciales.
 - `DeleteCredentialService` para eliminar credenciales.
 - `FindCredentialByIdService` para recuperar credenciales mediante UUID.
-- Propagación de excepciones del repositorio en los servicios de credenciales.
+- `FindAllCredentialsService` para recuperar todas las credenciales almacenadas.
+- `UpdateCredentialService` para actualizar credenciales existentes conservando su UUID y su fecha de creación original.
+- Propagación de excepciones del repositorio por parte de los servicios de aplicación de credenciales.
 - Conversión de errores de almacenamiento en excepciones no comprobadas de aplicación cuando corresponde.
 
 ### Seguridad
@@ -73,10 +75,10 @@ El proyecto prioriza la gestión segura de credenciales, Clean Architecture, la 
 - Claves de cifrado derivadas de 256 bits.
 - Generación criptográficamente segura de salt de 16 bytes.
 - Generación y verificación independiente de verificadores de contraseña.
-- 600.000 iteraciones PBKDF2 y salida de verificador de 256 bits.
-- Etiqueta de separación de dominio específica para la verificación de contraseñas.
-- Comparación mediante `MessageDigest.isEqual()`.
-- Copias defensivas y limpieza de arrays sensibles temporales cuando es posible.
+- 600.000 iteraciones PBKDF2 y salida del verificador de 256 bits.
+- Etiqueta específica de separación de dominio para la verificación de contraseñas.
+- Comparación en tiempo constante mediante `MessageDigest.isEqual()`.
+- Copias defensivas y limpieza de arrays temporales sensibles cuando es posible.
 
 ### Persistencia
 
@@ -90,7 +92,7 @@ El proyecto prioriza la gestión segura de credenciales, Clean Architecture, la 
 - `EncryptedCredentialRepository`.
 - Creación, recuperación, búsqueda por UUID, actualización y eliminación de credenciales.
 - Comprobación de existencia, creación, carga y eliminación de archivos.
-- Creación de directorios padre inexistentes.
+- Creación de directorios padre cuando no existen.
 - Escritura y limpieza de archivos temporales.
 - Intentos de reemplazo atómico cuando el sistema de archivos lo permite.
 
@@ -101,7 +103,7 @@ El proyecto prioriza la gestión segura de credenciales, Clean Architecture, la 
 
 ### Derivación de la clave maestra
 
-`MasterKeyDeriver` deriva una clave de cifrado de 256 bits a partir de la contraseña maestra utilizando PBKDF2-HMAC-SHA-256.
+`MasterKeyDeriver` deriva una clave de cifrado de 256 bits a partir de la contraseña maestra mediante PBKDF2-HMAC-SHA-256.
 
 Parámetros actuales:
 
@@ -109,11 +111,11 @@ Parámetros actuales:
 - Salt aleatorio de 16 bytes.
 - Clave derivada de 256 bits.
 
-El salt se genera al crear una bóveda y se almacena en sus metadatos. El mismo salt debe reutilizarse al derivar la clave durante futuros desbloqueos.
+El salt se genera al crear una bóveda y se almacena en sus metadatos. El mismo salt debe reutilizarse al derivar la clave durante futuras operaciones de desbloqueo.
 
 ### Verificación de contraseña
 
-`PasswordVerifier` genera y verifica un valor independiente para la comprobación de la contraseña.
+`PasswordVerifier` genera y verifica un valor independiente para comprobar la contraseña.
 
 Utiliza:
 
@@ -122,9 +124,9 @@ Utiliza:
 - Salida de 256 bits.
 - Una etiqueta específica de separación de dominio para autenticación.
 
-La derivación independiente distingue la verificación de contraseña de la derivación de la clave maestra.
+La derivación independiente diferencia la verificación de contraseña de la derivación de la clave maestra.
 
-Durante el desbloqueo de la bóveda, el verificador almacenado se comprueba antes de derivar la clave maestra de cifrado.
+Durante el desbloqueo de la bóveda, se comprueba el verificador almacenado antes de derivar la clave maestra de cifrado.
 
 ### Cifrado de credenciales
 
@@ -136,13 +138,13 @@ Cada operación de cifrado utiliza un vector de inicialización (IV) único de 1
 
 El proyecto aplica prácticas defensivas como:
 
-- Uso de `char[]` para introducir la contraseña maestra cuando corresponde.
-- Limpieza de arrays temporales cuando es posible.
-- Uso de copias defensivas para arrays de bytes mutables.
+- Utilizar `char[]` para introducir la contraseña maestra cuando corresponde.
+- Limpiar arrays temporales cuando es posible.
+- Utilizar copias defensivas para arrays de bytes mutables.
 - Evitar la persistencia directa de credenciales en texto plano.
 - Mantener separadas las responsabilidades de cifrado y autenticación.
 
-Estas prácticas reducen la exposición innecesaria, pero no pueden garantizar la eliminación completa de datos sensibles de la memoria de Java.
+Estas prácticas reducen la exposición innecesaria, pero no pueden garantizar la eliminación completa de los datos sensibles de la memoria de Java.
 
 </details>
 
@@ -173,7 +175,7 @@ Los adaptadores de infraestructura implementan esos contratos.
 | `PasswordVerification` | `PasswordVerifier` | Verificación de contraseña. |
 | `VaultMetadataStorage` | `VaultMetadataFileStorage` | Persistencia de metadatos de seguridad. |
 
-Esta separación permite probar los servicios de aplicación mediante implementaciones falsas y mantiene las reglas de negocio independientes del sistema de archivos y de las implementaciones criptográficas.
+Esta separación permite probar los servicios de aplicación mediante implementaciones simuladas y mantiene las reglas de negocio independientes del sistema de archivos y de las implementaciones criptográficas.
 
 </details>
 
@@ -201,7 +203,7 @@ El archivo de metadatos no almacena la contraseña maestra original ni la clave 
 
 ### Persistencia de credenciales
 
-`EncryptedCredentialRepository` coordina la conversión de credenciales, serialización, cifrado y persistencia de la bóveda.
+`EncryptedCredentialRepository` coordina la conversión de credenciales, la serialización, el cifrado y la persistencia de la bóveda.
 
 La información de las credenciales se convierte a una representación de persistencia, se serializa a JSON, se cifra y se almacena como una entrada cifrada.
 
@@ -210,44 +212,44 @@ El repositorio permite:
 - Guardar nuevas credenciales.
 - Actualizar credenciales existentes mediante su UUID.
 - Recuperar todas las credenciales.
-- Buscar una credencial mediante su UUID.
+- Buscar una credencial por UUID.
 - Eliminar credenciales mediante su UUID.
 
-Los datos de credenciales en texto plano no están destinados a escribirse directamente en el archivo de la bóveda.
+Los datos de credenciales en texto plano no deben escribirse directamente en el archivo de la bóveda.
 
 ### Operaciones con archivos
 
 Los adaptadores del sistema de archivos permiten crear, cargar, guardar y eliminar archivos.
 
-El guardado utiliza archivos temporales e intenta realizar un reemplazo atómico cuando está soportado. Si los movimientos atómicos no están disponibles, se utiliza un reemplazo convencional.
+El guardado utiliza archivos temporales e intenta realizar un reemplazo atómico cuando está soportado. Si los movimientos atómicos no están disponibles, se utiliza un reemplazo convencional alternativo.
 
-Esto reduce el riesgo de archivos escritos parcialmente, aunque el mecanismo alternativo no ofrece la misma garantía de atomicidad.
+Esto reduce el riesgo de archivos escritos parcialmente, pero la alternativa no ofrece la misma garantía de atomicidad.
 
 </details>
 
 <details>
 <summary>🧪 Testing</summary>
 
-El proyecto utiliza **JUnit 5** para las pruebas unitarias y la validación de componentes.
+El proyecto utiliza **JUnit 5** para realizar pruebas unitarias y validar los componentes.
 
 Los tests siguen el patrón **Arrange – Act – Assert (AAA)**:
 
 1. **Arrange:** Preparar las dependencias y los datos de prueba.
 2. **Act:** Ejecutar la operación.
-3. **Assert:** Verificar el resultado o la excepción esperada.
+3. **Assert:** Verificar el resultado esperado o la excepción correspondiente.
 
-### Cobertura de tests
+### Cobertura de los tests
 
-La suite de pruebas cubre los principales componentes del dominio, aplicación, seguridad y persistencia, incluyendo:
+La suite de pruebas cubre los principales componentes del dominio, la aplicación, la seguridad y la persistencia, incluyendo:
 
 - Validación de modelos de dominio y copias defensivas.
 - Creación, desbloqueo y autenticación de la bóveda.
 - Gestión de errores y escenarios de rollback en la capa de aplicación.
-- Servicios de creación, eliminación y búsqueda de credenciales.
+- Servicios de creación, eliminación, búsqueda por UUID, recuperación de todas las credenciales y actualización.
 - Operaciones del repositorio de credenciales.
 - Derivación de claves maestras y generación de salt.
 - Generación y verificación de verificadores de contraseña.
-- Limpieza de arrays sensibles temporales.
+- Limpieza de arrays temporales sensibles.
 - Cifrado y descifrado AES-GCM.
 - Serialización y deserialización JSON.
 - Operaciones con archivos de bóveda y metadatos.
@@ -256,9 +258,9 @@ La suite de pruebas cubre los principales componentes del dominio, aplicación, 
 
 Los tests del sistema de archivos utilizan directorios temporales para evitar modificar datos reales del usuario.
 
-### Ejecución de tests
+### Ejecución de los tests
 
-Ejecutar toda la suite:
+Ejecutar toda la suite de pruebas:
 
 ```bash
 mvn clean test
@@ -289,16 +291,16 @@ Las plataformas objetivo a largo plazo son:
 - Android
 - iOS
 
-Flutter y Dart están previstos para desarrollar una interfaz gráfica compartida entre escritorio y dispositivos móviles.
+Flutter y Dart están previstos para desarrollar una interfaz gráfica compartida entre plataformas de escritorio y móviles.
 
-La integración entre el núcleo Java de la aplicación y Flutter sigue siendo una decisión arquitectónica pendiente.
+La integración entre el núcleo de aplicación Java y Flutter sigue siendo una decisión arquitectónica futura.
 
-Los principales principios de diseño son:
+Los principales principios que guían este desarrollo son:
 
 - Mantener las reglas de negocio independientes de las APIs del sistema operativo.
 - Mantener el dominio independiente de Flutter y Dart.
 - Aislar el almacenamiento y los servicios específicos de cada plataforma.
-- Mantener la lógica de negocio y criptografía fuera de la interfaz gráfica.
+- Mantener la lógica de negocio y criptográfica fuera de la interfaz gráfica.
 
 </details>
 
@@ -351,7 +353,9 @@ password-manager/
 │   │               │   └── service/
 │   │               │       ├── CreateCredentialService.java
 │   │               │       ├── DeleteCredentialService.java
+│   │               │       ├── FindAllCredentialsService.java
 │   │               │       ├── FindCredentialByIdService.java
+│   │               │       ├── UpdateCredentialService.java
 │   │               │       ├── VaultService.java
 │   │               │       └── VaultSession.java
 │   │               │
@@ -385,7 +389,9 @@ password-manager/
 │                   │   └── service/
 │                   │       ├── CreateCredentialServiceTest.java
 │                   │       ├── DeleteCredentialServiceTest.java
+│                   │       ├── FindAllCredentialsServiceTest.java
 │                   │       ├── FindCredentialByIdServiceTest.java
+│                   │       ├── UpdateCredentialServiceTest.java
 │                   │       ├── VaultServiceTest.java
 │                   │       └── VaultSessionTest.java
 │                   └── infrastructure/
@@ -408,7 +414,7 @@ password-manager/
 
 </details>
 
-**Nota:** Este árbol refleja la estructura del proyecto identificada durante el desarrollo. Debe comprobarse con el repositorio actual si se han producido cambios en archivos o paquetes.
+**Nota:** Este árbol refleja la estructura del proyecto identificada durante el desarrollo. Debe comprobarse con el repositorio actual si se han añadido, eliminado o movido archivos o paquetes.
 
 ---
 
@@ -426,7 +432,7 @@ password-manager/
 git clone https://github.com/dambrea01-lgtm/password-manager.git
 ```
 
-### Entrar en el directorio del proyecto
+### Acceder al directorio del proyecto
 
 ```bash
 cd password-manager
@@ -448,7 +454,7 @@ mvn clean test
 
 ## 🗺️ Hoja de ruta
 
-El proyecto se desarrolla de forma incremental, siguiendo un enfoque centrado en la seguridad.
+El proyecto se desarrolla de forma incremental, siguiendo un enfoque que prioriza la seguridad.
 
 <details>
 <summary>✅ Trabajo completado</summary>
@@ -461,18 +467,20 @@ El proyecto se desarrolla de forma incremental, siguiendo un enfoque centrado en
 - [x] Implementar la serialización JSON con Jackson.
 - [x] Implementar la persistencia cifrada de credenciales.
 - [x] Implementar cifrado autenticado AES-256-GCM.
-- [x] Implementar derivación de clave maestra PBKDF2-HMAC-SHA-256.
-- [x] Implementar generación y verificación de verificadores de contraseña.
+- [x] Implementar la derivación de claves maestras PBKDF2-HMAC-SHA-256.
+- [x] Implementar la generación y verificación de verificadores de contraseña.
 - [x] Introducir separación de dominio para la verificación de contraseñas.
-- [x] Implementar creación de bóveda y persistencia de metadatos criptográficos.
+- [x] Implementar la creación de la bóveda y la persistencia de metadatos criptográficos.
 - [x] Implementar rollback compensatorio cuando falla la creación de la bóveda.
-- [x] Implementar autenticación de contraseña maestra mediante metadatos almacenados.
-- [x] Implementar desbloqueo de bóveda y creación de sesión tras la autenticación.
-- [x] Implementar bloqueo de bóveda y gestión de sesiones.
-- [x] Implementar operaciones de eliminación de bóveda y metadatos.
+- [x] Implementar la autenticación de la contraseña maestra mediante los metadatos almacenados.
+- [x] Implementar el desbloqueo de la bóveda y la creación de sesiones tras la autenticación.
+- [x] Implementar el bloqueo de la bóveda y la gestión de sesiones.
+- [x] Implementar operaciones de eliminación de la bóveda y sus metadatos.
 - [x] Implementar operaciones de guardado, recuperación, búsqueda y eliminación en el repositorio de credenciales.
-- [x] Implementar servicios de creación y eliminación de credenciales.
-- [x] Implementar búsqueda de credenciales por UUID.
+- [x] Implementar los servicios de creación y eliminación de credenciales.
+- [x] Implementar la búsqueda de credenciales por UUID.
+- [x] Implementar el servicio para recuperar todas las credenciales.
+- [x] Implementar el servicio de actualización de credenciales.
 - [x] Añadir tests unitarios para los componentes implementados.
 
 </details>
@@ -482,23 +490,22 @@ El proyecto se desarrolla de forma incremental, siguiendo un enfoque centrado en
 
 ### Aplicación e interfaz de usuario
 
-- [ ] Implementar el servicio de recuperación de todas las credenciales.
 - [ ] Completar los flujos de aplicación restantes.
 - [ ] Implementar la interfaz de línea de comandos.
-- [ ] Añadir comandos de creación y desbloqueo de bóveda.
-- [ ] Añadir comandos de gestión de credenciales.
-- [ ] Implementar generación segura de contraseñas y búsqueda de credenciales.
+- [ ] Añadir comandos para crear y desbloquear la bóveda.
+- [ ] Añadir comandos para gestionar credenciales.
+- [ ] Implementar la generación segura de contraseñas y la búsqueda de credenciales.
 
 ### Desarrollo multiplataforma
 
 - [ ] Evaluar la integración entre Java y Flutter.
 - [ ] Diseñar la interfaz compartida para escritorio y dispositivos móviles.
 - [ ] Evaluar el almacenamiento seguro específico de cada plataforma.
-- [ ] Implementar soporte para escritorio y dispositivos móviles.
+- [ ] Implementar compatibilidad con plataformas de escritorio y móviles.
 
-### Refuerzo de seguridad y preparación para lanzamiento
+### Refuerzo de seguridad y preparación para el lanzamiento
 
-- [ ] Realizar una auditoría de seguridad independiente.
+- [ ] Realizar una revisión de seguridad independiente.
 - [ ] Revisar el ciclo de vida de los datos sensibles.
 - [ ] Implementar flujos de copia de seguridad y recuperación.
 - [ ] Mejorar la gestión de errores y el registro de eventos.
@@ -515,9 +522,9 @@ Este es un proyecto educativo en desarrollo activo.
 
 **No es un gestor de contraseñas preparado para producción.**
 
-No lo utilices para almacenar contraseñas reales, información financiera ni otros datos sensibles.
+No debe utilizarse para almacenar contraseñas reales, información financiera ni otros datos sensibles.
 
-Su flujo de autenticación, mecanismos de seguridad e integraciones de plataforma requieren más desarrollo, pruebas y una auditoría de seguridad independiente.
+Su flujo de autenticación, mecanismos de seguridad e integraciones de plataforma requieren más desarrollo, pruebas y una revisión de seguridad independiente.
 
 ---
 
@@ -525,4 +532,4 @@ Su flujo de autenticación, mecanismos de seguridad e integraciones de plataform
 
 La licencia del proyecto todavía no ha sido definida.
 
-Hasta que se añada una licencia al repositorio, todos los derechos permanecen en manos del titular de los derechos de autor. No debe suponerse ningún permiso de redistribución, modificación o uso comercial.
+Hasta que se añada una licencia al repositorio, todos los derechos permanecen en manos del titular de los derechos de autor. No debe asumirse ningún permiso de redistribución, modificación o uso comercial.

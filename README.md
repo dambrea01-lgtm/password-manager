@@ -28,8 +28,8 @@ The project emphasizes secure credential management, Clean Architecture, separat
 | Session management | Implemented |
 | Vault and metadata persistence | Implemented |
 | Encrypted credential persistence | Implemented |
-| Credential creation, deletion and lookup services | Implemented |
-| Credential repository operations | Save, retrieve, search by UUID, update and delete |
+| Credential creation, deletion, lookup, retrieval and update services | Implemented |
+| Credential repository operations | Save, retrieve all, search by UUID, update and delete |
 | Testing | JUnit 5 |
 | User interface | Command-line interface planned |
 | Cross-platform GUI | Flutter and Dart planned |
@@ -62,6 +62,8 @@ The project emphasizes secure credential management, Clean Architecture, separat
 - `CreateCredentialService` for credential creation.
 - `DeleteCredentialService` for credential deletion.
 - `FindCredentialByIdService` for retrieving credentials by UUID.
+- `FindAllCredentialsService` for retrieving all stored credentials.
+- `UpdateCredentialService` for updating existing credentials while preserving their UUID and original creation timestamp.
 - Repository exceptions propagated by credential application services.
 - Storage errors translated into unchecked application exceptions where appropriate.
 
@@ -243,7 +245,7 @@ The test suite covers the main domain, application, security and persistence com
 - Domain model validation and defensive copying.
 - Vault creation, unlocking and authentication.
 - Application-level error handling and rollback scenarios.
-- Credential creation, deletion and lookup services.
+- Credential creation, deletion, lookup by UUID, retrieval of all credentials and updates.
 - Credential repository operations.
 - Master-key derivation and salt generation.
 - Password-verifier generation and verification.
@@ -351,7 +353,9 @@ password-manager/
 │   │               │   └── service/
 │   │               │       ├── CreateCredentialService.java
 │   │               │       ├── DeleteCredentialService.java
+│   │               │       ├── FindAllCredentialsService.java
 │   │               │       ├── FindCredentialByIdService.java
+│   │               │       ├── UpdateCredentialService.java
 │   │               │       ├── VaultService.java
 │   │               │       └── VaultSession.java
 │   │               │
@@ -385,7 +389,9 @@ password-manager/
 │                   │   └── service/
 │                   │       ├── CreateCredentialServiceTest.java
 │                   │       ├── DeleteCredentialServiceTest.java
+│                   │       ├── FindAllCredentialsServiceTest.java
 │                   │       ├── FindCredentialByIdServiceTest.java
+│                   │       ├── UpdateCredentialServiceTest.java
 │                   │       ├── VaultServiceTest.java
 │                   │       └── VaultSessionTest.java
 │                   └── infrastructure/
@@ -473,6 +479,8 @@ The project is being developed incrementally, following a security-first approac
 - [x] Implement credential repository save, retrieval, search and deletion operations.
 - [x] Implement credential creation and deletion services.
 - [x] Implement credential lookup by UUID.
+- [x] Implement service for retrieving all credentials.
+- [x] Implement credential update service.
 - [x] Add unit tests for implemented components.
 
 </details>
@@ -482,7 +490,6 @@ The project is being developed incrementally, following a security-first approac
 
 ### Application and user interface
 
-- [ ] Implement service for retrieving all credentials.
 - [ ] Complete remaining application workflows.
 - [ ] Implement the command-line interface.
 - [ ] Add vault creation and unlocking commands.
