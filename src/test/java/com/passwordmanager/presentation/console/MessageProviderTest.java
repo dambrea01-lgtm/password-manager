@@ -1041,4 +1041,214 @@ class MessageProviderTest {
     }
 
 
+    /**
+     * Verifies that the service input message is returned in English.
+     */
+    @Test
+    void shouldReturnCredentialEnterServiceMessageInEnglish() {
+        // Arrange
+        MessageProvider messageProvider =
+                new MessageProvider(Language.ENGLISH);
+
+        // Act
+        String message =
+                messageProvider.getMessage("credential_enter_service");
+
+        // Assert
+        assertEquals("Enter service name:", message);
+    }
+
+    /**
+     * Verifies that the service input message is returned in Spanish.
+     */
+    @Test
+    void shouldReturnCredentialEnterServiceMessageInSpanish() {
+        // Arrange
+        MessageProvider messageProvider =
+                new MessageProvider(Language.SPANISH);
+
+        // Act
+        String message =
+                messageProvider.getMessage("credential_enter_service");
+
+        // Assert
+        assertEquals("Introduce el nombre del servicio:", message);
+    }
+
+    /**
+     * Verifies that the username input message is returned in English.
+     */
+    @Test
+    void shouldReturnCredentialEnterUsernameMessageInEnglish() {
+        // Arrange
+        MessageProvider messageProvider =
+                new MessageProvider(Language.ENGLISH);
+
+        // Act
+        String message =
+                messageProvider.getMessage("credential_enter_username");
+
+        // Assert
+        assertEquals("Enter username:", message);
+    }
+
+    /**
+     * Verifies that the username input message is returned in Spanish.
+     */
+    @Test
+    void shouldReturnCredentialEnterUsernameMessageInSpanish() {
+        // Arrange
+        MessageProvider messageProvider =
+                new MessageProvider(Language.SPANISH);
+
+        // Act
+        String message =
+                messageProvider.getMessage("credential_enter_username");
+
+        // Assert
+        assertEquals("Introduce el nombre de usuario:", message);
+    }
+
+    /**
+     * Verifies that the password input message is returned in English.
+     */
+    @Test
+    void shouldReturnCredentialEnterPasswordMessageInEnglish() {
+        // Arrange
+        MessageProvider messageProvider =
+                new MessageProvider(Language.ENGLISH);
+
+        // Act
+        String message =
+                messageProvider.getMessage("credential_enter_password");
+
+        // Assert
+        assertEquals("Enter password:", message);
+    }
+
+    /**
+     * Verifies that the password input message is returned in Spanish.
+     */
+    @Test
+    void shouldReturnCredentialEnterPasswordMessageInSpanish() {
+        // Arrange
+        MessageProvider messageProvider =
+                new MessageProvider(Language.SPANISH);
+
+        // Act
+        String message =
+                messageProvider.getMessage("credential_enter_password");
+
+        // Assert
+        assertEquals("Introduce la contraseña:", message);
+    }
+
+    /**
+     * Verifies that the optional notes input message is returned in English.
+     */
+    @Test
+    void shouldReturnCredentialEnterNotesMessageInEnglish() {
+        // Arrange
+        MessageProvider messageProvider =
+                new MessageProvider(Language.ENGLISH);
+
+        // Act
+        String message =
+                messageProvider.getMessage("credential_enter_notes");
+
+        // Assert
+        assertEquals("Enter notes (optional):", message);
+    }
+
+    /**
+     * Verifies that the optional notes input message is returned in Spanish.
+     */
+    @Test
+    void shouldReturnCredentialEnterNotesMessageInSpanish() {
+        // Arrange
+        MessageProvider messageProvider =
+                new MessageProvider(Language.SPANISH);
+
+        // Act
+        String message =
+                messageProvider.getMessage("credential_enter_notes");
+
+        // Assert
+        assertEquals("Introduce notas (opcional):", message);
+    }
+
+
+    /**
+     * Verifies that the credential creation success message
+     * is returned in English.
+     */
+    @Test
+    void shouldReturnCredentialCreatedMessageInEnglish() {
+        // Arrange
+        MessageProvider messageProvider =
+                new MessageProvider(Language.ENGLISH);
+
+        // Act
+        String message =
+                messageProvider.getMessage("credential_created");
+
+        // Assert
+        assertEquals("Credential saved successfully.", message);
+    }
+
+    /**
+     * Verifies that the credential creation success message
+     * is returned in Spanish.
+     */
+    @Test
+    void shouldReturnCredentialCreatedMessageInSpanish() {
+        // Arrange
+        MessageProvider messageProvider =
+                new MessageProvider(Language.SPANISH);
+
+        // Act
+        String message =
+                messageProvider.getMessage("credential_created");
+
+        // Assert
+        assertEquals("Credencial guardada correctamente.", message);
+    }
+
+    /**
+     * Verifies that the credential creation error message
+     * is returned in English.
+     */
+    @Test
+    void shouldReturnCredentialCreationErrorMessageInEnglish() {
+        // Arrange
+        MessageProvider messageProvider =
+                new MessageProvider(Language.ENGLISH);
+
+        // Act
+        String message =
+                messageProvider.getMessage("credential_creation_error");
+
+        // Assert
+        assertEquals("Could not save the credential.", message);
+    }
+
+    /**
+     * Verifies that the credential creation error message
+     * is returned in Spanish.
+     */
+    @Test
+    void shouldReturnCredentialCreationErrorMessageInSpanish() {
+        // Arrange
+        MessageProvider messageProvider =
+                new MessageProvider(Language.SPANISH);
+
+        // Act
+        String message =
+                messageProvider.getMessage("credential_creation_error");
+
+        // Assert
+        assertEquals("No se pudo guardar la credencial.", message);
+    }
+
+
 }

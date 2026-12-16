@@ -380,6 +380,42 @@ public class MessageProvider {
             };
 
 
+            // New credential input messages.
+            case "credential_enter_service" -> switch (language) {
+                case ENGLISH -> "Enter service name:";
+                case SPANISH -> "Introduce el nombre del servicio:";
+            };
+
+            case "credential_enter_username" -> switch (language) {
+                case ENGLISH -> "Enter username:";
+                case SPANISH -> "Introduce el nombre de usuario:";
+            };
+
+            case "credential_enter_password" -> switch (language) {
+                case ENGLISH -> "Enter password:";
+                case SPANISH -> "Introduce la contraseña:";
+            };
+
+            case "credential_enter_notes" -> switch (language) {
+                case ENGLISH -> "Enter notes (optional):";
+                case SPANISH -> "Introduce notas (opcional):";
+            };
+
+
+            // Credential creation result messages.
+            case "credential_created" -> switch (language) {
+                case ENGLISH -> "Credential saved successfully.";
+                case SPANISH -> "Credencial guardada correctamente.";
+            };
+
+            case "credential_creation_error" -> switch (language) {
+                case ENGLISH -> "Could not save the credential.";
+                case SPANISH -> "No se pudo guardar la credencial.";
+            };
+
+
+
+
             default -> throw new IllegalArgumentException(
                     "Unknown message key: " + key
             );

@@ -3,6 +3,7 @@ package com.passwordmanager;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.passwordmanager.application.service.CreateCredentialService;
 import com.passwordmanager.application.service.FindAllCredentialsService;
 import com.passwordmanager.application.service.MasterPasswordService;
 import com.passwordmanager.application.service.VaultService;
@@ -18,6 +19,7 @@ import com.passwordmanager.infrastructure.security.MasterPasswordValidator;
 import com.passwordmanager.infrastructure.security.PasswordGenerator;
 import com.passwordmanager.infrastructure.security.PasswordVerifier;
 import com.passwordmanager.presentation.console.ConsoleMenu;
+import com.passwordmanager.presentation.console.CredentialConsole;
 import com.passwordmanager.presentation.console.Language;
 import com.passwordmanager.presentation.console.LanguageSelector;
 import com.passwordmanager.presentation.console.MasterPasswordConsole;
@@ -138,7 +140,6 @@ public class Main {
                 new VaultJsonMapper(objectMapper);
 
         // Create the storage component responsible for the encrypted vault file.
-        // The path is injected instead of being hard-coded in this method.
         VaultFileStorage vaultFileStorage =
                 new VaultFileStorage(
                         vaultFilePath,
@@ -306,6 +307,15 @@ public class Main {
                                                     vaultJsonMapper,
                                                     vaultSession,
                                                     messageProvider
+                                            );
+
+                                            // Option 2 creates and saves a new encrypted credential.
+                                            case "2" -> addNewCredential(
+                                                    scanner,
+                                                    messageProvider,
+                                                    vaultFileStorage,
+                                                    vaultJsonMapper,
+                                                    vaultSession
                                             );
 
                                             // Other operations will be implemented in subsequent steps.
@@ -488,7 +498,16 @@ public class Main {
                             messageProvider
                     );
 
-                    // Credential operations will be connected in later steps.
+                    // Option 2 creates and saves a new encrypted credential.
+                    case "2" -> addNewCredential(
+                            scanner,
+                            messageProvider,
+                            vaultFileStorage,
+                            vaultJsonMapper,
+                            vaultSession
+                    );
+
+                    // Handle invalid menu selections.
                     default -> System.out.println(
                             messageProvider.getMessage("invalid_option")
                     );
@@ -623,6 +642,83 @@ public class Main {
             );
 
             System.out.println("------------------------------");
+        }
+    }
+
+    /**
+     * Requests, creates and saves a new credential in the encrypted vault.
+     *
+     * <p>The method uses the current unlocked vault session to create
+     * an encrypted credential repository. Credential creation is
+     * delegated to {@link CreateCredentialService}.</p>
+     *
+     * @param scanner shared scanner used to read console input
+     * @param messageProvider provider of translated console messages
+     * @param vaultFileStorage storage component used to access the vault
+     * @param vaultJsonMapper mapper used to convert vault data from JSON
+     * @param vaultSession unlocked session providing access to the master key
+     */
+    private static void addNewCredential(
+            Scanner scanner,
+            MessageProvider messageProvider,
+            VaultFileStorage vaultFileStorage,
+            VaultJsonMapper vaultJsonMapper,
+            VaultSession vaultSession
+    ) {
+
+        // Create the encryption component used by the repository.
+        CredentialEncryptor credentialEncryptor =
+                new CredentialEncryptor();
+
+        // Create the repository responsible for encrypted persistence.
+        EncryptedCredentialRepository credentialRepository =
+                new EncryptedCredentialRepository(
+                        vaultFileStorage,
+                        vaultJsonMapper,
+                        credentialEncryptor,
+                        vaultSession
+                );
+
+        // Create the application service responsible for credential creation.
+        CreateCredentialService createCredentialService =
+                new CreateCredentialService(credentialRepository);
+
+        // Create the console component responsible for collecting user input.
+        CredentialConsole credentialConsole =
+                new CredentialConsole(scanner, messageProvider);
+
+        // Request the credential information from the user.
+        String[] credentialData =
+                credentialConsole.requestCredentialData();
+
+        try {
+
+            // Delegate validation, domain object creation and persistence
+            // to the application service and encrypted repository.
+            createCredentialService.execute(
+                    credentialData[0],
+                    credentialData[1],
+                    credentialData[2],
+                    credentialData[3]
+            );
+
+            // Display the translated success message.
+            System.out.println(
+                    messageProvider.getMessage("credential_created")
+            );
+
+        } catch (RuntimeException exception) {
+
+            // Display a translated error message if credential creation fails.
+            System.out.println(
+                    messageProvider.getMessage("credential_creation_error")
+            );
+
+        } finally {
+
+            // Clear references to the collected values when the operation ends.
+            // This does not erase immutable String objects from memory.
+            Arrays.fill(credentialData, null);
         }
     }
 }
