@@ -14,9 +14,14 @@ import java.util.List;
 // We use requireNonNull() to reject null credentials before storing them.
 import java.util.Objects;
 
+// Optional represents a value that may or may not be present.
+// It is used by findById() when a credential cannot be found.
+import java.util.Optional;
+
+// UUID represents the unique identifier assigned to each credential.
+import java.util.UUID;
+
 // Import the domain entity managed by this repository.
-// The infrastructure layer implements the repository contract
-// using the Credential model defined in the domain layer.
 import com.passwordmanager.domain.model.Credential;
 
 // Import the domain repository interface.
@@ -32,23 +37,24 @@ import com.passwordmanager.domain.repository.CredentialRepository;
  *
  * <p>Because the credentials are stored only in memory, all stored data
  * is lost when the application terminates. This implementation is
- * therefore intended for initial development, testing, and temporary
- * storage rather than permanent persistence.</p>
+ * therefore intended for development, testing, and temporary storage
+ * rather than permanent persistence.</p>
  *
- * <p>The class uses the Dependency Inversion Principle (DIP): application
- * services depend on the {@link CredentialRepository} abstraction,
- * while this infrastructure class provides one possible implementation.</p>
+ * <p>The class follows the Dependency Inversion Principle (DIP):
+ * application services depend on the {@link CredentialRepository}
+ * abstraction, while this infrastructure class provides one possible
+ * implementation.</p>
  *
- * <p>The {@link #findAll()} method returns an unmodifiable snapshot of
- * the repository's collection. This prevents callers from directly
- * adding or removing elements from the repository's internal list.</p>
+ * <p>The {@link #findAll()} method returns an unmodifiable snapshot.
+ * This prevents callers from directly modifying the repository's
+ * internal collection.</p>
  *
  * <p><strong>Thread safety:</strong> This implementation is not
  * thread-safe. It is designed for the current single-threaded
  * application workflow.</p>
  *
  * @author Miguel Brea
- * @version 1.0
+ * @version 1.1
  *
  * @see Credential
  * @see CredentialRepository
@@ -70,12 +76,11 @@ public class InMemoryCredentialRepository implements CredentialRepository {
     /**
      * Stores a credential in the repository.
      *
-     * <p>The credential is appended to the internal collection.
-     * Since an {@link ArrayList} preserves insertion order, credentials
-     * are retrieved in the same order in which they were added.</p>
+     * <p>If a credential with the same UUID already exists, it is replaced
+     * while preserving its original position in the collection.</p>
      *
-     * <p>Null values are rejected to prevent invalid elements from
-     * entering the repository.</p>
+     * <p>If the credential is new, it is appended to the collection.
+     * This prevents multiple entries with the same identifier.</p>
      *
      * @param credential the credential to be stored
      *
@@ -91,7 +96,25 @@ public class InMemoryCredentialRepository implements CredentialRepository {
                 "Credential must not be null."
         );
 
-        // Add the validated credential to the end of the internal list.
+        // Search for an existing credential with the same unique identifier.
+        for (int i = 0; i < credentials.size(); i++) {
+
+            // Compare UUIDs instead of object references.
+            // Two different Credential objects can represent the same
+            // logical credential if they share the same identifier.
+            if (credentials.get(i).getId().equals(credential.getId())) {
+
+                // Replace the existing credential at its current position.
+                // This preserves the original insertion order.
+                credentials.set(i, credential);
+
+                // Stop searching because the matching entry was replaced.
+                return;
+            }
+        }
+
+        // No credential with this UUID exists.
+        // Append the new credential to the end of the collection.
         credentials.add(credential);
     }
 
@@ -99,18 +122,13 @@ public class InMemoryCredentialRepository implements CredentialRepository {
      * Retrieves all credentials currently stored in the repository.
      *
      * <p>The method returns an unmodifiable snapshot created with
-     * {@link List#copyOf(java.util.Collection)}. This means callers
-     * can read and iterate over the returned collection, but cannot
-     * add or remove elements from that returned list.</p>
-     *
-     * <p>Creating a copy also prevents modifications to the returned
-     * collection from affecting the repository's internal collection.</p>
+     * {@link List#copyOf(java.util.Collection)}. Callers can read and
+     * iterate over the returned collection but cannot modify it.</p>
      *
      * <p>If no credentials have been stored, an empty list is returned.
      * The method never returns null.</p>
      *
-     * @return an unmodifiable snapshot containing all stored credentials;
-     *         an empty list if the repository contains no credentials
+     * @return an unmodifiable snapshot containing all stored credentials
      */
     @Override
     public List<Credential> findAll() {
@@ -119,5 +137,69 @@ public class InMemoryCredentialRepository implements CredentialRepository {
         // the elements currently present in the internal collection.
         // The returned list is separate from the repository's own list.
         return List.copyOf(credentials);
+    }
+
+    /**
+     * Searches for a credential using its unique identifier.
+     *
+     * <p>If a credential with the specified UUID exists, it is returned
+     * inside an Optional. Otherwise, Optional.empty() is returned.</p>
+     *
+     * @param id the UUID of the credential to find
+     * @return an Optional containing the credential if found,
+     *         or an empty Optional otherwise
+     *
+     * @throws NullPointerException if the provided UUID is null
+     */
+    @Override
+    public Optional<Credential> findById(UUID id) {
+
+        // Reject null identifiers before performing the search.
+        Objects.requireNonNull(
+                id,
+                "Credential ID must not be null."
+        );
+
+        // Iterate through the stored credentials until a matching UUID
+        // is found.
+        for (Credential credential : credentials) {
+
+            // Compare the requested UUID with the credential's UUID.
+            if (credential.getId().equals(id)) {
+
+                // Return the matching credential wrapped in an Optional.
+                return Optional.of(credential);
+            }
+        }
+
+        // No credential with the requested UUID was found.
+        return Optional.empty();
+    }
+
+    /**
+     * Deletes a credential using its unique identifier.
+     *
+     * <p>If a credential with the specified UUID exists, it is removed.
+     * If no matching credential exists, the repository remains unchanged.</p>
+     *
+     * @param id the UUID of the credential to delete
+     *
+     * @throws NullPointerException if the provided UUID is null
+     */
+    @Override
+    public void deleteById(UUID id) {
+
+        // Reject null identifiers to avoid ambiguous deletion requests.
+        Objects.requireNonNull(
+                id,
+                "Credential ID must not be null."
+        );
+
+        // Remove every entry matching the UUID.
+        // This also cleans up any duplicate identifiers that might have
+        // existed in the collection before the current implementation.
+        credentials.removeIf(
+                credential -> credential.getId().equals(id)
+        );
     }
 }

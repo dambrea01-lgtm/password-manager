@@ -1,14 +1,20 @@
 package com.passwordmanager.application.service;
 
 import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+
 import com.passwordmanager.application.service.CreateCredentialService;
+
 import com.passwordmanager.domain.model.Credential;
 import com.passwordmanager.domain.repository.CredentialRepository;
-import static org.junit.jupiter.api.Assertions.*;
+
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
+
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 
 /**
@@ -88,6 +94,33 @@ class CreateCredentialServiceTest {
         @Override
         public List<Credential> findAll() {
             return List.of();
+        }
+
+        /**
+         * Returns an empty result because this test repository
+         * does not need to search for individual credentials.
+         *
+         * @param id the UUID of the credential to find
+         * @return an empty Optional
+         */
+        @Override
+        public Optional<Credential> findById(UUID id) {
+
+            // This fake repository does not implement credential searching.
+            // Returning Optional.empty() is sufficient for these tests.
+            return Optional.empty();
+        }
+
+        /**
+         * Does nothing because deletion is not required by these tests.
+         *
+         * @param id the UUID of the credential to delete
+         */
+        @Override
+        public void deleteById(UUID id) {
+
+            // Deletion is intentionally not implemented in this test double.
+            // The tests for CreateCredentialService only verify credential creation.
         }
 
         /**
@@ -352,4 +385,168 @@ class CreateCredentialServiceTest {
         assertEquals(expectedMessage, exception.getMessage());
     }
 
+    /**
+     * Verifies that a credential can be created successfully
+     * when the optional notes field is null.
+     *
+     * <p>The notes field is optional and must not prevent
+     * credential creation when no additional information
+     * is provided.</p>
+     */
+    @Test
+    void shouldCreateCredentialWhenNotesAreNull() {
+
+        // Arrange:
+        // Prepare valid required fields and a null optional notes field.
+        String service = "GitHub";
+        String username = "test-user";
+        String password = "fake-password-123";
+        String notes = null;
+
+        FakeCredentialRepository repository =
+                new FakeCredentialRepository();
+
+        CreateCredentialService createCredentialService =
+                new CreateCredentialService(repository);
+
+        // Act:
+        // Execute the credential creation use case.
+        Credential result = createCredentialService.execute(
+                service,
+                username,
+                password,
+                notes
+        );
+
+        // Assert:
+        // Verify that the credential was created successfully.
+        assertNotNull(result);
+
+        // Verify that the optional notes field remains null.
+        assertNull(result.getNotes());
+
+        // Verify that the repository received the created credential.
+        assertSame(result, repository.getSavedCredential());
+
+        // Verify that the repository was called exactly once.
+        assertEquals(1, repository.getSaveCallCount());
+    }
+
+    /**
+     * Verifies that a credential can be created successfully
+     * when the optional notes field is an empty string.
+     *
+     * <p>An empty notes field must not prevent credential
+     * creation because notes are optional.</p>
+     */
+    @Test
+    void shouldCreateCredentialWhenNotesAreEmpty() {
+
+        // Arrange:
+        // Prepare valid required fields and an empty optional notes field.
+        String service = "GitHub";
+        String username = "test-user";
+        String password = "fake-password-123";
+        String notes = "";
+
+        FakeCredentialRepository repository =
+                new FakeCredentialRepository();
+
+        CreateCredentialService createCredentialService =
+                new CreateCredentialService(repository);
+
+        // Act:
+        // Execute the credential creation use case.
+        Credential result = createCredentialService.execute(
+                service,
+                username,
+                password,
+                notes
+        );
+
+        // Assert:
+        // Verify that the credential was created successfully.
+        assertNotNull(result);
+
+        // Verify that the optional notes field remains an empty string.
+        assertEquals("", result.getNotes());
+
+        // Verify that the repository received the created credential.
+        assertSame(result, repository.getSavedCredential());
+
+        // Verify that the repository was called exactly once.
+        assertEquals(1, repository.getSaveCallCount());
+    }
+
+    /**
+     * Verifies that the service propagates the exception
+     * when the repository fails to save a credential.
+     *
+     * <p>The service must not silently ignore persistence
+     * errors because the caller needs to know whether
+     * the credential was successfully stored.</p>
+     *
+     * <p>The test also verifies that the repository's save()
+     * method is invoked exactly once.</p>
+     */
+    @Test
+    void shouldPropagateExceptionWhenRepositoryFailsToSave() {
+
+        // Arrange:
+        // Track how many times the repository's save() method is called.
+        int[] saveCallCount = {0};
+
+        // Create a repository that simulates a persistence failure.
+        CredentialRepository repository = new CredentialRepository() {
+
+            @Override
+            public void save(Credential credential) {
+                saveCallCount[0]++;
+
+                throw new IllegalStateException(
+                        "Simulated repository failure."
+                );
+            }
+
+            @Override
+            public List<Credential> findAll() {
+                return List.of();
+            }
+
+            @Override
+            public Optional<Credential> findById(UUID id) {
+                return Optional.empty();
+            }
+
+            @Override
+            public void deleteById(UUID id) {
+                // No operation is required for this test.
+            }
+        };
+
+        CreateCredentialService createCredentialService =
+                new CreateCredentialService(repository);
+
+        // Act:
+        // Execute the service and capture the propagated exception.
+        IllegalStateException exception = assertThrows(
+                IllegalStateException.class,
+                () -> createCredentialService.execute(
+                        "GitHub",
+                        "test-user",
+                        "fake-password-123",
+                        "Test notes"
+                )
+        );
+
+        // Assert:
+        // Verify that the original exception message is preserved.
+        assertEquals(
+                "Simulated repository failure.",
+                exception.getMessage()
+        );
+
+        // Verify that save() was invoked exactly once.
+        assertEquals(1, saveCallCount[0]);
+    }
 }

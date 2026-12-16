@@ -1,3 +1,4 @@
+
 # 🔐 Password Manager
 
 [🇬🇧 English](./README.md) · [🇪🇸 Español](./README.es.md)
@@ -24,13 +25,13 @@ The project emphasizes secure credential management, Clean Architecture, separat
 | Encryption | AES-256-GCM |
 | Key derivation | PBKDF2-HMAC-SHA-256 |
 | Password verification | Implemented |
-| Vault creation | Implemented with metadata persistence and rollback handling |
-| Vault authentication and unlocking | Implemented in `VaultService` |
-| Session management | Locked and unlocked states implemented |
-| Vault metadata | JSON file persistence implemented |
-| Vault persistence | JSON file storage implemented |
-| Credential persistence | Encrypted credential repository implemented |
-| Testing | JUnit 5 — 280 tests passing |
+| Vault creation and authentication | Implemented |
+| Session management | Implemented |
+| Vault and metadata persistence | Implemented |
+| Encrypted credential persistence | Implemented |
+| Credential creation and deletion services | Implemented |
+| Credential repository operations | Save, retrieve, search by UUID, update and delete |
+| Testing | JUnit 5 |
 | User interface | Command-line interface planned |
 | Cross-platform GUI | Flutter and Dart planned |
 
@@ -59,7 +60,9 @@ The project emphasizes secure credential management, Clean Architecture, separat
 - Password authentication against stored metadata.
 - Master-key derivation only after successful password verification.
 - `VaultSession` creation after successful authentication.
-- Storage errors translated into unchecked application exceptions.
+- `CreateCredentialService` for credential creation.
+- `DeleteCredentialService` for credential deletion.
+- Storage errors translated into unchecked application exceptions where appropriate.
 
 ### Security
 
@@ -84,6 +87,7 @@ The project emphasizes secure credential management, Clean Architecture, separat
 - `VaultMetadataFileStorage` for security metadata operations.
 - `InMemoryCredentialRepository`.
 - `EncryptedCredentialRepository`.
+- Credential creation, retrieval, lookup by UUID, update and deletion.
 - File existence checks, creation, loading and deletion.
 - Creation of missing parent directories.
 - Temporary-file writing and cleanup.
@@ -200,6 +204,14 @@ The metadata file does not store the original master password or the derived enc
 
 Credential information is converted into a persistence representation, serialized to JSON, encrypted and stored as an encrypted entry.
 
+The repository supports:
+
+- Saving new credentials.
+- Updating existing credentials using their UUID.
+- Retrieving all credentials.
+- Finding a credential by UUID.
+- Deleting credentials by UUID.
+
 Plaintext credential data is not intended to be written directly into the vault file.
 
 ### File operations
@@ -217,8 +229,6 @@ This reduces the risk of partially written files, but the fallback does not prov
 
 The project uses **JUnit 5** for unit tests and component-level validation.
 
-**Current test suite: 280 tests passing.**
-
 Tests follow the **Arrange – Act – Assert (AAA)** pattern:
 
 1. **Arrange:** Prepare dependencies and test data.
@@ -232,6 +242,8 @@ The test suite covers the main domain, application, security and persistence com
 - Domain model validation and defensive copying.
 - Vault creation, unlocking and authentication.
 - Application-level error handling and rollback scenarios.
+- Credential creation and deletion services.
+- Credential repository operations.
 - Master-key derivation and salt generation.
 - Password-verifier generation and verification.
 - Temporary sensitive-array cleanup.
@@ -337,6 +349,7 @@ password-manager/
 │   │               │   │   └── VaultStorage.java
 │   │               │   └── service/
 │   │               │       ├── CreateCredentialService.java
+│   │               │       ├── DeleteCredentialService.java
 │   │               │       ├── VaultService.java
 │   │               │       └── VaultSession.java
 │   │               │
@@ -368,6 +381,8 @@ password-manager/
 │                   │       └── VaultMetadataTest.java
 │                   ├── application/
 │                   │   └── service/
+│                   │       ├── CreateCredentialServiceTest.java
+│                   │       ├── DeleteCredentialServiceTest.java
 │                   │       ├── VaultServiceTest.java
 │                   │       └── VaultSessionTest.java
 │                   └── infrastructure/
@@ -387,6 +402,7 @@ password-manager/
 ├── README.md
 └── README.es.md
 ```
+
 </details>
 
 **Note:** This tree reflects the project structure identified during development. It should be checked against the current repository if files or packages have changed.
@@ -451,6 +467,8 @@ The project is being developed incrementally, following a security-first approac
 - [x] Implement vault unlocking and session creation after authentication.
 - [x] Implement vault locking and session management.
 - [x] Implement vault and metadata deletion operations.
+- [x] Implement credential repository save, retrieval, search and deletion operations.
+- [x] Implement credential creation and deletion services.
 - [x] Add unit tests for implemented components.
 
 </details>
@@ -460,6 +478,7 @@ The project is being developed incrementally, following a security-first approac
 
 ### Application and user interface
 
+- [ ] Implement credential lookup application service.
 - [ ] Complete remaining application workflows.
 - [ ] Implement the command-line interface.
 - [ ] Add vault creation and unlocking commands.

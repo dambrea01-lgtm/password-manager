@@ -8,6 +8,7 @@ import java.util.ArrayList;
 // Import List to work with collections of Credential objects through
 // the List interface instead of depending on a specific implementation.
 import java.util.List;
+import java.util.UUID;
 
 // Import JUnit's @Test annotation to identify methods that represent
 // individual test cases.
@@ -339,4 +340,363 @@ class InMemoryCredentialRepositoryTest {
         assertEquals(firstCredential, currentSnapshot.get(0));
         assertEquals(secondCredential, currentSnapshot.get(1));
     }
+
+
+    /**
+     * Verifies that findById() returns a credential when its UUID exists.
+     *
+     * <p>The repository must return the credential associated with
+     * the requested unique identifier.</p>
+     */
+    @Test
+    void shouldReturnCredentialWhenIdExists() {
+
+        // Arrange:
+        // Create a repository and a fictitious credential.
+        InMemoryCredentialRepository repository =
+                new InMemoryCredentialRepository();
+
+        Credential credential = new Credential(
+                "Example Service",
+                "test-user",
+                "fake-password-123",
+                null
+        );
+
+        repository.save(credential);
+
+        // Act:
+        // Search for the credential using its actual UUID.
+        var result = repository.findById(credential.getId());
+
+        // Assert:
+        // Verify that the Optional contains the expected credential.
+        assertTrue(result.isPresent());
+        assertEquals(credential, result.get());
+    }
+
+    /**
+     * Verifies that findById() returns an empty Optional
+     * when the requested UUID does not exist.
+     */
+    @Test
+    void shouldReturnEmptyOptionalWhenIdDoesNotExist() {
+
+        // Arrange:
+        // Create a new repository without stored credentials.
+        InMemoryCredentialRepository repository =
+                new InMemoryCredentialRepository();
+
+        // Generate a UUID that does not belong to any stored credential.
+        UUID nonExistingId = UUID.randomUUID();
+
+        // Act:
+        // Search for a credential using the non-existing UUID.
+        var result = repository.findById(nonExistingId);
+
+        // Assert:
+        // Verify that no credential was found.
+        assertTrue(result.isEmpty());
+    }
+
+    /**
+     * Verifies that deleteById() removes a credential
+     * when the requested UUID exists in the repository.
+     *
+     * <p>After deletion, the credential must no longer be
+     * available through findById().</p>
+     */
+    @Test
+    void shouldDeleteCredentialWhenIdExists() {
+
+        // Arrange:
+        // Create a repository and store a fictitious credential.
+        InMemoryCredentialRepository repository =
+                new InMemoryCredentialRepository();
+
+        Credential credential = new Credential(
+                "Example Service",
+                "test-user",
+                "fake-password-123",
+                null
+        );
+
+        repository.save(credential);
+
+        // Act:
+        // Delete the credential using its unique identifier.
+        repository.deleteById(credential.getId());
+
+        // Assert:
+        // Verify that the credential is no longer present.
+        assertTrue(repository.findById(credential.getId()).isEmpty());
+        assertTrue(repository.findAll().isEmpty());
+    }
+
+    /**
+     * Verifies that deleteById() does not modify the repository
+     * when the requested UUID does not exist.
+     *
+     * <p>Existing credentials must remain unchanged.</p>
+     */
+    @Test
+    void shouldNotModifyRepositoryWhenDeletingNonExistingId() {
+
+        // Arrange:
+        // Create a repository and store a fictitious credential.
+        InMemoryCredentialRepository repository =
+                new InMemoryCredentialRepository();
+
+        Credential credential = new Credential(
+                "Example Service",
+                "test-user",
+                "fake-password-123",
+                null
+        );
+
+        repository.save(credential);
+
+        // Generate a UUID that does not belong to the stored credential.
+        UUID nonExistingId = UUID.randomUUID();
+
+        // Act:
+        // Attempt to delete a credential that does not exist.
+        repository.deleteById(nonExistingId);
+
+        // Assert:
+        // Verify that the original credential remains unchanged.
+        assertEquals(1, repository.findAll().size());
+        assertTrue(repository.findById(credential.getId()).isPresent());
+    }
+
+    /**
+     * Verifies that findById() rejects a null UUID.
+     *
+     * <p>A null identifier is invalid because the repository
+     * requires a valid UUID to search for a credential.</p>
+     */
+    @Test
+    void shouldThrowNullPointerExceptionWhenSearchingWithNullId() {
+
+        // Arrange:
+        // Create an empty repository.
+        InMemoryCredentialRepository repository =
+                new InMemoryCredentialRepository();
+
+        // Act and Assert:
+        // Verify that searching with a null UUID throws an exception.
+        assertThrows(
+                NullPointerException.class,
+                () -> repository.findById(null)
+        );
+    }
+
+    /**
+     * Verifies that deleteById() rejects a null UUID.
+     *
+     * <p>A null identifier is invalid because the repository
+     * requires a valid UUID to identify the credential to delete.</p>
+     */
+    @Test
+    void shouldThrowNullPointerExceptionWhenDeletingWithNullId() {
+
+        // Arrange:
+        // Create an empty repository.
+        InMemoryCredentialRepository repository =
+                new InMemoryCredentialRepository();
+
+        // Act and Assert:
+        // Verify that deleting with a null UUID throws an exception.
+        assertThrows(
+                NullPointerException.class,
+                () -> repository.deleteById(null)
+        );
+    }
+
+    /**
+     * Verifies that deleting a credential preserves the insertion
+     * order of all remaining credentials.
+     *
+     * <p>Removing one credential must not change the relative
+     * positions of the other stored credentials.</p>
+     */
+    @Test
+    void shouldPreserveInsertionOrderAfterDeletingCredential() {
+
+        // Arrange:
+        // Create a repository and three fictitious credentials.
+        InMemoryCredentialRepository repository =
+                new InMemoryCredentialRepository();
+
+        Credential firstCredential = new Credential(
+                "First Service",
+                "first-user",
+                "fake-password-123",
+                null
+        );
+
+        Credential secondCredential = new Credential(
+                "Second Service",
+                "second-user",
+                "fake-password-456",
+                null
+        );
+
+        Credential thirdCredential = new Credential(
+                "Third Service",
+                "third-user",
+                "fake-password-789",
+                null
+        );
+
+        // Store the credentials in a specific insertion order.
+        repository.save(firstCredential);
+        repository.save(secondCredential);
+        repository.save(thirdCredential);
+
+        // Act:
+        // Delete the second credential.
+        repository.deleteById(secondCredential.getId());
+
+        // Assert:
+        // Verify that the remaining credentials retain their original order.
+        List<Credential> remainingCredentials = repository.findAll();
+
+        assertEquals(2, remainingCredentials.size());
+        assertEquals(firstCredential, remainingCredentials.get(0));
+        assertEquals(thirdCredential, remainingCredentials.get(1));
+    }
+
+    /**
+     * Verifies that save() updates an existing credential
+     * when another credential with the same UUID is provided.
+     *
+     * <p>The repository must replace the existing credential
+     * instead of adding a duplicate entry.</p>
+     *
+     * <p>The original UUID and creation timestamp must be preserved.</p>
+     */
+    @Test
+    void shouldUpdateExistingCredentialWhenSameIdIsSaved() {
+
+        // Arrange:
+        // Create a repository and an initial fictitious credential.
+        InMemoryCredentialRepository repository =
+                new InMemoryCredentialRepository();
+
+        Credential originalCredential = new Credential(
+                "Example Service",
+                "original-user",
+                "fake-password-123",
+                "Original notes"
+        );
+
+        repository.save(originalCredential);
+
+        // Create an updated credential using the original UUID
+        // and creation timestamp.
+        Credential updatedCredential = new Credential(
+                originalCredential.getId(),
+                "Updated Service",
+                "updated-user",
+                "fake-password-456",
+                "Updated notes",
+                originalCredential.getCreatedAt()
+        );
+
+        // Act:
+        // Save the updated credential using the same UUID.
+        repository.save(updatedCredential);
+
+        // Assert:
+        // Verify that the repository contains only one credential.
+        List<Credential> storedCredentials = repository.findAll();
+
+        assertEquals(1, storedCredentials.size());
+
+        // Verify that the stored credential contains the updated information.
+        Credential storedCredential = storedCredentials.get(0);
+
+        assertEquals(originalCredential.getId(), storedCredential.getId());
+        assertEquals("Updated Service", storedCredential.getService());
+        assertEquals("updated-user", storedCredential.getUsername());
+        assertEquals("fake-password-456", storedCredential.getPassword());
+        assertEquals("Updated notes", storedCredential.getNotes());
+
+        // Verify that the original creation timestamp was preserved.
+        assertEquals(
+                originalCredential.getCreatedAt(),
+                storedCredential.getCreatedAt()
+        );
+    }
+
+
+    /**
+     * Verifies that updating an existing credential preserves
+     * its original position in the repository.
+     *
+     * <p>Replacing a credential must not move it to the end
+     * of the internal collection.</p>
+     */
+    @Test
+    void shouldPreserveInsertionOrderWhenUpdatingCredential() {
+
+        // Arrange:
+        // Create a repository and three fictitious credentials.
+        InMemoryCredentialRepository repository =
+                new InMemoryCredentialRepository();
+
+        Credential firstCredential = new Credential(
+                "First Service",
+                "first-user",
+                "fake-password-123",
+                null
+        );
+
+        Credential secondCredential = new Credential(
+                "Second Service",
+                "second-user",
+                "fake-password-456",
+                null
+        );
+
+        Credential thirdCredential = new Credential(
+                "Third Service",
+                "third-user",
+                "fake-password-789",
+                null
+        );
+
+        // Store all credentials in their original insertion order.
+        repository.save(firstCredential);
+        repository.save(secondCredential);
+        repository.save(thirdCredential);
+
+        // Create an updated version of the second credential.
+        // Its UUID and creation timestamp remain unchanged.
+        Credential updatedCredential = new Credential(
+                secondCredential.getId(),
+                "Updated Second Service",
+                "updated-second-user",
+                "fake-password-updated",
+                "Updated notes",
+                secondCredential.getCreatedAt()
+        );
+
+        // Act:
+        // Save the updated credential.
+        repository.save(updatedCredential);
+
+        // Assert:
+        // Verify that the repository still contains three credentials.
+        List<Credential> storedCredentials = repository.findAll();
+
+        assertEquals(3, storedCredentials.size());
+
+        // Verify that the original insertion order is preserved.
+        assertEquals(firstCredential, storedCredentials.get(0));
+        assertEquals(updatedCredential, storedCredentials.get(1));
+        assertEquals(thirdCredential, storedCredentials.get(2));
+    }
+
 }

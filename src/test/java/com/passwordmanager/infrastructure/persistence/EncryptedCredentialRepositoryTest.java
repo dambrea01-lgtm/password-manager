@@ -3411,7 +3411,4 @@ class EncryptedCredentialRepositoryTest {
         );
     }
 
-
-
-
 }
