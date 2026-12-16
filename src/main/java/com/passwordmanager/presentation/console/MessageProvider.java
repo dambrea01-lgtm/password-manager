@@ -78,12 +78,12 @@ public class MessageProvider {
                 case SPANISH -> "¡Hasta pronto!";
             };
 
+            // Main menu messages.
             case "main_menu_title" -> switch (language) {
                 case ENGLISH -> "MAIN MENU";
                 case SPANISH -> "MENÚ PRINCIPAL";
             };
 
-            // Main menu options.
             case "create_vault" -> switch (language) {
                 case ENGLISH -> "Create my password space";
                 case SPANISH -> "Crear mi espacio de contraseñas";
@@ -102,6 +102,37 @@ public class MessageProvider {
             case "generate_password" -> switch (language) {
                 case ENGLISH -> "Generate password";
                 case SPANISH -> "Generar contraseña";
+            };
+
+            // Password space menu messages.
+            case "password_space_menu_title" -> switch (language) {
+                case ENGLISH -> "PASSWORD SPACE MENU";
+                case SPANISH -> "MENÚ DEL ESPACIO DE CONTRASEÑAS";
+            };
+
+            case "view_saved_passwords" -> switch (language) {
+                case ENGLISH -> "View saved passwords";
+                case SPANISH -> "Ver contraseñas guardadas";
+            };
+
+            case "add_new_password" -> switch (language) {
+                case ENGLISH -> "Add a new password";
+                case SPANISH -> "Añadir una contraseña";
+            };
+
+            case "edit_saved_password" -> switch (language) {
+                case ENGLISH -> "Edit a saved password";
+                case SPANISH -> "Modificar una contraseña";
+            };
+
+            case "delete_saved_password" -> switch (language) {
+                case ENGLISH -> "Delete a saved password";
+                case SPANISH -> "Eliminar una contraseña";
+            };
+
+            case "back_to_main_menu" -> switch (language) {
+                case ENGLISH -> "Back to main menu";
+                case SPANISH -> "Volver al menú principal";
             };
 
             // Password generator messages.
