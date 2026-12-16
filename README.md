@@ -4,7 +4,7 @@
 
 A multiplatform password manager currently under development as a **Java 17 application**.
 
-The initial implementation focuses on a secure application core and an interactive command-line interface (CLI). The CLI currently includes an initial language selection with support for English and Spanish.
+The initial implementation focuses on a secure application core and an interactive command-line interface (CLI). The CLI supports English and Spanish, initial language selection, runtime language switching, a main menu and password generation.
 
 The long-term goal is to evolve the project into a desktop and mobile application with a shared graphical interface using Flutter and Dart.
 
@@ -29,15 +29,19 @@ The project emphasizes secure credential management, Clean Architecture, separat
 | Master-password validation | Implemented |
 | Master-password generation service | Implemented |
 | Secure password generation | Implemented |
-| Vault creation and authentication | Implemented |
+| Vault creation and authentication | Implemented at application level |
 | Session management | Implemented |
 | Vault and metadata persistence | Implemented |
 | Encrypted credential persistence | Implemented |
 | Credential creation, deletion, lookup, retrieval and update services | Implemented |
 | Credential repository operations | Save, retrieve all, search by UUID, update and delete |
 | Console language selection | Implemented |
+| Runtime language switching | Implemented |
 | Console translations | English and Spanish |
-| Console interface | In development |
+| Main console menu | Implemented |
+| Console password generation | Implemented |
+| Console vault creation and unlocking workflows | Pending |
+| Console credential-management workflows | Pending |
 | Testing | JUnit 5 |
 | Cross-platform GUI | Flutter and Dart planned |
 
@@ -114,7 +118,12 @@ The project emphasizes secure credential management, Clean Architecture, separat
 - `Language` enum defining the supported languages.
 - Initial language selection through `LanguageSelector`.
 - `MessageProvider` for centralized English and Spanish translations.
-- Initial integration of language selection into `Main`.
+- `ConsoleMenu` for displaying the translated main menu.
+- Runtime language switching.
+- `PasswordGeneratorConsole` for interactive password generation.
+- Password length and character-category input validation.
+- Integration of password generation into `Main`.
+- Shared `Scanner` instance across console components.
 - Console presentation package separated from the application and domain layers.
 
 </details>
@@ -234,9 +243,9 @@ Infrastructure adapters implement those contracts.
 
 `MasterPasswordService` coordinates the master-password operations through application ports, without depending directly on infrastructure classes.
 
-The presentation layer contains the console components responsible for language selection and translated messages.
+The presentation layer contains the console components responsible for language selection, translated messages, menu navigation and password generation.
 
-`MessageProvider` centralizes user-facing translations, while `LanguageSelector` handles the initial language selection.
+`MessageProvider` centralizes user-facing translations, while `LanguageSelector` handles language selection.
 
 This separation allows application services to be tested with fake implementations and keeps business rules independent of filesystem and cryptographic implementations.
 
@@ -321,9 +330,10 @@ The test suite covers the main domain, application, security and persistence com
 - Vault and metadata file operations.
 - Encrypted credential persistence and retrieval.
 - Session locking and unlocking.
-- Console language selection.
+- Console language selection and runtime language switching.
 - English and Spanish message retrieval.
-- Invalid language-selection input handling.
+- Main menu presentation.
+- Console password generation and input validation.
 
 Filesystem tests use temporary directories to avoid modifying real user data.
 
@@ -347,10 +357,10 @@ Run a specific test method:
 mvn -Dtest=PasswordVerifierTest#shouldReturnTrueWhenPasswordMatchesVerifier test
 ```
 
-Run the console language tests:
+Run the console tests:
 
 ```bash
-mvn -Dtest=MessageProviderTest,LanguageSelectorTest test
+mvn -Dtest=MessageProviderTest,LanguageSelectorTest,ConsoleMenuTest,PasswordGeneratorConsoleTest,MainTest test
 ```
 
 </details>
@@ -458,18 +468,23 @@ password-manager/
 │   │               │
 │   │               └── presentation/
 │   │                   └── console/
+│   │                       ├── ConsoleMenu.java
 │   │                       ├── Language.java
 │   │                       ├── LanguageSelector.java
-│   │                       └── MessageProvider.java
+│   │                       ├── MessageProvider.java
+│   │                       └── PasswordGeneratorConsole.java
 │   │
 │   └── test/
 │       └── java/
 │           └── com/
 │               └── passwordmanager/
+│                   ├── MainTest.java
 │                   ├── presentation/
 │                   │   └── console/
+│                   │       ├── ConsoleMenuTest.java
 │                   │       ├── LanguageSelectorTest.java
-│                   │       └── MessageProviderTest.java
+│                   │       ├── MessageProviderTest.java
+│                   │       └── PasswordGeneratorConsoleTest.java
 │                   ├── domain/
 │                   │   └── model/
 │                   │       ├── CredentialTest.java
@@ -550,9 +565,9 @@ The application can be launched through Maven:
 mvn exec:java -Dexec.mainClass="com.passwordmanager.Main"
 ```
 
-The initial console screen allows the user to select English or Spanish.
+The console supports English and Spanish, including initial language selection and runtime language switching.
 
-The current console implementation displays a translated welcome message after language selection. Additional menus and credential-management workflows are still under development.
+The main menu includes password generation. Vault creation, unlocking and credential-management workflows are still under development.
 
 ---
 
@@ -594,8 +609,11 @@ The project is being developed incrementally, following a security-first approac
 - [x] Implement the `Language` enum.
 - [x] Implement centralized English and Spanish translations.
 - [x] Implement the initial console language selector.
-- [x] Integrate initial language selection into `Main`.
-- [x] Add unit tests for console language selection and translations.
+- [x] Implement the translated main console menu.
+- [x] Implement runtime language switching.
+- [x] Implement the console password generator.
+- [x] Integrate password generation into `Main`.
+- [x] Add unit tests for console components and menu navigation.
 
 </details>
 
@@ -604,14 +622,15 @@ The project is being developed incrementally, following a security-first approac
 
 ### Application and user interface
 
-- [ ] Complete remaining application workflows.
-- [ ] Implement the main console menu in both languages.
-- [ ] Implement runtime language switching.
-- [ ] Add vault creation and unlocking workflows to the console.
-- [ ] Add credential management workflows.
-- [ ] Implement credential search by service or username.
+- [ ] Implement detailed master-password requirement feedback.
+- [ ] Add the option to generate or manually create a master password.
+- [ ] Complete the console vault-creation workflow.
+- [ ] Complete the console vault-unlocking workflow.
+- [ ] Implement the private password-space menu.
+- [ ] Add credential viewing, creation, update and deletion workflows.
+- [ ] Implement password-space deletion with authentication and confirmation.
 - [ ] Improve console input validation and error handling.
-- [ ] Integrate the password generator into the console.
+- [ ] Complete end-to-end console workflow testing.
 
 ### Cross-platform development
 
