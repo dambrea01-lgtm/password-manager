@@ -22,6 +22,10 @@ import static org.junit.jupiter.api.Assertions.*;
 // Import used to verify interactions with dependencies.
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import com.passwordmanager.infrastructure.security.MasterPasswordValidator;
+
+import java.util.List;
+
 /**
  * Unit tests for {@link MasterPasswordService}.
  *
@@ -413,4 +417,52 @@ class MasterPasswordServiceTest {
             return passwordReference;
         }
     }
+
+    /**
+     * Verifies that the service returns an empty list when the master password
+     * satisfies all validation requirements.
+     */
+    @Test
+    void shouldReturnEmptyListWhenPasswordIsValid() {
+        FakeMasterPasswordGenerator generator =
+                new FakeMasterPasswordGenerator("GeneratedPassword123!");
+
+        MasterPasswordValidation validator = new MasterPasswordValidator();
+        MasterPasswordService service = new MasterPasswordService(generator, validator);
+
+        char[] password = "StrongPassword123!".toCharArray();
+
+        List<String> errors = service.getMasterPasswordValidationErrors(password);
+
+        assertTrue(errors.isEmpty());
+    }
+
+    /**
+     * Verifies that the service returns the validation errors when the master
+     * password does not satisfy the required password rules.
+     */
+    @Test
+    void shouldReturnValidationErrorsWhenPasswordIsInvalid() {
+        FakeMasterPasswordGenerator generator =
+                new FakeMasterPasswordGenerator("GeneratedPassword123!");
+
+        MasterPasswordValidation validator = new MasterPasswordValidator();
+        MasterPasswordService service = new MasterPasswordService(generator, validator);
+
+        char[] password = "weakpassword".toCharArray();
+
+        List<String> errors = service.getMasterPasswordValidationErrors(password);
+
+        assertEquals(
+                List.of(
+                        "Master password must contain at least 16 characters.",
+                        "Master password must contain at least one uppercase letter (A-Z).",
+                        "Master password must contain at least one digit (0-9).",
+                        "Master password must contain at least one symbol (e.g. @, _, !, #, $, %, &, *)."
+                ),
+                errors
+        );
+    }
+
+
 }

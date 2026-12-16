@@ -4,6 +4,9 @@ package com.passwordmanager.infrastructure.security;
 // JUnit 5 annotation used to identify test methods.
 import org.junit.jupiter.api.Test;
 
+// Import used to verify that validation error lists cannot be modified.
+import java.util.List;
+
 // Static imports provide readable assertions.
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -17,13 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * <p>These tests verify that manually entered master passwords
  * satisfy the security requirements defined by the application.</p>
  *
- * <p>Each test follows the Arrange, Act, Assert (AAA) pattern:</p>
- *
- * <ul>
- *     <li>Arrange: prepare the validator and test data.</li>
- *     <li>Act: execute the method being tested.</li>
- *     <li>Assert: verify the expected result.</li>
- * </ul>
+ * <p>Each test follows the Arrange, Act, Assert (AAA) pattern.</p>
  */
 class MasterPasswordValidatorTest {
 
@@ -68,8 +65,7 @@ class MasterPasswordValidatorTest {
     @Test
     void shouldReturnFalseWhenPasswordHasNoUppercaseLetters() {
 
-        // Arrange: create a password containing lowercase letters,
-        // digits and symbols, but no uppercase letters.
+        // Arrange: create a password without uppercase letters.
         MasterPasswordValidator validator = new MasterPasswordValidator();
         char[] password = "strongpassword123!".toCharArray();
 
@@ -103,8 +99,7 @@ class MasterPasswordValidatorTest {
     @Test
     void shouldReturnFalseWhenPasswordHasNoDigits() {
 
-        // Arrange: create a password containing letters and symbols,
-        // but no decimal digits.
+        // Arrange: create a password without digits.
         MasterPasswordValidator validator = new MasterPasswordValidator();
         char[] password = "StrongPasswordABC!".toCharArray();
 
@@ -121,8 +116,8 @@ class MasterPasswordValidatorTest {
     @Test
     void shouldReturnFalseWhenPasswordHasNoSymbols() {
 
-        // Arrange: create a password containing uppercase letters,
-        // lowercase letters and digits, but no symbols.
+        // Arrange: create a password containing letters and digits,
+        // but no symbols.
         MasterPasswordValidator validator = new MasterPasswordValidator();
         char[] password = "StrongPassword123456".toCharArray();
 
@@ -190,8 +185,7 @@ class MasterPasswordValidatorTest {
     @Test
     void shouldReturnTrueWhenPasswordContainsInternalSpaces() {
 
-        // Arrange: create a password containing an internal space
-        // and all required character categories.
+        // Arrange: create a password containing an internal space.
         MasterPasswordValidator validator = new MasterPasswordValidator();
         char[] password = "Strong Password 123!".toCharArray();
 
@@ -256,7 +250,11 @@ class MasterPasswordValidatorTest {
 
         // Assert: verify the expected validation message.
         assertEquals(
-                "Master password does not meet the security requirements.",
+                "Master password must contain at least 16 characters. "
+                        + "Master password must contain at least one uppercase letter (A-Z). "
+                        + "Master password must contain at least one digit (0-9). "
+                        + "Master password must contain at least one symbol "
+                        + "(e.g. @, _, !, #, $, %, &, *).",
                 exception.getMessage()
         );
     }
@@ -278,8 +276,187 @@ class MasterPasswordValidatorTest {
 
         // Assert: verify that null input produces the expected exception.
         assertEquals(
-                "Master password does not meet the security requirements.",
+                "Master password must not be null.",
                 exception.getMessage()
         );
+    }
+
+    /**
+     * Verifies that no validation errors are returned for a valid password.
+     */
+    @Test
+    void shouldReturnEmptyListWhenPasswordIsValid() {
+
+        // Arrange: create the validator and a valid password.
+        MasterPasswordValidator validator = new MasterPasswordValidator();
+        char[] password = "StrongPassword123!".toCharArray();
+
+        // Act: retrieve the validation errors.
+        List<String> errors = validator.getValidationErrors(password);
+
+        // Assert: verify that no errors were found.
+        assertTrue(errors.isEmpty());
+    }
+
+    /**
+     * Verifies that all missing character categories are reported.
+     */
+    @Test
+    void shouldReturnAllMissingCharacterCategoryErrors() {
+
+        // Arrange: create a password without uppercase letters,
+        // digits or symbols.
+        MasterPasswordValidator validator = new MasterPasswordValidator();
+        char[] password = "abcdefghijklmnop".toCharArray();
+
+        // Act: retrieve the validation errors.
+        List<String> errors = validator.getValidationErrors(password);
+
+        // Assert: verify that all missing categories are reported.
+        assertTrue(errors.contains(
+                "Master password must contain at least one uppercase letter (A-Z)."
+        ));
+
+        assertTrue(errors.contains(
+                "Master password must contain at least one digit (0-9)."
+        ));
+
+        assertTrue(errors.contains(
+                "Master password must contain at least one symbol "
+                        + "(e.g. @, _, !, #, $, %, &, *)."
+        ));
+
+        // Verify that the existing lowercase category is not reported.
+        assertFalse(errors.contains(
+                "Master password must contain at least one lowercase letter (a-z)."
+        ));
+    }
+
+    /**
+     * Verifies that insufficient password length is reported.
+     */
+    @Test
+    void shouldReturnLengthErrorWhenPasswordIsTooShort() {
+
+        // Arrange: create a password shorter than the minimum length.
+        MasterPasswordValidator validator = new MasterPasswordValidator();
+        char[] password = "Short123!".toCharArray();
+
+        // Act: retrieve the validation errors.
+        List<String> errors = validator.getValidationErrors(password);
+
+        // Assert: verify that the length requirement is reported.
+        assertTrue(errors.contains(
+                "Master password must contain at least 16 characters."
+        ));
+    }
+
+    /**
+     * Verifies that leading and trailing whitespace produce one error.
+     */
+    @Test
+    void shouldReturnSingleWhitespaceErrorWhenPasswordStartsAndEndsWithWhitespace() {
+
+        // Arrange: create a password with whitespace at both ends.
+        MasterPasswordValidator validator = new MasterPasswordValidator();
+        char[] password = " StrongPassword123! ".toCharArray();
+
+        // Act: retrieve the validation errors.
+        List<String> errors = validator.getValidationErrors(password);
+
+        // Assert: verify that the combined whitespace requirement is reported once.
+        assertEquals(
+                1,
+                errors.stream()
+                        .filter(error -> error.equals(
+                                "Master password must not start or end with whitespace."
+                        ))
+                        .count()
+        );
+
+        assertTrue(errors.contains(
+                "Master password must not start or end with whitespace."
+        ));
+    }
+
+    /**
+     * Verifies that a password with only leading whitespace
+     * receives the combined whitespace error.
+     */
+    @Test
+    void shouldReturnCombinedWhitespaceErrorWhenPasswordStartsWithWhitespace() {
+
+        // Arrange: create a password with leading whitespace.
+        MasterPasswordValidator validator = new MasterPasswordValidator();
+        char[] password = " StrongPassword123!".toCharArray();
+
+        // Act: retrieve the validation errors.
+        List<String> errors = validator.getValidationErrors(password);
+
+        // Assert: verify the combined error is returned.
+        assertTrue(errors.contains(
+                "Master password must not start or end with whitespace."
+        ));
+    }
+
+    /**
+     * Verifies that a password with only trailing whitespace
+     * receives the combined whitespace error.
+     */
+    @Test
+    void shouldReturnCombinedWhitespaceErrorWhenPasswordEndsWithWhitespace() {
+
+        // Arrange: create a password with trailing whitespace.
+        MasterPasswordValidator validator = new MasterPasswordValidator();
+        char[] password = "StrongPassword123! ".toCharArray();
+
+        // Act: retrieve the validation errors.
+        List<String> errors = validator.getValidationErrors(password);
+
+        // Assert: verify the combined error is returned.
+        assertTrue(errors.contains(
+                "Master password must not start or end with whitespace."
+        ));
+    }
+
+    /**
+     * Verifies that the returned validation error list is immutable.
+     */
+    @Test
+    void shouldReturnUnmodifiableValidationErrorsList() {
+
+        // Arrange: create the validator and an invalid password.
+        MasterPasswordValidator validator = new MasterPasswordValidator();
+        char[] password = "weakpassword".toCharArray();
+
+        // Act: retrieve the validation errors.
+        List<String> errors = validator.getValidationErrors(password);
+
+        // Assert: verify that modifying the returned list is not allowed.
+        assertThrows(
+                UnsupportedOperationException.class,
+                () -> errors.add("Unexpected validation error.")
+        );
+    }
+
+    /**
+     * Verifies that retrieving validation errors does not modify
+     * the original password array.
+     */
+    @Test
+    void shouldNotModifyOriginalPasswordArrayWhenGettingValidationErrors() {
+
+        // Arrange: create the validator and a password.
+        MasterPasswordValidator validator = new MasterPasswordValidator();
+        char[] password = "StrongPassword123!".toCharArray();
+
+        // Keep a copy of the original password for comparison.
+        char[] originalPassword = password.clone();
+
+        // Act: retrieve the validation errors.
+        validator.getValidationErrors(password);
+
+        // Assert: verify that the original array remains unchanged.
+        assertArrayEquals(originalPassword, password);
     }
 }

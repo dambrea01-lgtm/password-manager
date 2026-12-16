@@ -4,7 +4,7 @@
 
 A multiplatform password manager currently under development as a **Java 17 application**.
 
-The initial implementation focuses on a secure application core and an interactive command-line interface (CLI). The CLI supports English and Spanish, initial language selection, runtime language switching, a main menu and password generation.
+The initial implementation focuses on a secure application core and an interactive command-line interface (CLI). The CLI supports English and Spanish, initial language selection, runtime language switching, a main menu, password generation and master-password creation.
 
 The long-term goal is to evolve the project into a desktop and mobile application with a shared graphical interface using Flutter and Dart.
 
@@ -40,7 +40,11 @@ The project emphasizes secure credential management, Clean Architecture, separat
 | Console translations | English and Spanish |
 | Main console menu | Implemented |
 | Console password generation | Implemented |
-| Console vault creation and unlocking workflows | Pending |
+| Console master-password menu | Implemented |
+| Manual master-password creation and confirmation | Implemented |
+| Automatic master-password generation | Implemented |
+| Master-password validation feedback | Implemented |
+| Console vault creation and unlocking workflows | In progress |
 | Console credential-management workflows | Pending |
 | Testing | JUnit 5 |
 | Cross-platform GUI | Flutter and Dart planned |
@@ -121,9 +125,14 @@ The project emphasizes secure credential management, Clean Architecture, separat
 - `ConsoleMenu` for displaying the translated main menu.
 - Runtime language switching.
 - `PasswordGeneratorConsole` for interactive password generation.
+- `MasterPasswordMenu` for choosing between automatic generation and manual creation.
+- `MasterPasswordConsole` for master-password creation and generation workflows.
+- Manual master-password confirmation.
+- Master-password requirement display and validation feedback.
 - Password length and character-category input validation.
-- Integration of password generation into `Main`.
+- Integration of password generation and master-password workflows into `Main`.
 - Shared `Scanner` instance across console components.
+- Cleanup of the master-password character array after its use in the current main-menu flow.
 - Console presentation package separated from the application and domain layers.
 
 </details>
@@ -173,11 +182,15 @@ Its current requirements are:
 
 Internal whitespace is permitted.
 
+The console displays the requirements and provides feedback when a manually entered password does not satisfy them. Manual creation also requires confirmation.
+
 ### Master-password generation
 
 `MasterPasswordService` provides an application-level interface for master-password generation and validation.
 
 It delegates generation to `MasterPasswordGenerator` and validation to `MasterPasswordValidation`, keeping application workflows independent of infrastructure implementations.
+
+The console allows the user to generate a master password automatically or create one manually.
 
 ### Secure password generation
 
@@ -243,7 +256,7 @@ Infrastructure adapters implement those contracts.
 
 `MasterPasswordService` coordinates the master-password operations through application ports, without depending directly on infrastructure classes.
 
-The presentation layer contains the console components responsible for language selection, translated messages, menu navigation and password generation.
+The presentation layer contains the console components responsible for language selection, translated messages, menu navigation, password generation and master-password workflows.
 
 `MessageProvider` centralizes user-facing translations, while `LanguageSelector` handles language selection.
 
@@ -312,7 +325,7 @@ Tests follow the **Arrange – Act – Assert (AAA)** pattern:
 
 ### Test coverage
 
-The test suite covers the main domain, application, security and persistence components, including:
+The test suite covers the main domain, application, security, persistence and presentation components, including:
 
 - Domain model validation and defensive copying.
 - Vault creation, unlocking and authentication.
@@ -333,7 +346,10 @@ The test suite covers the main domain, application, security and persistence com
 - Console language selection and runtime language switching.
 - English and Spanish message retrieval.
 - Main menu presentation.
-- Console password generation and input validation.
+- Password generation console workflows and input validation.
+- Master-password menu and console workflows.
+- Manual master-password confirmation and validation feedback.
+- Main application menu navigation.
 
 Filesystem tests use temporary directories to avoid modifying real user data.
 
@@ -360,7 +376,7 @@ mvn -Dtest=PasswordVerifierTest#shouldReturnTrueWhenPasswordMatchesVerifier test
 Run the console tests:
 
 ```bash
-mvn -Dtest=MessageProviderTest,LanguageSelectorTest,ConsoleMenuTest,PasswordGeneratorConsoleTest,MainTest test
+mvn -Dtest=MessageProviderTest,LanguageSelectorTest,ConsoleMenuTest,PasswordGeneratorConsoleTest,MasterPasswordMenuTest,MasterPasswordConsoleTest,MainTest test
 ```
 
 </details>
@@ -471,6 +487,8 @@ password-manager/
 │   │                       ├── ConsoleMenu.java
 │   │                       ├── Language.java
 │   │                       ├── LanguageSelector.java
+│   │                       ├── MasterPasswordConsole.java
+│   │                       ├── MasterPasswordMenu.java
 │   │                       ├── MessageProvider.java
 │   │                       └── PasswordGeneratorConsole.java
 │   │
@@ -483,6 +501,8 @@ password-manager/
 │                   │   └── console/
 │                   │       ├── ConsoleMenuTest.java
 │                   │       ├── LanguageSelectorTest.java
+│                   │       ├── MasterPasswordConsoleTest.java
+│                   │       ├── MasterPasswordMenuTest.java
 │                   │       ├── MessageProviderTest.java
 │                   │       └── PasswordGeneratorConsoleTest.java
 │                   ├── domain/
@@ -567,7 +587,11 @@ mvn exec:java -Dexec.mainClass="com.passwordmanager.Main"
 
 The console supports English and Spanish, including initial language selection and runtime language switching.
 
-The main menu includes password generation. Vault creation, unlocking and credential-management workflows are still under development.
+The main menu provides access to password generation and master-password creation.
+
+The master-password workflow allows users to generate a password automatically or enter one manually, confirm it and receive validation feedback.
+
+Vault creation and unlocking through the complete console workflow, as well as credential management through the console, are still under development.
 
 ---
 
@@ -613,6 +637,12 @@ The project is being developed incrementally, following a security-first approac
 - [x] Implement runtime language switching.
 - [x] Implement the console password generator.
 - [x] Integrate password generation into `Main`.
+- [x] Implement the master-password menu.
+- [x] Implement automatic master-password generation from the console.
+- [x] Implement manual master-password creation and confirmation.
+- [x] Display master-password requirements in the console.
+- [x] Implement detailed master-password validation feedback.
+- [x] Integrate master-password workflows into `Main`.
 - [x] Add unit tests for console components and menu navigation.
 
 </details>
@@ -622,9 +652,7 @@ The project is being developed incrementally, following a security-first approac
 
 ### Application and user interface
 
-- [ ] Implement detailed master-password requirement feedback.
-- [ ] Add the option to generate or manually create a master password.
-- [ ] Complete the console vault-creation workflow.
+- [ ] Complete the console vault-creation workflow and connect it to persistent storage.
 - [ ] Complete the console vault-unlocking workflow.
 - [ ] Implement the private password-space menu.
 - [ ] Add credential viewing, creation, update and deletion workflows.

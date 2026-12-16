@@ -4,6 +4,12 @@ package com.passwordmanager.infrastructure.security;
 // Import used to implement the application-level password validation contract.
 import com.passwordmanager.application.port.MasterPasswordValidation;
 
+// Import used to create a list containing all validation errors.
+import java.util.ArrayList;
+
+// Import used to define the list returned by the validation method.
+import java.util.List;
+
 /**
  * Validates master passwords entered manually by the user.
  *
@@ -11,16 +17,13 @@ import com.passwordmanager.application.port.MasterPasswordValidation;
  * concrete implementation of the {@link MasterPasswordValidation}
  * application port.</p>
  *
- * <p>It checks whether a master password meets the minimum security
- * requirements defined by the application.</p>
- *
  * <p>A valid master password must:</p>
  * <ul>
  *     <li>Contain at least 16 characters.</li>
  *     <li>Contain at least one uppercase letter (A-Z).</li>
  *     <li>Contain at least one lowercase letter (a-z).</li>
  *     <li>Contain at least one digit (0-9).</li>
- *     <li>Contain at least one symbol.</li>
+ *     <li>Contain at least one symbol, such as @, _, !, #, $, %, &amp; or *.</li>
  *     <li>Not start or end with whitespace.</li>
  * </ul>
  *
@@ -41,8 +44,8 @@ public class MasterPasswordValidator implements MasterPasswordValidation {
     /**
      * Checks whether a password satisfies all master password requirements.
      *
-     * <p>This method returns false instead of throwing an exception
-     * when the supplied password is null or does not meet the requirements.</p>
+     * <p>This method delegates to {@link #getValidationErrors(char[])}
+     * to keep all validation rules in one place.</p>
      *
      * @param password the password to validate
      * @return true if the password satisfies every requirement;
@@ -50,21 +53,53 @@ public class MasterPasswordValidator implements MasterPasswordValidation {
      */
     public boolean isValid(char[] password) {
 
-        // A null password cannot satisfy the validation requirements.
+        // A password is valid only when no validation errors are found.
+        return getValidationErrors(password).isEmpty();
+    }
+
+    /**
+     * Identifies every security requirement that a master password fails.
+     *
+     * <p>The method checks all requirements independently instead of
+     * stopping after finding the first error. This allows the presentation
+     * layer to explain exactly what the user needs to correct.</p>
+     *
+     * <p>Leading and trailing whitespace are treated as a single
+     * requirement. If either condition is detected, only one error
+     * is returned for this rule.</p>
+     *
+     * <p>The supplied password array is never modified.</p>
+     *
+     * @param password the password to validate
+     * @return a list containing every validation error;
+     *         an empty list means the password is valid
+     */
+    @Override
+    public List<String> getValidationErrors(char[] password) {
+
+        // Create a list to collect every requirement that is not satisfied.
+        List<String> errors = new ArrayList<>();
+
+        // A null password cannot be inspected or satisfy any requirement.
         if (password == null) {
-            return false;
+            errors.add("Master password must not be null.");
+            return List.copyOf(errors);
         }
 
-        // Reject passwords shorter than the required minimum length.
+        // Check the minimum password length.
         if (password.length < MIN_PASSWORD_LENGTH) {
-            return false;
+            errors.add("Master password must contain at least 16 characters.");
         }
 
-        // A master password must not start or end with whitespace.
-        // Internal spaces are permitted.
-        if (Character.isWhitespace(password[0])
-                || Character.isWhitespace(password[password.length - 1])) {
-            return false;
+        // Check whether the password starts or ends with whitespace.
+        // Both conditions belong to the same validation requirement.
+        if (password.length > 0
+                && (Character.isWhitespace(password[0])
+                || Character.isWhitespace(password[password.length - 1]))) {
+
+            errors.add(
+                    "Master password must not start or end with whitespace."
+            );
         }
 
         // Track whether each required character category is present.
@@ -99,19 +134,46 @@ public class MasterPasswordValidator implements MasterPasswordValidation {
             }
         }
 
-        // The password is valid only when all four categories are present.
-        return hasUppercase && hasLowercase && hasDigit && hasSymbol;
+        // Add an error when no uppercase letter was found.
+        if (!hasUppercase) {
+            errors.add(
+                    "Master password must contain at least one uppercase letter (A-Z)."
+            );
+        }
+
+        // Add an error when no lowercase letter was found.
+        if (!hasLowercase) {
+            errors.add(
+                    "Master password must contain at least one lowercase letter (a-z)."
+            );
+        }
+
+        // Add an error when no digit was found.
+        if (!hasDigit) {
+            errors.add(
+                    "Master password must contain at least one digit (0-9)."
+            );
+        }
+
+        // Add an error when no symbol was found.
+        // Examples of valid symbols are @, _, !, #, $, %, & and *.
+        if (!hasSymbol) {
+            errors.add(
+                    "Master password must contain at least one symbol "
+                            + "(e.g. @, _, !, #, $, %, &, *)."
+            );
+        }
+
+        // Return an immutable copy to prevent external modifications.
+        return List.copyOf(errors);
     }
 
     /**
      * Validates a master password and throws an exception if it is invalid.
      *
      * <p>This method implements the {@link MasterPasswordValidation}
-     * contract and is useful when password validation is mandatory
-     * before continuing with vault creation.</p>
-     *
-     * <p>The validation rules are centralized in {@link #isValid(char[])},
-     * avoiding duplicated validation logic.</p>
+     * contract and reuses {@link #getValidationErrors(char[])} to avoid
+     * duplicating validation logic.</p>
      *
      * @param password the password to validate
      * @throws IllegalArgumentException if the password is null
@@ -120,11 +182,13 @@ public class MasterPasswordValidator implements MasterPasswordValidation {
     @Override
     public void validate(char[] password) {
 
-        // Reuse the central validation method to avoid duplicating
-        // the password validation rules.
-        if (!isValid(password)) {
+        // Retrieve every validation error found in the supplied password.
+        List<String> errors = getValidationErrors(password);
+
+        // Reject the password when at least one requirement is not satisfied.
+        if (!errors.isEmpty()) {
             throw new IllegalArgumentException(
-                    "Master password does not meet the security requirements."
+                    String.join(" ", errors)
             );
         }
     }

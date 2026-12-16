@@ -14,12 +14,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
  */
 class MessageProviderTest {
 
-    /**
-     * Verifies that the English welcome message is returned.
-     */
     @Test
     void shouldReturnEnglishWelcomeMessage() {
-
         // Arrange
         MessageProvider messageProvider =
                 new MessageProvider(Language.ENGLISH);
@@ -31,12 +27,8 @@ class MessageProviderTest {
         assertEquals("Welcome to Password Manager!", message);
     }
 
-    /**
-     * Verifies that the Spanish welcome message is returned.
-     */
     @Test
     void shouldReturnSpanishWelcomeMessage() {
-
         // Arrange
         MessageProvider messageProvider =
                 new MessageProvider(Language.SPANISH);
@@ -48,12 +40,8 @@ class MessageProviderTest {
         assertEquals("¡Bienvenido a Password Manager!", message);
     }
 
-    /**
-     * Verifies that the English language selection message is returned.
-     */
     @Test
     void shouldReturnEnglishLanguageSelectionMessage() {
-
         // Arrange
         MessageProvider messageProvider =
                 new MessageProvider(Language.ENGLISH);
@@ -65,12 +53,8 @@ class MessageProviderTest {
         assertEquals("Select your language:", message);
     }
 
-    /**
-     * Verifies that the Spanish language selection message is returned.
-     */
     @Test
     void shouldReturnSpanishLanguageSelectionMessage() {
-
         // Arrange
         MessageProvider messageProvider =
                 new MessageProvider(Language.SPANISH);
@@ -82,12 +66,8 @@ class MessageProviderTest {
         assertEquals("Selecciona tu idioma:", message);
     }
 
-    /**
-     * Verifies that an invalid message key is rejected.
-     */
     @Test
     void shouldThrowIllegalArgumentExceptionWhenMessageKeyIsUnknown() {
-
         // Arrange
         MessageProvider messageProvider =
                 new MessageProvider(Language.ENGLISH);
@@ -99,12 +79,8 @@ class MessageProviderTest {
         );
     }
 
-    /**
-     * Verifies that a null language is rejected.
-     */
     @Test
     void shouldThrowIllegalArgumentExceptionWhenLanguageIsNull() {
-
         // Act and Assert
         assertThrows(
                 IllegalArgumentException.class,
@@ -112,23 +88,13 @@ class MessageProviderTest {
         );
     }
 
-
-    /**
-     * Verifies that password generation validation error messages
-     * are correctly translated into English.
-     *
-     * <p>The test checks the messages displayed when the user enters
-     * an invalid password length, provides an unsupported yes/no answer
-     * or fails to select at least one character category.</p>
-     */
     @Test
     void shouldReturnPasswordGenerationValidationMessagesInEnglish() {
-
-        // Arrange: create a message provider configured for English.
+        // Arrange
         MessageProvider messageProvider =
                 new MessageProvider(Language.ENGLISH);
 
-        // Act and Assert: verify the English validation messages.
+        // Act and Assert
         assertEquals(
                 "Invalid length. Enter a number greater than or equal to 16.",
                 messageProvider.getMessage("invalid_password_length")
@@ -145,22 +111,13 @@ class MessageProviderTest {
         );
     }
 
-    /**
-     * Verifies that password generation validation error messages
-     * are correctly translated into Spanish.
-     *
-     * <p>The test checks the messages displayed when the user enters
-     * an invalid password length, provides an unsupported yes/no answer
-     * or fails to select at least one character category.</p>
-     */
     @Test
     void shouldReturnPasswordGenerationValidationMessagesInSpanish() {
-
-        // Arrange: create a message provider configured for Spanish.
+        // Arrange
         MessageProvider messageProvider =
                 new MessageProvider(Language.SPANISH);
 
-        // Act and Assert: verify the Spanish validation messages.
+        // Act and Assert
         assertEquals(
                 "Longitud no válida. Introduce un número igual o superior a 16.",
                 messageProvider.getMessage("invalid_password_length")
@@ -177,22 +134,15 @@ class MessageProviderTest {
         );
     }
 
-
-    /**
-     * Verifies that the press-enter message is correctly translated into English.
-     *
-     * <p>Arrange: Create a MessageProvider configured for English.</p>
-     * <p>Act: Retrieve the press-enter message.</p>
-     * <p>Assert: Verify that the returned message matches the expected English text.</p>
-     */
     @Test
     void shouldReturnPressEnterMessageInEnglish() {
-
         // Arrange
-        MessageProvider messageProvider = new MessageProvider(Language.ENGLISH);
+        MessageProvider messageProvider =
+                new MessageProvider(Language.ENGLISH);
 
         // Act
-        String message = messageProvider.getMessage("press_enter_to_continue");
+        String message =
+                messageProvider.getMessage("press_enter_to_continue");
 
         // Assert
         assertEquals(
@@ -201,21 +151,15 @@ class MessageProviderTest {
         );
     }
 
-    /**
-     * Verifies that the press-enter message is correctly translated into Spanish.
-     *
-     * <p>Arrange: Create a MessageProvider configured for Spanish.</p>
-     * <p>Act: Retrieve the press-enter message.</p>
-     * <p>Assert: Verify that the returned message matches the expected Spanish text.</p>
-     */
     @Test
     void shouldReturnPressEnterMessageInSpanish() {
-
         // Arrange
-        MessageProvider messageProvider = new MessageProvider(Language.SPANISH);
+        MessageProvider messageProvider =
+                new MessageProvider(Language.SPANISH);
 
         // Act
-        String message = messageProvider.getMessage("press_enter_to_continue");
+        String message =
+                messageProvider.getMessage("press_enter_to_continue");
 
         // Assert
         assertEquals(
@@ -224,5 +168,265 @@ class MessageProviderTest {
         );
     }
 
+    @Test
+    void shouldReturnMasterPasswordValidationMessagesInEnglish() {
+        // Arrange
+        MessageProvider messageProvider =
+                new MessageProvider(Language.ENGLISH);
 
+        // Act and Assert
+        assertEquals(
+                "Master password must contain at least 16 characters.",
+                messageProvider.getMessage("master_password_min_length")
+        );
+
+        assertEquals(
+                "Master password must contain at least one uppercase letter (A-Z).",
+                messageProvider.getMessage("master_password_uppercase")
+        );
+
+        assertEquals(
+                "Master password must contain at least one lowercase letter (a-z).",
+                messageProvider.getMessage("master_password_lowercase")
+        );
+
+        assertEquals(
+                "Master password must contain at least one digit (0-9).",
+                messageProvider.getMessage("master_password_digit")
+        );
+
+        assertEquals(
+                "Master password must contain at least one symbol (e.g. @, _, !, #, $, %, &, *).",
+                messageProvider.getMessage("master_password_symbol")
+        );
+
+        assertEquals(
+                "Master password must not start or end with whitespace.",
+                messageProvider.getMessage("master_password_no_edge_whitespace")
+        );
+    }
+
+    @Test
+    void shouldReturnMasterPasswordValidationMessagesInSpanish() {
+        // Arrange
+        MessageProvider messageProvider =
+                new MessageProvider(Language.SPANISH);
+
+        // Act and Assert
+        assertEquals(
+                "La contraseña maestra debe tener al menos 16 caracteres.",
+                messageProvider.getMessage("master_password_min_length")
+        );
+
+        assertEquals(
+                "Debe contener al menos una letra mayúscula (A-Z).",
+                messageProvider.getMessage("master_password_uppercase")
+        );
+
+        assertEquals(
+                "Debe contener al menos una letra minúscula (a-z).",
+                messageProvider.getMessage("master_password_lowercase")
+        );
+
+        assertEquals(
+                "Debe contener al menos un número (0-9).",
+                messageProvider.getMessage("master_password_digit")
+        );
+
+        assertEquals(
+                "Debe contener al menos un símbolo (por ejemplo: @, _, !, #, $, %, &, *).",
+                messageProvider.getMessage("master_password_symbol")
+        );
+
+        assertEquals(
+                "La contraseña maestra no debe comenzar ni terminar con espacios.",
+                messageProvider.getMessage("master_password_no_edge_whitespace")
+        );
+    }
+
+    @Test
+    void shouldReturnMasterPasswordMenuMessagesInEnglish() {
+        // Arrange
+        MessageProvider messageProvider =
+                new MessageProvider(Language.ENGLISH);
+
+        // Act and Assert
+        assertEquals(
+                "CREATE YOUR MASTER PASSWORD",
+                messageProvider.getMessage("master_password_menu_title")
+        );
+
+        assertEquals(
+                "Generate a master password automatically",
+                messageProvider.getMessage("generate_master_password")
+        );
+
+        assertEquals(
+                "Create my own master password",
+                messageProvider.getMessage("create_master_password")
+        );
+
+        assertEquals(
+                "Return to main menu",
+                messageProvider.getMessage("return_to_main_menu")
+        );
+
+        assertEquals(
+                "Select an option:",
+                messageProvider.getMessage("master_password_menu_option")
+        );
+    }
+
+    @Test
+    void shouldReturnMasterPasswordMenuMessagesInSpanish() {
+        // Arrange
+        MessageProvider messageProvider =
+                new MessageProvider(Language.SPANISH);
+
+        // Act and Assert
+        assertEquals(
+                "CREA TU CONTRASEÑA MAESTRA",
+                messageProvider.getMessage("master_password_menu_title")
+        );
+
+        assertEquals(
+                "Generar una contraseña maestra automáticamente",
+                messageProvider.getMessage("generate_master_password")
+        );
+
+        assertEquals(
+                "Crear mi propia contraseña maestra",
+                messageProvider.getMessage("create_master_password")
+        );
+
+        assertEquals(
+                "Volver al menú principal",
+                messageProvider.getMessage("return_to_main_menu")
+        );
+
+        assertEquals(
+                "Selecciona una opción:",
+                messageProvider.getMessage("master_password_menu_option")
+        );
+    }
+
+    @Test
+    void shouldReturnManualMasterPasswordMessagesInEnglish() {
+        // Arrange
+        MessageProvider messageProvider =
+                new MessageProvider(Language.ENGLISH);
+
+        // Act and Assert
+        assertEquals(
+                "Enter your master password:",
+                messageProvider.getMessage("enter_master_password")
+        );
+
+        assertEquals(
+                "Confirm your master password:",
+                messageProvider.getMessage("confirm_master_password")
+        );
+
+        assertEquals(
+                "The passwords do not match. Please try again.",
+                messageProvider.getMessage("master_password_mismatch")
+        );
+
+        assertEquals(
+                "Master password requirements:",
+                messageProvider.getMessage("master_password_requirements")
+        );
+
+        assertEquals(
+                "The master password does not meet the requirements:",
+                messageProvider.getMessage("master_password_invalid")
+        );
+
+        assertEquals(
+                "Master password accepted.",
+                messageProvider.getMessage("master_password_validation_success")
+        );
+
+        assertEquals(
+                "Master password created. Press Enter to continue.",
+                messageProvider.getMessage("master_password_created")
+        );
+    }
+
+    @Test
+    void shouldReturnManualMasterPasswordMessagesInSpanish() {
+        // Arrange
+        MessageProvider messageProvider =
+                new MessageProvider(Language.SPANISH);
+
+        // Act and Assert
+        assertEquals(
+                "Introduce tu contraseña maestra:",
+                messageProvider.getMessage("enter_master_password")
+        );
+
+        assertEquals(
+                "Confirma tu contraseña maestra:",
+                messageProvider.getMessage("confirm_master_password")
+        );
+
+        assertEquals(
+                "Las contraseñas no coinciden. Inténtalo de nuevo.",
+                messageProvider.getMessage("master_password_mismatch")
+        );
+
+        assertEquals(
+                "Requisitos de la contraseña maestra:",
+                messageProvider.getMessage("master_password_requirements")
+        );
+
+        assertEquals(
+                "La contraseña maestra no cumple los requisitos:",
+                messageProvider.getMessage("master_password_invalid")
+        );
+
+        assertEquals(
+                "Contraseña maestra aceptada.",
+                messageProvider.getMessage("master_password_validation_success")
+        );
+
+        assertEquals(
+                "Contraseña maestra creada. Pulsa Enter para continuar.",
+                messageProvider.getMessage("master_password_created")
+        );
+    }
+
+    @Test
+    void shouldReturnAutomaticMasterPasswordMessagesInEnglish() {
+        // Arrange
+        MessageProvider messageProvider =
+                new MessageProvider(Language.ENGLISH);
+
+        // Act
+        String message =
+                messageProvider.getMessage("master_password_generated");
+
+        // Assert
+        assertEquals(
+                "Automatic password generated. Copy it to a safe place and press Enter to continue.",
+                message
+        );
+    }
+
+    @Test
+    void shouldReturnAutomaticMasterPasswordMessagesInSpanish() {
+        // Arrange
+        MessageProvider messageProvider =
+                new MessageProvider(Language.SPANISH);
+
+        // Act
+        String message =
+                messageProvider.getMessage("master_password_generated");
+
+        // Assert
+        assertEquals(
+                "Contraseña automática generada. Cópiala en algún lugar seguro y pulsa Enter para continuar.",
+                message
+        );
+    }
 }

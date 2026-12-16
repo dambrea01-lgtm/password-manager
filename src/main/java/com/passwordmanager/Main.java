@@ -1,15 +1,25 @@
 package com.passwordmanager;
 
+// Imports the application service responsible for master password operations.
 import com.passwordmanager.application.service.MasterPasswordService;
+
+// Imports the concrete master password validator.
 import com.passwordmanager.infrastructure.security.MasterPasswordValidator;
+
+// Imports the secure password generator.
 import com.passwordmanager.infrastructure.security.PasswordGenerator;
+
+// Imports console components.
 import com.passwordmanager.presentation.console.ConsoleMenu;
 import com.passwordmanager.presentation.console.Language;
 import com.passwordmanager.presentation.console.LanguageSelector;
+import com.passwordmanager.presentation.console.MasterPasswordConsole;
 import com.passwordmanager.presentation.console.MessageProvider;
 import com.passwordmanager.presentation.console.PasswordGeneratorConsole;
 
+// Imports Java utilities.
 import java.security.SecureRandom;
+import java.util.Arrays;
 import java.util.Scanner;
 
 /**
@@ -17,6 +27,9 @@ import java.util.Scanner;
  *
  * <p>This class initializes the console components, asks the user
  * to select a language and displays the main application menu.</p>
+ *
+ * <p>It also coordinates master password creation and provides
+ * access to the password generation functionality.</p>
  */
 public class Main {
 
@@ -67,6 +80,57 @@ public class Main {
                         );
 
                         running = false;
+                    }
+
+                    // Option 1 starts the master password selection process.
+                    case "1" -> {
+
+                        // Create the password generator using SecureRandom.
+                        PasswordGenerator passwordGenerator =
+                                new PasswordGenerator(new SecureRandom());
+
+                        // Create the master password validator.
+                        MasterPasswordValidator masterPasswordValidator =
+                                new MasterPasswordValidator();
+
+                        // Create the application service responsible for
+                        // generating and validating master passwords.
+                        MasterPasswordService masterPasswordService =
+                                new MasterPasswordService(
+                                        passwordGenerator,
+                                        masterPasswordValidator
+                                );
+
+                        // Create the console component responsible for
+                        // obtaining a valid master password.
+                        MasterPasswordConsole masterPasswordConsole =
+                                new MasterPasswordConsole(
+                                        scanner,
+                                        messageProvider,
+                                        masterPasswordService
+                                );
+
+                        // Start the master password selection process.
+                        char[] masterPassword =
+                                masterPasswordConsole.obtainMasterPassword();
+
+                        // Check whether the user cancelled the operation.
+                        if (masterPassword != null) {
+
+                            try {
+
+                                // The master password has been obtained.
+                                // The next implementation step will use it
+                                // to create and persist the password space.
+
+                            } finally {
+
+                                // Clear the password array after its use.
+                                // This reduces the time the password remains
+                                // available in this mutable character array.
+                                Arrays.fill(masterPassword, '\0');
+                            }
+                        }
                     }
 
                     // Option 3 allows the user to generate a password.

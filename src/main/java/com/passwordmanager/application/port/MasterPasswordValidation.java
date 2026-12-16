@@ -1,5 +1,6 @@
-
 package com.passwordmanager.application.port;
+
+import java.util.List;
 
 /**
  * Defines the application-level contract for validating master passwords.
@@ -22,4 +23,24 @@ public interface MasterPasswordValidation {
      *                                  the security requirements
      */
     void validate(char[] password);
+
+    /**
+     * Returns the validation errors found in the supplied password.
+     *
+     * <p>The default implementation executes the validation process
+     * and returns the exception message when validation fails.
+     * Implementations may override this method to provide detailed
+     * validation errors.</p>
+     *
+     * @param password the master password to inspect
+     * @return a list containing the validation errors
+     */
+    default List<String> getValidationErrors(char[] password) {
+        try {
+            validate(password);
+            return List.of();
+        } catch (IllegalArgumentException exception) {
+            return List.of(exception.getMessage());
+        }
+    }
 }

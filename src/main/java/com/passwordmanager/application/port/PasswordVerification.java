@@ -1,25 +1,20 @@
 package com.passwordmanager.application.port;
 
 /**
- * Defines the application contract for verifying master passwords.
+ * Defines the contract for verifying a master password.
  *
- * <p>This interface allows application services to verify a supplied
- * password against a previously generated password verifier without
- * depending on a specific cryptographic implementation.</p>
- *
- * <p>Infrastructure components are responsible for implementing
- * this contract using an appropriate password verification mechanism.</p>
+ * <p>Implementations compare a supplied password against the
+ * previously stored password verifier.</p>
  */
 public interface PasswordVerification {
 
     /**
-     * Checks whether a supplied password matches the expected verifier.
+     * Checks whether the supplied password matches the expected verifier.
      *
-     * @param password the password supplied for authentication
-     * @param salt the salt associated with the vault
+     * @param password the password to verify
+     * @param salt the salt associated with the stored verifier
      * @param expectedVerifier the previously stored password verifier
-     * @return true if the password matches, false otherwise
-     * @throws IllegalArgumentException if any argument is invalid
+     * @return true if the password matches; false otherwise
      */
     boolean verifyPassword(
             char[] password,

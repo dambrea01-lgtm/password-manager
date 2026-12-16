@@ -17,7 +17,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Unit tests for {@link ConsoleMenu}.
  *
  * <p>These tests verify that the main menu displays the correct
- * translations and correctly reads user input.</p>
+ * translations, correctly reads user input and validates its
+ * required dependencies.</p>
+ *
+ * <p>They also verify that password generation messages are
+ * correctly translated into English and Spanish.</p>
  */
 class ConsoleMenuTest {
 
@@ -33,97 +37,136 @@ class ConsoleMenuTest {
 
     /**
      * Prepares the console output capture before each test.
+     *
+     * <p>The original {@code System.out} stream is preserved so that
+     * the output redirection does not affect other tests.</p>
      */
     @BeforeEach
     void setUp() {
 
-        // Preserve the original output stream to avoid affecting
-        // other tests after the current test finishes.
+        // Preserve the original output stream before redirecting it.
         originalOutput = System.out;
 
-        // Create an in-memory output stream to capture printed messages.
+        // Create an in-memory stream to capture console messages.
         outputStream = new ByteArrayOutputStream();
 
         // Redirect standard output to the in-memory stream.
-        System.setOut(new PrintStream(outputStream, true, StandardCharsets.UTF_8));
+        System.setOut(
+                new PrintStream(outputStream, true, StandardCharsets.UTF_8)
+        );
     }
 
     /**
-     * Restores the original console output after a test.
+     * Restores the original console output stream.
+     *
+     * <p>This method prevents the output redirection performed by
+     * the tests from affecting other application components or tests.</p>
      */
     private void restoreSystemOutput() {
 
-        // Restore the original output stream.
+        // Restore the original standard output stream.
         System.setOut(originalOutput);
     }
 
+    /**
+     * Verifies that the main menu displays all expected English messages.
+     *
+     * <p>The test simulates a user selecting option {@code 0},
+     * which represents exiting the application.</p>
+     */
     @Test
     void shouldDisplayMenuInEnglish() {
 
         // Arrange: create a scanner with a simulated user selection.
         Scanner scanner = new Scanner("0");
+
         MessageProvider messageProvider =
                 new MessageProvider(Language.ENGLISH);
+
         ConsoleMenu consoleMenu =
                 new ConsoleMenu(scanner, messageProvider);
 
         try {
             // Act: display the menu and capture the selected option.
             String selectedOption = consoleMenu.displayMenu();
+
             String displayedOutput =
                     outputStream.toString(StandardCharsets.UTF_8);
 
-            // Assert: verify the English menu and selected option.
+            // Assert: verify the English menu translations.
             assertTrue(displayedOutput.contains("MAIN MENU"));
-            assertTrue(displayedOutput.contains("Create a new vault"));
-            assertTrue(displayedOutput.contains("Unlock vault"));
+            assertTrue(displayedOutput.contains("Create my password space"));
+            assertTrue(displayedOutput.contains("Open my password space"));
             assertTrue(displayedOutput.contains("Generate password"));
             assertTrue(displayedOutput.contains("Change language"));
             assertTrue(displayedOutput.contains("Goodbye!"));
+
+            // Verify that the selected option is returned correctly.
             assertEquals("0", selectedOption);
+
         } finally {
             // Restore console output even if an assertion fails.
             restoreSystemOutput();
         }
     }
 
+    /**
+     * Verifies that the main menu displays all expected Spanish messages.
+     *
+     * <p>The test simulates a user selecting option {@code 0},
+     * which represents exiting the application.</p>
+     */
     @Test
     void shouldDisplayMenuInSpanish() {
 
         // Arrange: create a scanner with a simulated user selection.
         Scanner scanner = new Scanner("0");
+
         MessageProvider messageProvider =
                 new MessageProvider(Language.SPANISH);
+
         ConsoleMenu consoleMenu =
                 new ConsoleMenu(scanner, messageProvider);
 
         try {
             // Act: display the menu and capture the selected option.
             String selectedOption = consoleMenu.displayMenu();
+
             String displayedOutput =
                     outputStream.toString(StandardCharsets.UTF_8);
 
-            // Assert: verify the Spanish menu and selected option.
+            // Assert: verify the Spanish menu translations.
             assertTrue(displayedOutput.contains("MENÚ PRINCIPAL"));
-            assertTrue(displayedOutput.contains("Crear una bóveda nueva"));
-            assertTrue(displayedOutput.contains("Desbloquear bóveda"));
+            assertTrue(displayedOutput.contains("Crear mi espacio de contraseñas"));
+            assertTrue(displayedOutput.contains("Abrir mi espacio de contraseñas"));
             assertTrue(displayedOutput.contains("Generar contraseña"));
             assertTrue(displayedOutput.contains("Cambiar idioma"));
             assertTrue(displayedOutput.contains("¡Hasta pronto!"));
+
+            // Verify that the selected option is returned correctly.
             assertEquals("0", selectedOption);
+
         } finally {
             // Restore console output even if an assertion fails.
             restoreSystemOutput();
         }
     }
 
+    /**
+     * Verifies that the menu returns the option entered by the user.
+     *
+     * <p>The test simulates selecting option {@code 3}, which
+     * represents password generation.</p>
+     */
     @Test
     void shouldReturnSelectedOption() {
 
         // Arrange: simulate the user entering menu option 3.
         Scanner scanner = new Scanner("3");
+
         MessageProvider messageProvider =
                 new MessageProvider(Language.ENGLISH);
+
         ConsoleMenu consoleMenu =
                 new ConsoleMenu(scanner, messageProvider);
 
@@ -133,34 +176,50 @@ class ConsoleMenuTest {
 
             // Assert: verify that the entered option is returned.
             assertEquals("3", selectedOption);
+
         } finally {
             // Restore console output after the test.
             restoreSystemOutput();
         }
     }
 
+    /**
+     * Verifies that surrounding whitespace is removed from user input.
+     *
+     * <p>The test simulates entering option {@code 2} with spaces
+     * before and after the value.</p>
+     */
     @Test
     void shouldTrimWhitespaceFromSelectedOption() {
 
         // Arrange: simulate input containing surrounding whitespace.
         Scanner scanner = new Scanner("  2  ");
+
         MessageProvider messageProvider =
                 new MessageProvider(Language.ENGLISH);
+
         ConsoleMenu consoleMenu =
                 new ConsoleMenu(scanner, messageProvider);
 
         try {
-            // Act: read the user's selection.
+            // Act: display the menu and read the user's selection.
             String selectedOption = consoleMenu.displayMenu();
 
             // Assert: verify that surrounding whitespace is removed.
             assertEquals("2", selectedOption);
+
         } finally {
             // Restore console output after the test.
             restoreSystemOutput();
         }
     }
 
+    /**
+     * Verifies that the constructor rejects a null scanner.
+     *
+     * <p>A valid message provider is supplied to ensure that the
+     * exception is caused specifically by the null scanner.</p>
+     */
     @Test
     void shouldThrowIllegalArgumentExceptionWhenScannerIsNull() {
 
@@ -175,6 +234,12 @@ class ConsoleMenuTest {
         );
     }
 
+    /**
+     * Verifies that the constructor rejects a null message provider.
+     *
+     * <p>A valid scanner is supplied to ensure that the exception
+     * is caused specifically by the null message provider.</p>
+     */
     @Test
     void shouldThrowIllegalArgumentExceptionWhenMessageProviderIsNull() {
 
@@ -188,15 +253,13 @@ class ConsoleMenuTest {
         );
     }
 
-
-
     /**
-     * Verifies that all password generation messages are correctly
+     * Verifies that password generation messages are correctly
      * translated into English.
      *
-     * <p>The test checks the messages used to request the password length,
-     * select character categories, display the generated password
-     * and report a generation error.</p>
+     * <p>The test checks the messages used to request the password
+     * length, select character categories, display the generated
+     * password and report a generation error.</p>
      */
     @Test
     void shouldReturnPasswordGenerationMessagesInEnglish() {
@@ -243,12 +306,12 @@ class ConsoleMenuTest {
     }
 
     /**
-     * Verifies that all password generation messages are correctly
+     * Verifies that password generation messages are correctly
      * translated into Spanish.
      *
-     * <p>The test checks the messages used to request the password length,
-     * select character categories, display the generated password
-     * and report a generation error.</p>
+     * <p>The test checks the messages used to request the password
+     * length, select character categories, display the generated
+     * password and report a generation error.</p>
      */
     @Test
     void shouldReturnPasswordGenerationMessagesInSpanish() {
@@ -293,5 +356,4 @@ class ConsoleMenuTest {
                 messageProvider.getMessage("password_generation_error")
         );
     }
-
 }

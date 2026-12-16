@@ -9,6 +9,7 @@ import com.passwordmanager.application.port.MasterPasswordValidation;
 
 // Import used to validate that injected dependencies are not null.
 import java.util.Objects;
+import java.util.List;
 
 /**
  * Provides application-level operations for managing master passwords.
@@ -118,5 +119,19 @@ public class MasterPasswordService {
         // Delegate validation to the configured implementation.
         // This keeps all password security rules in one place.
         masterPasswordValidation.validate(password);
+    }
+
+    /**
+     * Returns the validation errors found in a master password.
+     *
+     * <p>This method delegates the validation process to the injected
+     * validation component, keeping the application service independent
+     * of the concrete validation implementation.</p>
+     *
+     * @param password the master password to validate
+     * @return an immutable list containing the validation errors
+     */
+    public List<String> getMasterPasswordValidationErrors(char[] password) {
+        return masterPasswordValidation.getValidationErrors(password);
     }
 }
