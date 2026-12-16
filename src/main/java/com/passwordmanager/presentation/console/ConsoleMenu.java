@@ -14,7 +14,7 @@ import java.util.Scanner;
  * the user.</p>
  *
  * <p>This class does not execute the selected operations.
- * It only displays the menu and returns the user's choice.</p>
+ * It only displays the available options and returns the user's choice.</p>
  */
 public class ConsoleMenu {
 
@@ -62,18 +62,20 @@ public class ConsoleMenu {
     }
 
     /**
-     * Displays the main menu and returns the user's selected option.
+     * Displays the main menu according to the current vault state.
      *
-     * <p>The method displays all currently available menu entries,
-     * then reads one line from the console and removes surrounding
-     * whitespace.</p>
+     * <p>If no vault-related files exist, the user is offered the option
+     * to create a password space.</p>
      *
-     * <p>Input validation and execution of menu operations will be
-     * handled by other application components.</p>
+     * <p>If at least one vault-related file exists, the creation option
+     * is hidden and the options to open or delete the password space
+     * are displayed.</p>
      *
+     * @param vaultFilesExist true if at least one vault-related file exists;
+     *                        false otherwise
      * @return the user's selected option as a trimmed string
      */
-    public String displayMenu() {
+    public String displayMenu(boolean vaultFilesExist) {
 
         // Display a visual separator to make the menu easier to read.
         System.out.println();
@@ -84,12 +86,41 @@ public class ConsoleMenu {
 
         System.out.println("==============================");
 
-        // Display each available menu option using its translation key.
-        System.out.println("[1] " + messageProvider.getMessage("create_vault"));
-        System.out.println("[2] " + messageProvider.getMessage("unlock_vault"));
-        System.out.println("[3] " + messageProvider.getMessage("generate_password"));
-        System.out.println("[4] " + messageProvider.getMessage("change_language"));
-        System.out.println("[0] " + messageProvider.getMessage("exit"));
+        // Display the appropriate vault options according to its current state.
+        if (vaultFilesExist) {
+
+            // A vault-related file already exists.
+            // Prevent the user from selecting the creation option.
+            System.out.println(
+                    "[2] " + messageProvider.getMessage("unlock_vault")
+            );
+
+            // Allow the user to delete the existing password space.
+            System.out.println(
+                    "[5] " + messageProvider.getMessage("delete_vault")
+            );
+
+        } else {
+
+            // No vault-related files exist.
+            // Allow the user to create the password space.
+            System.out.println(
+                    "[1] " + messageProvider.getMessage("create_vault")
+            );
+        }
+
+        // Display the options that are always available.
+        System.out.println(
+                "[3] " + messageProvider.getMessage("generate_password")
+        );
+
+        System.out.println(
+                "[4] " + messageProvider.getMessage("change_language")
+        );
+
+        System.out.println(
+                "[0] " + messageProvider.getMessage("exit")
+        );
 
         System.out.println("==============================");
 
@@ -97,7 +128,6 @@ public class ConsoleMenu {
         System.out.println(messageProvider.getMessage("select_option"));
 
         // Read the complete input line and remove surrounding whitespace.
-        // The returned value will be interpreted by the application later.
         return scanner.nextLine().trim();
     }
 }

@@ -1,15 +1,19 @@
+
 package com.passwordmanager;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -18,6 +22,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * <p>These tests verify language selection, main menu interaction,
  * language changes and navigation through the master password menu
  * by simulating console input and capturing output.</p>
+ *
+ * <p>Each test uses an isolated temporary directory for vault storage.
+ * This prevents tests from interacting with real application data
+ * or affecting the results of other tests.</p>
  */
 class MainTest {
 
@@ -37,6 +45,25 @@ class MainTest {
     private ByteArrayOutputStream outputStream;
 
     /**
+     * Provides an isolated temporary directory for each test.
+     *
+     * <p>JUnit creates this directory before each test and removes it
+     * after the test has finished.</p>
+     */
+    @TempDir
+    Path temporaryDirectory;
+
+    /**
+     * Stores the path used by the encrypted vault during a test.
+     */
+    private Path vaultFilePath;
+
+    /**
+     * Stores the path used by the vault metadata during a test.
+     */
+    private Path vaultMetadataFilePath;
+
+    /**
      * Redirects standard input and output before each test.
      */
     @BeforeEach
@@ -50,7 +77,18 @@ class MainTest {
         outputStream = new ByteArrayOutputStream();
 
         // Redirect standard output to the capture stream.
-        System.setOut(new PrintStream(outputStream, true, StandardCharsets.UTF_8));
+        System.setOut(
+                new PrintStream(
+                        outputStream,
+                        true,
+                        StandardCharsets.UTF_8
+                )
+        );
+
+        // Configure independent storage paths inside the temporary directory.
+        vaultFilePath = temporaryDirectory.resolve("vault.json");
+        vaultMetadataFilePath =
+                temporaryDirectory.resolve("vault-metadata.json");
     }
 
     /**
@@ -78,8 +116,8 @@ class MainTest {
                 simulatedInput.getBytes(StandardCharsets.UTF_8)
         ));
 
-        // Act: execute the application's main method.
-        Main.main(new String[0]);
+        // Act: execute the application using isolated storage paths.
+        Main.run(vaultFilePath, vaultMetadataFilePath);
 
         String displayedOutput =
                 outputStream.toString(StandardCharsets.UTF_8);
@@ -87,7 +125,7 @@ class MainTest {
         // Assert: verify the English menu and exit message.
         assertTrue(displayedOutput.contains("MAIN MENU"));
         assertTrue(displayedOutput.contains("Create my password space"));
-        assertTrue(displayedOutput.contains("Open my password space"));
+        assertFalse(displayedOutput.contains("Open my password space"));
         assertTrue(displayedOutput.contains("Goodbye!"));
     }
 
@@ -105,8 +143,8 @@ class MainTest {
                 simulatedInput.getBytes(StandardCharsets.UTF_8)
         ));
 
-        // Act: execute the application's main method.
-        Main.main(new String[0]);
+        // Act: execute the application using isolated storage paths.
+        Main.run(vaultFilePath, vaultMetadataFilePath);
 
         String displayedOutput =
                 outputStream.toString(StandardCharsets.UTF_8);
@@ -114,7 +152,7 @@ class MainTest {
         // Assert: verify the Spanish menu and exit message.
         assertTrue(displayedOutput.contains("MENÚ PRINCIPAL"));
         assertTrue(displayedOutput.contains("Crear mi espacio de contraseñas"));
-        assertTrue(displayedOutput.contains("Abrir mi espacio de contraseñas"));
+        assertFalse(displayedOutput.contains("Abrir mi espacio de contraseñas"));
         assertTrue(displayedOutput.contains("¡Hasta pronto!"));
     }
 
@@ -133,8 +171,8 @@ class MainTest {
                 simulatedInput.getBytes(StandardCharsets.UTF_8)
         ));
 
-        // Act: execute the application's main method.
-        Main.main(new String[0]);
+        // Act: execute the application using isolated storage paths.
+        Main.run(vaultFilePath, vaultMetadataFilePath);
 
         String displayedOutput =
                 outputStream.toString(StandardCharsets.UTF_8);
@@ -176,8 +214,8 @@ class MainTest {
                 simulatedInput.getBytes(StandardCharsets.UTF_8)
         ));
 
-        // Act: execute the application's main method.
-        Main.main(new String[0]);
+        // Act: execute the application using isolated storage paths.
+        Main.run(vaultFilePath, vaultMetadataFilePath);
 
         String displayedOutput =
                 outputStream.toString(StandardCharsets.UTF_8);
@@ -213,8 +251,8 @@ class MainTest {
                 simulatedInput.getBytes(StandardCharsets.UTF_8)
         ));
 
-        // Act: execute the application's main method.
-        Main.main(new String[0]);
+        // Act: execute the application using isolated storage paths.
+        Main.run(vaultFilePath, vaultMetadataFilePath);
 
         String displayedOutput =
                 outputStream.toString(StandardCharsets.UTF_8);

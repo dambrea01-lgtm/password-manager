@@ -10,6 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Scanner;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -20,8 +21,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * translations, correctly reads user input and validates its
  * required dependencies.</p>
  *
- * <p>They also verify that password generation messages are
- * correctly translated into English and Spanish.</p>
+ * <p>They also verify that the menu dynamically displays the
+ * appropriate vault options depending on whether vault-related
+ * files exist.</p>
+ *
+ * <p>Password generation messages are also checked in English
+ * and Spanish.</p>
  */
 class ConsoleMenuTest {
 
@@ -69,13 +74,14 @@ class ConsoleMenuTest {
     }
 
     /**
-     * Verifies that the main menu displays all expected English messages.
+     * Verifies that the main menu displays the correct English messages
+     * when no vault-related files exist.
      *
-     * <p>The test simulates a user selecting option {@code 0},
-     * which represents exiting the application.</p>
+     * <p>The creation option must be visible, while the open and delete
+     * options must remain hidden.</p>
      */
     @Test
-    void shouldDisplayMenuInEnglish() {
+    void shouldDisplayMenuInEnglishWhenVaultDoesNotExist() {
 
         // Arrange: create a scanner with a simulated user selection.
         Scanner scanner = new Scanner("0");
@@ -87,8 +93,9 @@ class ConsoleMenuTest {
                 new ConsoleMenu(scanner, messageProvider);
 
         try {
-            // Act: display the menu and capture the selected option.
-            String selectedOption = consoleMenu.displayMenu();
+
+            // Act: display the menu without existing vault files.
+            String selectedOption = consoleMenu.displayMenu(false);
 
             String displayedOutput =
                     outputStream.toString(StandardCharsets.UTF_8);
@@ -96,28 +103,33 @@ class ConsoleMenuTest {
             // Assert: verify the English menu translations.
             assertTrue(displayedOutput.contains("MAIN MENU"));
             assertTrue(displayedOutput.contains("Create my password space"));
-            assertTrue(displayedOutput.contains("Open my password space"));
             assertTrue(displayedOutput.contains("Generate password"));
             assertTrue(displayedOutput.contains("Change language"));
             assertTrue(displayedOutput.contains("Goodbye!"));
+
+            // Verify that opening and deleting options are not displayed.
+            assertFalse(displayedOutput.contains("Open my password space"));
+            assertFalse(displayedOutput.contains("Delete my password space"));
 
             // Verify that the selected option is returned correctly.
             assertEquals("0", selectedOption);
 
         } finally {
+
             // Restore console output even if an assertion fails.
             restoreSystemOutput();
         }
     }
 
     /**
-     * Verifies that the main menu displays all expected Spanish messages.
+     * Verifies that the main menu displays the correct Spanish messages
+     * when no vault-related files exist.
      *
-     * <p>The test simulates a user selecting option {@code 0},
-     * which represents exiting the application.</p>
+     * <p>The creation option must be visible, while the open and delete
+     * options must remain hidden.</p>
      */
     @Test
-    void shouldDisplayMenuInSpanish() {
+    void shouldDisplayMenuInSpanishWhenVaultDoesNotExist() {
 
         // Arrange: create a scanner with a simulated user selection.
         Scanner scanner = new Scanner("0");
@@ -129,8 +141,9 @@ class ConsoleMenuTest {
                 new ConsoleMenu(scanner, messageProvider);
 
         try {
-            // Act: display the menu and capture the selected option.
-            String selectedOption = consoleMenu.displayMenu();
+
+            // Act: display the menu without existing vault files.
+            String selectedOption = consoleMenu.displayMenu(false);
 
             String displayedOutput =
                     outputStream.toString(StandardCharsets.UTF_8);
@@ -138,15 +151,104 @@ class ConsoleMenuTest {
             // Assert: verify the Spanish menu translations.
             assertTrue(displayedOutput.contains("MENÚ PRINCIPAL"));
             assertTrue(displayedOutput.contains("Crear mi espacio de contraseñas"));
-            assertTrue(displayedOutput.contains("Abrir mi espacio de contraseñas"));
             assertTrue(displayedOutput.contains("Generar contraseña"));
             assertTrue(displayedOutput.contains("Cambiar idioma"));
             assertTrue(displayedOutput.contains("¡Hasta pronto!"));
+
+            // Verify that opening and deleting options are not displayed.
+            assertFalse(displayedOutput.contains("Abrir mi espacio de contraseñas"));
+            assertFalse(displayedOutput.contains("Borrar mi espacio de contraseñas"));
 
             // Verify that the selected option is returned correctly.
             assertEquals("0", selectedOption);
 
         } finally {
+
+            // Restore console output even if an assertion fails.
+            restoreSystemOutput();
+        }
+    }
+
+    /**
+     * Verifies that the menu displays the open and delete options
+     * when vault-related files already exist.
+     *
+     * <p>The creation option must be hidden to prevent accidental
+     * replacement of an existing password space.</p>
+     */
+    @Test
+    void shouldDisplayOpenAndDeleteOptionsWhenVaultFilesExist() {
+
+        // Arrange: create a scanner with a simulated user selection.
+        Scanner scanner = new Scanner("0");
+
+        MessageProvider messageProvider =
+                new MessageProvider(Language.ENGLISH);
+
+        ConsoleMenu consoleMenu =
+                new ConsoleMenu(scanner, messageProvider);
+
+        try {
+
+            // Act: display the menu with existing vault files.
+            String selectedOption = consoleMenu.displayMenu(true);
+
+            String displayedOutput =
+                    outputStream.toString(StandardCharsets.UTF_8);
+
+            // Assert: verify that opening and deleting options are displayed.
+            assertTrue(displayedOutput.contains("Open my password space"));
+            assertTrue(displayedOutput.contains("Delete my password space"));
+
+            // Verify that the creation option is hidden.
+            assertFalse(displayedOutput.contains("Create my password space"));
+
+            // Verify that the selected option is returned correctly.
+            assertEquals("0", selectedOption);
+
+        } finally {
+
+            // Restore console output even if an assertion fails.
+            restoreSystemOutput();
+        }
+    }
+
+    /**
+     * Verifies that the menu displays the open and delete options
+     * in Spanish when vault-related files already exist.
+     */
+    @Test
+    void shouldDisplayOpenAndDeleteOptionsInSpanishWhenVaultFilesExist() {
+
+        // Arrange: create a scanner with a simulated user selection.
+        Scanner scanner = new Scanner("0");
+
+        MessageProvider messageProvider =
+                new MessageProvider(Language.SPANISH);
+
+        ConsoleMenu consoleMenu =
+                new ConsoleMenu(scanner, messageProvider);
+
+        try {
+
+            // Act: display the menu with existing vault files.
+            String selectedOption = consoleMenu.displayMenu(true);
+
+            String displayedOutput =
+                    outputStream.toString(StandardCharsets.UTF_8);
+
+            // Assert: verify the Spanish opening and deletion options.
+            assertTrue(displayedOutput.contains("Abrir mi espacio de contraseñas"));
+            assertTrue(displayedOutput.contains("Eliminar mi espacio de contraseñas"));
+
+            // Verify that the creation option is hidden.
+            assertFalse(displayedOutput.contains("Crear mi espacio de contraseñas"));
+
+            // Verify that the selected option is returned correctly.
+            assertEquals("0", selectedOption);
+
+        } finally {
+
             // Restore console output even if an assertion fails.
             restoreSystemOutput();
         }
@@ -171,13 +273,15 @@ class ConsoleMenuTest {
                 new ConsoleMenu(scanner, messageProvider);
 
         try {
+
             // Act: display the menu and read the user's selection.
-            String selectedOption = consoleMenu.displayMenu();
+            String selectedOption = consoleMenu.displayMenu(false);
 
             // Assert: verify that the entered option is returned.
             assertEquals("3", selectedOption);
 
         } finally {
+
             // Restore console output after the test.
             restoreSystemOutput();
         }
@@ -202,13 +306,15 @@ class ConsoleMenuTest {
                 new ConsoleMenu(scanner, messageProvider);
 
         try {
+
             // Act: display the menu and read the user's selection.
-            String selectedOption = consoleMenu.displayMenu();
+            String selectedOption = consoleMenu.displayMenu(false);
 
             // Assert: verify that surrounding whitespace is removed.
             assertEquals("2", selectedOption);
 
         } finally {
+
             // Restore console output after the test.
             restoreSystemOutput();
         }
