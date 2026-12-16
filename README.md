@@ -24,6 +24,8 @@ The project emphasizes secure credential management, Clean Architecture, separat
 | Encryption | AES-256-GCM |
 | Key derivation | PBKDF2-HMAC-SHA-256 |
 | Password verification | Implemented |
+| Master-password validation | Implemented |
+| Secure password generation | Implemented |
 | Vault creation and authentication | Implemented |
 | Session management | Implemented |
 | Vault and metadata persistence | Implemented |
@@ -78,6 +80,10 @@ The project emphasizes secure credential management, Clean Architecture, separat
 - 600,000 PBKDF2 iterations and 256-bit verifier output.
 - Dedicated domain-separation label for password verification.
 - Constant-time comparison through `MessageDigest.isEqual()`.
+- Secure password generation using `SecureRandom`.
+- Configurable uppercase, lowercase, digit and symbol character categories.
+- Guarantee of at least one character from each selected category.
+- Master-password validation with minimum length and character-category requirements.
 - Defensive copying and cleanup of temporary sensitive arrays where possible.
 
 ### Persistence
@@ -127,6 +133,32 @@ It uses:
 The separate derivation distinguishes password verification from master-key derivation.
 
 During vault unlocking, the stored verifier is checked before the master encryption key is derived.
+
+### Master-password validation
+
+`MasterPasswordValidator` validates master passwords entered manually.
+
+Its current requirements are:
+
+- At least 16 characters.
+- At least one uppercase ASCII letter.
+- At least one lowercase ASCII letter.
+- At least one digit.
+- At least one symbol.
+- No leading or trailing whitespace.
+
+Internal whitespace is permitted.
+
+### Secure password generation
+
+`PasswordGenerator` generates random passwords using Java's `SecureRandom`.
+
+Current characteristics:
+
+- Minimum password length of 16 characters.
+- Configurable uppercase letters, lowercase letters, digits and symbols.
+- At least one character from every selected category.
+- Randomized character ordering.
 
 ### Credential encryption
 
@@ -249,6 +281,8 @@ The test suite covers the main domain, application, security and persistence com
 - Credential repository operations.
 - Master-key derivation and salt generation.
 - Password-verifier generation and verification.
+- Master-password validation.
+- Secure password generation.
 - Temporary sensitive-array cleanup.
 - AES-GCM encryption and decryption.
 - JSON serialization and deserialization.
@@ -372,6 +406,8 @@ password-manager/
 │   │               │   └── security/
 │   │               │       ├── CredentialEncryptor.java
 │   │               │       ├── MasterKeyDeriver.java
+│   │               │       ├── MasterPasswordValidator.java
+│   │               │       ├── PasswordGenerator.java
 │   │               │       └── PasswordVerifier.java
 │   │               │
 │   │               └── presentation/
@@ -405,6 +441,8 @@ password-manager/
 │                       └── security/
 │                           ├── CredentialEncryptorTest.java
 │                           ├── MasterKeyDeriverTest.java
+│                           ├── MasterPasswordValidatorTest.java
+│                           ├── PasswordGeneratorTest.java
 │                           └── PasswordVerifierTest.java
 │
 ├── pom.xml
@@ -473,6 +511,8 @@ The project is being developed incrementally, following a security-first approac
 - [x] Implement vault creation and cryptographic metadata persistence.
 - [x] Implement compensating rollback when vault creation fails.
 - [x] Implement master-password authentication against stored metadata.
+- [x] Implement master-password validation.
+- [x] Implement secure password generation using `SecureRandom`.
 - [x] Implement vault unlocking and session creation after authentication.
 - [x] Implement vault locking and session management.
 - [x] Implement vault and metadata deletion operations.
@@ -494,7 +534,7 @@ The project is being developed incrementally, following a security-first approac
 - [ ] Implement the command-line interface.
 - [ ] Add vault creation and unlocking commands.
 - [ ] Add credential management commands.
-- [ ] Implement secure password generation and credential search.
+- [ ] Implement credential search by service or username.
 
 ### Cross-platform development
 
