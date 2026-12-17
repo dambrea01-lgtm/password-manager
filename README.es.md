@@ -1,355 +1,142 @@
-# 🔐 Password Manager — v0.1.0
+# 🔐 Gestor de contraseñas
 
-> **PROJECT DOCUMENTATION**
->
-> [🏠 Main project page](../../README.md)
->
-> **Documentation language:** 🇬🇧 English · [🇪🇸 Español](./README.es.md)
+[🇬🇧 English](./README.md) · [🇪🇸 Español](./README.es.md)
 
----
+Gestor personal de contraseñas desarrollado en Java, centrado en el almacenamiento seguro de credenciales, la generación de contraseñas y una arquitectura de software limpia y mantenible.
 
-**Password Manager v0.1.0** is the first published development release of a password management application built with Java 17.
+El proyecto se desarrolla de forma incremental, incorporando nuevas funcionalidades y mejoras en cada versión.
 
-This version provides a functional bilingual command-line interface (CLI) for creating and managing an encrypted password vault.
+## 🎯 Propósito del proyecto
 
-The application focuses on secure credential management, master-password authentication, password generation, encrypted persistence, and Clean Architecture principles.
+El objetivo de este proyecto es desarrollar un gestor de contraseñas aplicando principios de ingeniería del software, entre ellos:
 
-| Information | Details |
-|---|---|
-| Version | 0.1.0 |
-| Status | Initial development release |
-| Interface | Interactive Java console application |
-| Execution | IntelliJ IDEA terminal or Maven |
-| Language support | English and Spanish |
+- Clean Architecture y separación de responsabilidades.
+- Gestión segura de contraseñas y buenas prácticas criptográficas.
+- Testing automatizado y código mantenible.
+- Desarrollo controlado mediante versiones y documentación estructurada.
+- Evolución progresiva desde una aplicación de consola hacia una interfaz gráfica.
 
-> **Important:** This is an educational project and is not production-ready. Do not use it to store real passwords or sensitive information.
+Se trata de un proyecto educativo y de desarrollo personal. Actualmente no está destinado a un uso en producción.
 
----
+## 🚀 Versiones del proyecto
 
-## ✨ Features
+La aplicación evoluciona mediante versiones que representan distintas etapas de desarrollo. Cada versión dispone de su propia documentación, donde se describen sus objetivos, funcionalidades, arquitectura y progreso.
 
-### Password vault management
+| Versión | Estado | Descripción | Documentación |
+|---|---|---|---|
+| **v0.1.0** | Publicada | Primera aplicación funcional de consola desarrollada en Java. | [English](./docs/v0.1.0/README.md) · [Español](./docs/v0.1.0/README.es.md) |
+| **v0.2.0** | En desarrollo | Aplicación de escritorio JavaFX, múltiples espacios de contraseñas y empaquetado como ejecutable independiente. | [English](./docs/v0.2.0/README.md) · [Español](./docs/v0.2.0/README.es.md) |
+| **v0.3.0** | Futura | Interfaz gráfica multiplataforma mediante Flutter y Dart. | Documentación pendiente. |
 
-- Create a password vault protected by a master password.
-- Generate a master password automatically or create one manually.
-- Validate manually created master passwords.
-- Authenticate and unlock an existing vault.
-- Delete the complete password vault after explicit confirmation and authentication.
-- Prevent accidental creation of an additional vault when vault data or metadata already exists.
-- Manage locked and unlocked vault sessions.
+### v0.1.0 — Primera versión
 
-### Credential management
+La primera versión publicada ofrece una aplicación funcional de consola desarrollada en Java, que puede ejecutarse desde el terminal de un IDE o mediante Maven.
 
-- Create and save credentials.
-- List saved credentials without displaying their passwords.
-- View an individual credential password.
-- Edit existing credentials.
-- Delete credentials with explicit confirmation.
-- Preserve credential identity and original creation timestamp when updating entries.
-- Store credentials in encrypted form.
+Sus principales funcionalidades incluyen:
 
-### Password generation
-
-- Generate secure random passwords using Java's `SecureRandom`.
-- Configure password length and character categories.
-- Support uppercase letters, lowercase letters, digits, and symbols.
-- Guarantee at least one character from each selected category.
-
-### Bilingual console
-
-- English and Spanish language support.
-- Initial language selection.
-- Runtime language switching.
-- Dynamic main-menu options depending on vault existence.
-- Interactive master-password workflows.
-- Confirmation and cancellation messages.
-- Input validation and error feedback.
-
----
-
-## 🖥️ Application screenshots
-
-The following screenshots illustrate the application running in the IntelliJ IDEA terminal.
-
-### Main menu
-
-![Password Manager main menu](./images/main-menu.png)
-
-### Password space menu
-
-![Password space menu](./images/password-space-menu.png)
-
-### Credential management
-
-![Credential management](./images/credential-management.png)
-
-### Password generation
-
-![Password generation](./images/password-generation.png)
-
----
-
-## 🔒 Security design
-
-Security is a central consideration in the application's architecture. The vault uses authenticated encryption, password-based key derivation, and a separate master-password verification mechanism.
-
-### Credential encryption
-
-The application uses **AES-256-GCM** (Advanced Encryption Standard with a 256-bit key in Galois/Counter Mode).
-
-This provides:
-
-- 256-bit encryption keys.
-- Unique random 12-byte initialization vectors for encryption operations.
-- Authenticated encryption.
-- Confidentiality and integrity protection for encrypted credential data.
-
-### Master-key derivation
-
-The encryption key is derived from the master password using **PBKDF2-HMAC-SHA-256**.
-
-| Parameter | Configuration |
-|---|---|
-| Key derivation algorithm | PBKDF2-HMAC-SHA-256 |
-| Iterations | 600,000 |
-| Salt length | 16 bytes |
-| Derived key length | 256 bits |
-
-The salt is generated during vault creation and reused when unlocking the same vault.
-
-### Master-password verification
-
-A separate password-verifier mechanism authenticates the master password before the encryption key is derived.
-
-It uses:
-
-- PBKDF2-HMAC-SHA-256.
-- 600,000 iterations.
-- 256-bit verifier output.
-- A dedicated domain-separation label.
-
-The original master password is never persisted. Verification uses Java's `MessageDigest.isEqual()` for constant-time comparison.
-
-### Master-password validation
-
-Manually created master passwords must satisfy the following requirements:
-
-- At least 16 characters.
-- At least one uppercase ASCII letter.
-- At least one lowercase ASCII letter.
-- At least one digit.
-- At least one symbol.
-- No leading or trailing whitespace.
-
-Internal whitespace is permitted. Manual creation also requires password confirmation.
-
-### Sensitive-data handling
-
-The application applies defensive practices where possible:
-
-- Uses `char[]` for master-password handling.
-- Clears temporary sensitive arrays after use where possible.
-- Uses defensive copies for mutable byte arrays.
-- Avoids directly persisting plaintext credentials.
-- Locks vault sessions after use.
-
-These practices reduce unnecessary exposure but cannot guarantee complete removal of sensitive information from Java memory.
+- Validación y autenticación mediante contraseña maestra.
+- Creación, desbloqueo y eliminación de un espacio de contraseñas.
+- Almacenamiento cifrado de credenciales.
+- Creación, listado, visualización, edición y eliminación de credenciales.
+- Generación segura de contraseñas.
+- Soporte para inglés y español.
+- Pruebas automatizadas mediante JUnit 5.
 
 <details>
-<summary>Vault deletion and filesystem considerations</summary>
+<summary>Más información sobre v0.1.0</summary>
 
-Deleting a vault requires explicit user confirmation and successful master-password authentication.
-
-Vault data and security metadata are stored separately. Their deletion is not an atomic filesystem transaction. A filesystem failure during deletion may leave an incomplete state requiring manual recovery.
+Para consultar los detalles técnicos, instrucciones de configuración, capturas de la aplicación, consideraciones de seguridad y funcionalidades implementadas, visita la [documentación de v0.1.0](./docs/v0.1.0/README.es.md).
 
 </details>
 
----
+### v0.2.0 — Aplicación de escritorio
 
-## 🏗️ Architecture
+La segunda etapa de desarrollo pretende transformar la aplicación de consola en un gestor de contraseñas de escritorio con una interfaz gráfica desarrollada mediante JavaFX.
 
-The project follows **Clean Architecture**, separating business rules, application workflows, technical implementations, and user interaction.
+Principales objetivos de desarrollo:
 
-| Layer | Responsibility |
-|---|---|
-| Domain | Core business models, validation, and repository contracts. |
-| Application | Application services and use cases. |
-| Infrastructure | Persistence, cryptographic implementations, and technical dependencies. |
-| Presentation | Console menus, language selection, and user interaction. |
-
-The application layer depends on abstractions rather than concrete infrastructure implementations. This separation improves maintainability and allows application services to be tested independently.
-
-### Simplified project structure
-
-```text
-password-manager/
-├── src/
-│   ├── main/java/com/passwordmanager/
-│   │   ├── domain/
-│   │   ├── application/
-│   │   ├── infrastructure/
-│   │   └── presentation/console/
-│   └── test/java/com/passwordmanager/
-├── pom.xml
-├── README.md
-└── README.es.md
-```
-
-This is a simplified representation of the project structure.
-
----
-
-## 💾 Data persistence
-
-The application uses Jackson for JSON serialization and file-based persistence.
-
-Two separate files are used:
-
-- **Vault file:** Stores the vault structure and encrypted credential entries.
-- **Vault metadata file:** Stores the master-key derivation salt and password-verifier value.
-
-The metadata file does not store the original master password or the derived encryption key.
-
-Credential persistence is handled by `EncryptedCredentialRepository`, which supports saving, retrieving, searching by UUID, updating, and deleting credentials.
+- Interfaz gráfica moderna de escritorio.
+- Interacción mediante ratón y teclado.
+- Múltiples espacios de contraseñas independientes.
+- Mejor organización y gestión de credenciales.
+- Nuevas funcionalidades para el gestor de contraseñas.
+- Empaquetado como ejecutable independiente.
 
 <details>
-<summary>File storage implementation</summary>
+<summary>Más información sobre v0.2.0</summary>
 
-File storage uses temporary files and attempts atomic replacement when supported by the filesystem.
+El plan de desarrollo incluye revisar la arquitectura existente, integrar JavaFX, implementar múltiples espacios de contraseñas, construir la interfaz gráfica, ampliar las funcionalidades y preparar la distribución de la aplicación.
 
-A regular replacement fallback is used when atomic moves are unavailable.
+Los fundamentos de seguridad y los principios de Clean Architecture seguirán siendo elementos centrales de la implementación.
 
-The use of temporary files does not make every filesystem operation atomic.
+Consulta la [documentación de desarrollo de v0.2.0](./docs/v0.2.0/README.es.md) para conocer la hoja de ruta y los objetivos técnicos completos.
 
 </details>
 
----
+### v0.3.0 — Evolución multiplataforma
 
-## 🧪 Testing
+El objetivo a largo plazo es explorar Flutter y Dart para desarrollar una experiencia gráfica más avanzada y adaptable a diferentes plataformas de escritorio y dispositivos móviles.
 
-The project uses **JUnit 5** for unit tests, component-level tests, and application integration tests.
+La integración entre Flutter y la funcionalidad existente de la aplicación se evaluará durante esta futura etapa.
 
-Tests follow the Arrange – Act – Assert (AAA) pattern.
+## 🏗️ Arquitectura
 
-The test suite covers:
+El proyecto sigue los principios de Clean Architecture para separar las reglas de negocio de los servicios de aplicación, la infraestructura y la interacción con el usuario.
 
-- Domain models and validation.
-- Application services and use cases.
-- Master-key derivation and password verification.
-- AES-GCM encryption and decryption.
-- Secure password generation.
-- Vault creation, authentication, unlocking, and deletion.
-- Credential creation, retrieval, update, and deletion.
-- JSON serialization and file persistence.
-- English and Spanish console messages.
-- Console navigation and input validation.
-- Integrated application workflows through `MainTest`.
+Las principales capas arquitectónicas son:
 
-Console tests use controlled input and output streams. Filesystem tests use temporary directories to isolate test data.
+- **Domain:** Modelos principales, reglas de negocio y contratos de repositorio.
+- **Application:** Servicios de aplicación y casos de uso.
+- **Infrastructure:** Persistencia, implementaciones criptográficas y dependencias externas.
+- **Presentation:** Interfaz de usuario e interacción.
 
-### Run the complete test suite
+La capa de presentación evolucionará desde la actual interfaz de consola hacia JavaFX en v0.2.0.
 
-```bash
-mvn clean test
-```
+Esta separación también pretende facilitar la futura integración de una interfaz desarrollada con Flutter sin acoplar la funcionalidad principal de la aplicación a una tecnología de presentación concreta.
 
-### Run an individual test class
+## 🛠️ Tecnologías
 
-```bash
-mvn -Dtest=MainTest test
-```
+| Tecnología | Finalidad |
+|---|---|
+| Java 17 | Lenguaje principal |
+| JavaFX | Interfaz gráfica de escritorio prevista para v0.2.0 |
+| Maven | Construcción y gestión de dependencias |
+| JUnit 5 | Testing automatizado |
+| Jackson | Serialización y deserialización JSON |
+| APIs criptográficas de Java | Operaciones criptográficas |
+| Git y GitHub | Control de versiones y alojamiento del proyecto |
+| IntelliJ IDEA | Entorno de desarrollo |
+| Flutter y Dart | Interfaz multiplataforma prevista para v0.3.0 |
 
----
+JavaFX y Flutter forman parte de la evolución planificada del proyecto y no deben interpretarse como funcionalidades ya implementadas.
 
-## 🛠️ Technologies
+## 🗺️ Dirección de desarrollo
 
-| Technology | Version | Purpose |
-|---|---|---|
-| Java | 17 | Main programming language |
-| Maven | 3.8.6 | Build and dependency management |
-| JUnit | 5.10.2 | Testing |
-| Jackson Databind | 2.20.1 | JSON processing |
-| Jackson JSR-310 | 2.20.1 | Java date and time support |
-| IntelliJ IDEA | — | Development environment |
-| Git | — | Version control |
-| GitHub | — | Repository hosting |
+El proyecto tiene previsto evolucionar a través de las siguientes etapas:
 
-Cryptographic operations use Java's standard security APIs.
+- **v0.1.0:** Establecer las funcionalidades principales de gestión de contraseñas y los flujos de trabajo mediante consola.
+- **v0.2.0:** Desarrollar una aplicación de escritorio JavaFX, introducir múltiples espacios de contraseñas, ampliar las funcionalidades del gestor y ofrecer un ejecutable independiente.
+- **v0.3.0:** Explorar una interfaz gráfica multiplataforma mediante Flutter y Dart.
 
----
+Estos objetivos podrán evolucionar a medida que avance el proyecto.
 
-## 🚀 Getting started
+## 📚 Documentación
 
-### Prerequisites
+La documentación está organizada por versiones dentro del directorio `docs/`.
 
-- JDK 17.
-- Apache Maven 3.8.6 or compatible.
-- Git.
-- IntelliJ IDEA (optional, for development).
+Cada versión dispone de sus propios archivos README en inglés y español, lo que permite documentar de forma independiente los detalles de implementación, las decisiones técnicas y el progreso del desarrollo.
 
-### Clone the repository
+- [v0.1.0 — English](./docs/v0.1.0/README.md) · [Español](./docs/v0.1.0/README.es.md)
+- [v0.2.0 — English](./docs/v0.2.0/README.md) · [Español](./docs/v0.2.0/README.es.md)
 
-```bash
-git clone https://github.com/dambrea01-lgtm/password-manager.git
-```
+## ⚠️ Aviso legal y de seguridad
 
-### Enter the project directory
+Este proyecto se desarrolla con fines educativos y de aprendizaje personal.
 
-```bash
-cd password-manager
-```
+Aunque incorpora mecanismos criptográficos y prácticas de diseño orientadas a la seguridad, no ha sido sometido a una auditoría profesional de seguridad y no debe utilizarse para almacenar credenciales reales o sensibles.
 
-### Compile the project
+**No utilices contraseñas reales ni información confidencial con esta aplicación.**
 
-```bash
-mvn clean compile
-```
+## 📄 Licencia
 
-### Run the tests
-
-```bash
-mvn clean test
-```
-
-### Run the console application
-
-The application can be launched through Maven:
-
-```bash
-mvn exec:java -Dexec.mainClass="com.passwordmanager.Main"
-```
-
-Alternatively, open the project in IntelliJ IDEA and run the `Main` class.
-
-The application starts with a language selection menu.
-
-The main menu provides access to:
-
-- Creating a password vault.
-- Opening an existing password vault.
-- Deleting an existing password vault.
-- Generating passwords.
-- Changing the console language.
-- Exiting the application.
-
-After successfully unlocking a vault, the user can access the private password-space menu to manage saved credentials.
-
----
-
-## ⚠️ Disclaimer
-
-This project is educational and is not a production-ready password manager.
-
-Do not use it to store real passwords, financial information, or other sensitive data.
-
-Although the application implements encryption, password verification, authentication, and encrypted credential persistence, these mechanisms have not undergone an independent security audit or certification.
-
-Further security reviews, testing, recovery mechanisms, and platform-specific assessments are required before considering production use.
-
----
-
-## 📄 License
-
-The project's license has not yet been defined.
-
-Until a license is added to the repository, all rights remain with the copyright holder. No permissions for redistribution, modification, or commercial use should be assumed.
+Actualmente no se ha especificado ninguna licencia de código abierto para este proyecto.
