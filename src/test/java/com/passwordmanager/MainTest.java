@@ -6,6 +6,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import java.util.Arrays;
+import java.util.List;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -457,6 +458,238 @@ class MainTest {
 
         // Verify that the other credential password is not displayed.
         assertFalse(displayedOutput.contains("FakeEmailPassword2026!"));
+    }
+
+    /**
+     * Verifies that the user can update a saved credential's password and notes.
+     *
+     * <p>Arrange: Create a vault containing two fictitious credentials and
+     * simulate the complete editing interaction.</p>
+     * <p>Act: Run the application and retrieve the saved credentials again.</p>
+     * <p>Assert: Verify that the password and notes have changed while the
+     * service name and username remain unchanged.</p>
+     */
+    @Test
+    void shouldUpdateSelectedCredentialPasswordAndNotes() {
+
+        // Arrange
+        createVaultWithCredentials();
+
+        String simulatedInput =
+                "1\n" // Select English.
+                        + "2\n" // Open the existing password space.
+                        + "TestMasterPassword2026!\n"
+                        + "3\n" // Edit a saved credential.
+                        + "1\n" // Select the first credential.
+                        + "Y\n" // Confirm password editing.
+                        + "UpdatedFakePassword2026!\n"
+                        + "Y\n" // Confirm notes editing.
+                        + "Updated fictitious description\n"
+                        + "0\n" // Return to the main menu.
+                        + "0\n"; // Exit the application.
+
+        System.setIn(new ByteArrayInputStream(
+                simulatedInput.getBytes(StandardCharsets.UTF_8)
+        ));
+
+        // Act
+        Main.run(vaultFilePath, vaultMetadataFilePath);
+
+        List<Credential> savedCredentials = loadSavedCredentials();
+
+        String displayedOutput =
+                outputStream.toString(StandardCharsets.UTF_8);
+
+        // Assert
+        Credential updatedCredential = savedCredentials.get(0);
+
+        assertEquals("GitHub", updatedCredential.getService());
+        assertEquals("test-user", updatedCredential.getUsername());
+        assertEquals(
+                "UpdatedFakePassword2026!",
+                updatedCredential.getPassword()
+        );
+        assertEquals(
+                "Updated fictitious description",
+                updatedCredential.getNotes()
+        );
+
+        assertTrue(displayedOutput.contains(
+                "Credential updated successfully."
+        ));
+    }
+
+    /**
+     * Verifies that the original password and notes are preserved when
+     * the user declines both editing options.
+     *
+     * <p>Arrange: Create a vault containing fictitious credentials and
+     * simulate declining both editing options.</p>
+     * <p>Act: Run the application and retrieve the saved credentials.</p>
+     * <p>Assert: Verify that the original password and notes remain unchanged.</p>
+     */
+    @Test
+    void shouldPreserveOriginalPasswordAndNotesWhenUserDeclinesChanges() {
+
+        // Arrange
+        createVaultWithCredentials();
+
+        String simulatedInput =
+                "1\n" // Select English.
+                        + "2\n" // Open the existing password space.
+                        + "TestMasterPassword2026!\n"
+                        + "3\n" // Edit a saved credential.
+                        + "1\n" // Select the first credential.
+                        + "N\n" // Decline password editing.
+                        + "N\n" // Decline notes editing.
+                        + "0\n" // Return to the main menu.
+                        + "0\n"; // Exit the application.
+
+        System.setIn(new ByteArrayInputStream(
+                simulatedInput.getBytes(StandardCharsets.UTF_8)
+        ));
+
+        // Act
+        Main.run(vaultFilePath, vaultMetadataFilePath);
+
+        List<Credential> savedCredentials = loadSavedCredentials();
+
+        // Assert
+        Credential unchangedCredential = savedCredentials.get(0);
+
+        assertEquals("GitHub", unchangedCredential.getService());
+        assertEquals("test-user", unchangedCredential.getUsername());
+        assertEquals(
+                "FakeGitHubPassword2026!",
+                unchangedCredential.getPassword()
+        );
+        assertEquals(
+                "First fictitious credential",
+                unchangedCredential.getNotes()
+        );
+    }
+
+    /**
+     * Verifies that selecting a non-existing credential displays an error
+     * and leaves all saved credentials unchanged.
+     *
+     * <p>Arrange: Create a vault containing fictitious credentials and
+     * simulate selecting an invalid credential number.</p>
+     * <p>Act: Run the application and retrieve the saved credentials.</p>
+     * <p>Assert: Verify that the error message is displayed and the original
+     * credential data remains unchanged.</p>
+     */
+    @Test
+    void shouldDisplayErrorAndPreserveCredentialsWhenSelectedNumberIsInvalid() {
+
+        // Arrange
+        createVaultWithCredentials();
+
+        String simulatedInput =
+                "1\n" // Select English.
+                        + "2\n" // Open the existing password space.
+                        + "TestMasterPassword2026!\n"
+                        + "3\n" // Edit a saved credential.
+                        + "99\n" // Select a non-existing credential.
+                        + "0\n" // Return to the main menu.
+                        + "0\n"; // Exit the application.
+
+        System.setIn(new ByteArrayInputStream(
+                simulatedInput.getBytes(StandardCharsets.UTF_8)
+        ));
+
+        // Act
+        Main.run(vaultFilePath, vaultMetadataFilePath);
+
+        List<Credential> savedCredentials = loadSavedCredentials();
+
+        String displayedOutput =
+                outputStream.toString(StandardCharsets.UTF_8);
+
+        // Assert
+        assertTrue(displayedOutput.contains("Credential not found."));
+
+        Credential unchangedCredential = savedCredentials.get(0);
+
+        assertEquals("GitHub", unchangedCredential.getService());
+        assertEquals("test-user", unchangedCredential.getUsername());
+        assertEquals(
+                "FakeGitHubPassword2026!",
+                unchangedCredential.getPassword()
+        );
+        assertEquals(
+                "First fictitious credential",
+                unchangedCredential.getNotes()
+        );
+    }
+
+    /**
+     * Loads all saved credentials from the temporary encrypted vault.
+     *
+     * <p>The method creates a new vault session, authenticates with the
+     * fictitious master password and retrieves the saved credentials
+     * through the encrypted repository.</p>
+     *
+     * @return the list of credentials stored in the temporary vault
+     */
+    private List<Credential> loadSavedCredentials() {
+
+        // Arrange: recreate the storage components for the existing vault.
+        ObjectMapper objectMapper = new ObjectMapper();
+        objectMapper.registerModule(new JavaTimeModule());
+
+        VaultJsonMapper vaultJsonMapper =
+                new VaultJsonMapper(objectMapper);
+
+        VaultFileStorage vaultFileStorage =
+                new VaultFileStorage(vaultFilePath, vaultJsonMapper);
+
+        VaultMetadataFileStorage vaultMetadataFileStorage =
+                new VaultMetadataFileStorage(
+                        vaultMetadataFilePath,
+                        objectMapper
+                );
+
+        MasterKeyDeriver masterKeyDeriver = new MasterKeyDeriver();
+        PasswordVerifier passwordVerifier = new PasswordVerifier();
+
+        VaultService vaultService = new VaultService(
+                vaultFileStorage,
+                masterKeyDeriver,
+                vaultMetadataFileStorage,
+                passwordVerifier,
+                masterKeyDeriver,
+                passwordVerifier,
+                new MasterPasswordValidator()
+        );
+
+        char[] masterPassword =
+                "TestMasterPassword2026!".toCharArray();
+
+        VaultSession vaultSession = null;
+
+        try {
+            // Act: authenticate and retrieve the saved credentials.
+            vaultSession = vaultService.unlockVault(masterPassword);
+
+            EncryptedCredentialRepository repository =
+                    new EncryptedCredentialRepository(
+                            vaultFileStorage,
+                            vaultJsonMapper,
+                            new CredentialEncryptor(),
+                            vaultSession
+                    );
+
+            return repository.findAll();
+
+        } finally {
+            // Clear the temporary password and lock the verification session.
+            Arrays.fill(masterPassword, '\0');
+
+            if (vaultSession != null) {
+                vaultSession.lock();
+            }
+        }
     }
 
 

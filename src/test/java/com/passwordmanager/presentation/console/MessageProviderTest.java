@@ -1301,7 +1301,7 @@ class MessageProviderTest {
                 messageProvider.getMessage("back_to_credentials");
 
         // Assert
-        assertEquals("Back to saved passwords", message);
+        assertEquals("Back to password space menu", message);
     }
 
     /**
@@ -1319,7 +1319,7 @@ class MessageProviderTest {
                 messageProvider.getMessage("back_to_credentials");
 
         // Assert
-        assertEquals("Volver a las contraseñas guardadas", message);
+        assertEquals("Volver al menú de espacio de contraseñas", message);
     }
 
     /**
@@ -1465,6 +1465,272 @@ class MessageProviderTest {
         // Assert
         assertEquals("Pulsa Enter para volver.", message);
     }
+
+
+    /**
+     * Verifies that the password editing prompt is returned in English.
+     *
+     * <p>This test ensures that users can confirm whether they want
+     * to replace the password associated with a saved credential.</p>
+     */
+    @Test
+    void shouldReturnPasswordEditingPromptInEnglish() {
+
+        // Arrange: create a message provider configured for English.
+        MessageProvider messageProvider =
+                new MessageProvider(Language.ENGLISH);
+
+        // Act: retrieve the password editing prompt.
+        String message = messageProvider.getMessage("edit_password_prompt");
+
+        // Assert: verify that the expected English message is returned.
+        assertEquals(
+                "Do you want to change the password? (Y/N)",
+                message
+        );
+    }
+
+    /**
+     * Verifies that the password editing prompt is returned in Spanish.
+     *
+     * <p>This test ensures that Spanish-speaking users receive
+     * the correct translated confirmation message.</p>
+     */
+    @Test
+    void shouldReturnPasswordEditingPromptInSpanish() {
+
+        // Arrange: create a message provider configured for Spanish.
+        MessageProvider messageProvider =
+                new MessageProvider(Language.SPANISH);
+
+        // Act: retrieve the password editing prompt.
+        String message = messageProvider.getMessage("edit_password_prompt");
+
+        // Assert: verify that the expected Spanish message is returned.
+        assertEquals(
+                "¿Quieres cambiar la contraseña? (S/N)",
+                message
+        );
+    }
+
+    /**
+     * Verifies that the notes editing prompt is returned in English.
+     *
+     * <p>This test ensures that users can choose whether to modify
+     * the description associated with a saved credential.</p>
+     */
+    @Test
+    void shouldReturnNotesEditingPromptInEnglish() {
+
+        // Arrange: create a message provider configured for English.
+        MessageProvider messageProvider =
+                new MessageProvider(Language.ENGLISH);
+
+        // Act: retrieve the notes editing prompt.
+        String message = messageProvider.getMessage("edit_notes_prompt");
+
+        // Assert: verify that the expected English message is returned.
+        assertEquals(
+                "Do you want to change the description? (Y/N)",
+                message
+        );
+    }
+
+    /**
+     * Verifies that the notes editing prompt is returned in Spanish.
+     *
+     * <p>This test ensures that Spanish-speaking users receive
+     * the correct translated description editing prompt.</p>
+     */
+    @Test
+    void shouldReturnNotesEditingPromptInSpanish() {
+
+        // Arrange: create a message provider configured for Spanish.
+        MessageProvider messageProvider =
+                new MessageProvider(Language.SPANISH);
+
+        // Act: retrieve the notes editing prompt.
+        String message = messageProvider.getMessage("edit_notes_prompt");
+
+        // Assert: verify that the expected Spanish message is returned.
+        assertEquals(
+                "¿Quieres cambiar la descripción? (S/N)",
+                message
+        );
+    }
+
+    /**
+     * Verifies that the new password input prompt is returned in English.
+     *
+     * <p>This test ensures that the application requests the replacement
+     * password using the correct English message.</p>
+     */
+    @Test
+    void shouldReturnNewPasswordPromptInEnglish() {
+
+        // Arrange: create a message provider configured for English.
+        MessageProvider messageProvider =
+                new MessageProvider(Language.ENGLISH);
+
+        // Act: retrieve the new password input prompt.
+        String message =
+                messageProvider.getMessage("credential_enter_new_password");
+
+        // Assert: verify that the expected English message is returned.
+        assertEquals(
+                "Enter the new password:",
+                message
+        );
+    }
+
+    /**
+     * Verifies that the new password input prompt is returned in Spanish.
+     *
+     * <p>This test ensures that the application requests the replacement
+     * password using the correct Spanish message.</p>
+     */
+    @Test
+    void shouldReturnNewPasswordPromptInSpanish() {
+
+        // Arrange: create a message provider configured for Spanish.
+        MessageProvider messageProvider =
+                new MessageProvider(Language.SPANISH);
+
+        // Act: retrieve the new password input prompt.
+        String message =
+                messageProvider.getMessage("credential_enter_new_password");
+
+        // Assert: verify that the expected Spanish message is returned.
+        assertEquals(
+                "Introduce la nueva contraseña:",
+                message
+        );
+    }
+
+    /**
+     * Verifies that the new description input prompt is returned in English.
+     *
+     * <p>This test ensures that users receive the correct message
+     * when entering replacement notes for a credential.</p>
+     */
+    @Test
+    void shouldReturnNewNotesPromptInEnglish() {
+
+        // Arrange: create a message provider configured for English.
+        MessageProvider messageProvider =
+                new MessageProvider(Language.ENGLISH);
+
+        // Act: retrieve the new description input prompt.
+        String message =
+                messageProvider.getMessage("credential_enter_new_notes");
+
+        // Assert: verify that the expected English message is returned.
+        assertEquals(
+                "Enter the new description:",
+                message
+        );
+    }
+
+    /**
+     * Verifies that the new description input prompt is returned in Spanish.
+     *
+     * <p>This test ensures that Spanish-speaking users receive
+     * the correct message when entering replacement notes.</p>
+     */
+    @Test
+    void shouldReturnNewNotesPromptInSpanish() {
+
+        // Arrange: create a message provider configured for Spanish.
+        MessageProvider messageProvider =
+                new MessageProvider(Language.SPANISH);
+
+        // Act: retrieve the new description input prompt.
+        String message =
+                messageProvider.getMessage("credential_enter_new_notes");
+
+        // Assert: verify that the expected Spanish message is returned.
+        assertEquals(
+                "Introduce la nueva descripción:",
+                message
+        );
+    }
+
+    /**
+     * Verifies that the credential update success message is returned in English.
+     *
+     * <p>Arrange: Create a MessageProvider configured for English.</p>
+     * <p>Act: Request the credential update success message.</p>
+     * <p>Assert: Verify that the expected English message is returned.</p>
+     */
+    @Test
+    void shouldReturnCredentialUpdatedMessageInEnglish() {
+        // Arrange
+        MessageProvider messageProvider = new MessageProvider(Language.ENGLISH);
+
+        // Act
+        String result = messageProvider.getMessage("credential_updated");
+
+        // Assert
+        assertEquals("Credential updated successfully.", result);
+    }
+
+    /**
+     * Verifies that the credential update success message is returned in Spanish.
+     *
+     * <p>Arrange: Create a MessageProvider configured for Spanish.</p>
+     * <p>Act: Request the credential update success message.</p>
+     * <p>Assert: Verify that the expected Spanish message is returned.</p>
+     */
+    @Test
+    void shouldReturnCredentialUpdatedMessageInSpanish() {
+        // Arrange
+        MessageProvider messageProvider = new MessageProvider(Language.SPANISH);
+
+        // Act
+        String result = messageProvider.getMessage("credential_updated");
+
+        // Assert
+        assertEquals("Credencial actualizada correctamente.", result);
+    }
+
+    /**
+     * Verifies that the credential update error message is returned in English.
+     *
+     * <p>Arrange: Create a MessageProvider configured for English.</p>
+     * <p>Act: Request the credential update error message.</p>
+     * <p>Assert: Verify that the expected English message is returned.</p>
+     */
+    @Test
+    void shouldReturnCredentialUpdateErrorMessageInEnglish() {
+        // Arrange
+        MessageProvider messageProvider = new MessageProvider(Language.ENGLISH);
+
+        // Act
+        String result = messageProvider.getMessage("credential_update_error");
+
+        // Assert
+        assertEquals("Could not update the credential.", result);
+    }
+
+    /**
+     * Verifies that the credential update error message is returned in Spanish.
+     *
+     * <p>Arrange: Create a MessageProvider configured for Spanish.</p>
+     * <p>Act: Request the credential update error message.</p>
+     * <p>Assert: Verify that the expected Spanish message is returned.</p>
+     */
+    @Test
+    void shouldReturnCredentialUpdateErrorMessageInSpanish() {
+        // Arrange
+        MessageProvider messageProvider = new MessageProvider(Language.SPANISH);
+
+        // Act
+        String result = messageProvider.getMessage("credential_update_error");
+
+        // Assert
+        assertEquals("No se pudo actualizar la credencial.", result);
+    }
+
 
 
 

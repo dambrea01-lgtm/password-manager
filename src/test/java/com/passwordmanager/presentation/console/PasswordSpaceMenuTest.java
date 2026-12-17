@@ -372,7 +372,7 @@ class PasswordSpaceMenuTest {
 
             assertEquals("0", option);
             assertTrue(output.contains("View a password"));
-            assertTrue(output.contains("Back to saved passwords"));
+            assertTrue(output.contains("Back to password space menu"));
 
         } finally {
             // Restore the original console output.
@@ -413,7 +413,7 @@ class PasswordSpaceMenuTest {
 
             assertEquals("0", option);
             assertTrue(output.contains("Ver una contraseña"));
-            assertTrue(output.contains("Volver a las contraseñas guardadas"));
+            assertTrue(output.contains("Volver al menú de espacio de contraseñas"));
 
         } finally {
             System.setOut(originalOutput);

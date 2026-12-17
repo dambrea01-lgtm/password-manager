@@ -347,7 +347,6 @@ public class MessageProvider {
                 case SPANISH -> "Pulsa Enter para volver al menú principal.";
             };
 
-
             // Saved credentials display messages.
             case "saved_credentials_title" -> switch (language) {
                 case ENGLISH -> "SAVED PASSWORDS";
@@ -379,7 +378,6 @@ public class MessageProvider {
                 case SPANISH -> "Oculta";
             };
 
-
             // New credential input messages.
             case "credential_enter_service" -> switch (language) {
                 case ENGLISH -> "Enter service name:";
@@ -401,7 +399,6 @@ public class MessageProvider {
                 case SPANISH -> "Introduce notas (opcional):";
             };
 
-
             // Credential creation result messages.
             case "credential_created" -> switch (language) {
                 case ENGLISH -> "Credential saved successfully.";
@@ -420,8 +417,8 @@ public class MessageProvider {
             };
 
             case "back_to_credentials" -> switch (language) {
-                case ENGLISH -> "Back to saved passwords";
-                case SPANISH -> "Volver a las contraseñas guardadas";
+                case ENGLISH -> "Back to password space menu";
+                case SPANISH -> "Volver al menú de espacio de contraseñas";
             };
 
             case "enter_credential_number" -> switch (language) {
@@ -444,6 +441,36 @@ public class MessageProvider {
                 case SPANISH -> "Pulsa Enter para volver.";
             };
 
+            // Credential editing messages.
+            case "edit_password_prompt" -> switch (language) {
+                case ENGLISH -> "Do you want to change the password? (Y/N)";
+                case SPANISH -> "¿Quieres cambiar la contraseña? (S/N)";
+            };
+
+            case "edit_notes_prompt" -> switch (language) {
+                case ENGLISH -> "Do you want to change the description? (Y/N)";
+                case SPANISH -> "¿Quieres cambiar la descripción? (S/N)";
+            };
+
+            case "credential_enter_new_password" -> switch (language) {
+                case ENGLISH -> "Enter the new password:";
+                case SPANISH -> "Introduce la nueva contraseña:";
+            };
+
+            case "credential_enter_new_notes" -> switch (language) {
+                case ENGLISH -> "Enter the new description:";
+                case SPANISH -> "Introduce la nueva descripción:";
+            };
+
+            case "credential_updated" -> switch (language) {
+                case ENGLISH -> "Credential updated successfully.";
+                case SPANISH -> "Credencial actualizada correctamente.";
+            };
+
+            case "credential_update_error" -> switch (language) {
+                case ENGLISH -> "Could not update the credential.";
+                case SPANISH -> "No se pudo actualizar la credencial.";
+            };
 
             default -> throw new IllegalArgumentException(
                     "Unknown message key: " + key

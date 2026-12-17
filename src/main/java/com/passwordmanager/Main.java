@@ -27,6 +27,7 @@ import com.passwordmanager.presentation.console.MasterPasswordConsole;
 import com.passwordmanager.presentation.console.MessageProvider;
 import com.passwordmanager.presentation.console.PasswordGeneratorConsole;
 import com.passwordmanager.presentation.console.PasswordSpaceMenu;
+import com.passwordmanager.application.service.UpdateCredentialService;
 
 import java.nio.file.Path;
 import java.security.SecureRandom;
@@ -465,6 +466,15 @@ public class Main {
                             vaultSession
                     );
 
+                    // Edit an existing saved credential.
+                    case "3" -> editSavedCredential(
+                            scanner,
+                            messageProvider,
+                            vaultFileStorage,
+                            vaultJsonMapper,
+                            vaultSession
+                    );
+
                     // Handle invalid selections.
                     default -> System.out.println(
                             messageProvider.getMessage("invalid_option")
@@ -765,4 +775,190 @@ public class Main {
             Arrays.fill(credentialData, null);
         }
     }
+
+
+    /**
+     * Displays saved credentials and allows the user to edit
+     * an individual credential.
+     *
+     * <p>The user selects a credential by its displayed number.
+     * The selected credential is retrieved and passed to
+     * {@link CredentialConsole} to collect the requested changes.</p>
+     *
+     * <p>The actual update operation is delegated to
+     * {@link UpdateCredentialService}, while encrypted persistence
+     * is handled by {@link EncryptedCredentialRepository}.</p>
+     *
+     * @param scanner shared scanner used to read console input
+     * @param messageProvider provider of translated console messages
+     * @param vaultFileStorage storage component used to access the vault
+     * @param vaultJsonMapper mapper used to convert vault data from JSON
+     * @param vaultSession unlocked session providing access to the master key
+     */
+    private static void editSavedCredential(
+            Scanner scanner,
+            MessageProvider messageProvider,
+            VaultFileStorage vaultFileStorage,
+            VaultJsonMapper vaultJsonMapper,
+            VaultSession vaultSession
+    ) {
+
+        // Create the encryption component used by the repository.
+        CredentialEncryptor credentialEncryptor =
+                new CredentialEncryptor();
+
+        // Create the repository responsible for encrypted persistence.
+        EncryptedCredentialRepository credentialRepository =
+                new EncryptedCredentialRepository(
+                        vaultFileStorage,
+                        vaultJsonMapper,
+                        credentialEncryptor,
+                        vaultSession
+                );
+
+        // Create the application services required to retrieve and update credentials.
+        FindAllCredentialsService findAllCredentialsService =
+                new FindAllCredentialsService(credentialRepository);
+
+        FindCredentialByIdService findCredentialByIdService =
+                new FindCredentialByIdService(credentialRepository);
+
+        UpdateCredentialService updateCredentialService =
+                new UpdateCredentialService(credentialRepository);
+
+        // Retrieve all saved credentials.
+        List<Credential> credentials =
+                findAllCredentialsService.execute();
+
+        // Check whether there are credentials available for editing.
+        if (credentials.isEmpty()) {
+
+            System.out.println(
+                    messageProvider.getMessage("no_saved_credentials")
+            );
+
+            return;
+        }
+
+        // Display the available credentials with their sequential numbers.
+        System.out.println();
+        System.out.println("==============================");
+        System.out.println(
+                messageProvider.getMessage("saved_credentials_title")
+        );
+        System.out.println("==============================");
+
+        for (int i = 0; i < credentials.size(); i++) {
+
+            Credential credential = credentials.get(i);
+
+            // Display only the service and username.
+            // Passwords must remain hidden in this list.
+            System.out.println(
+                    "[" + (i + 1) + "] " + credential.getService()
+            );
+
+            System.out.println(
+                    messageProvider.getMessage("credential_username")
+                            + ": " + credential.getUsername()
+            );
+
+            System.out.println("------------------------------");
+        }
+
+        // Ask the user to select the credential to edit.
+        PasswordSpaceMenu passwordSpaceMenu =
+                new PasswordSpaceMenu(scanner, messageProvider);
+
+        String credentialNumber =
+                passwordSpaceMenu.requestCredentialNumber();
+
+        try {
+
+            // Convert the selected number into a zero-based list index.
+            int selectedIndex =
+                    Integer.parseInt(credentialNumber.trim()) - 1;
+
+            // Check whether the selected number identifies an existing credential.
+            if (selectedIndex < 0 || selectedIndex >= credentials.size()) {
+
+                System.out.println(
+                        messageProvider.getMessage("credential_not_found")
+                );
+
+                return;
+            }
+
+            // Obtain the selected credential from the displayed list.
+            Credential selectedCredential =
+                    credentials.get(selectedIndex);
+
+            // Retrieve the selected credential through the application service.
+            Optional<Credential> credentialResult =
+                    findCredentialByIdService.execute(
+                            selectedCredential.getId()
+                    );
+
+            // Check that the selected credential still exists.
+            if (credentialResult.isEmpty()) {
+
+                System.out.println(
+                        messageProvider.getMessage("credential_not_found")
+                );
+
+                return;
+            }
+
+            // Create the console component responsible for collecting
+            // the information that the user wants to update.
+            CredentialConsole credentialConsole =
+                    new CredentialConsole(scanner, messageProvider);
+
+            // Request the updated values while preserving fields
+            // that the user chooses not to modify.
+            String[] updatedCredentialData =
+                    credentialConsole.requestUpdatedCredentialData(
+                            credentialResult.get()
+                    );
+
+            try {
+
+                // Delegate the update operation to the application service.
+                // The original UUID is preserved by UpdateCredentialService.
+                updateCredentialService.execute(
+                        credentialResult.get().getId(),
+                        updatedCredentialData[0],
+                        updatedCredentialData[1],
+                        updatedCredentialData[2],
+                        updatedCredentialData[3]
+                );
+
+                // Inform the user that the update was successful.
+                System.out.println(
+                        messageProvider.getMessage("credential_updated")
+                );
+
+            } catch (RuntimeException exception) {
+
+                // Display a translated message if the update fails.
+                System.out.println(
+                        messageProvider.getMessage("credential_update_error")
+                );
+
+            } finally {
+
+                // Clear references to the collected values.
+                // This does not erase immutable String objects from memory.
+                Arrays.fill(updatedCredentialData, null);
+            }
+
+        } catch (NumberFormatException exception) {
+
+            // Handle input that cannot be converted into a credential number.
+            System.out.println(
+                    messageProvider.getMessage("credential_not_found")
+            );
+        }
+    }
+
 }
