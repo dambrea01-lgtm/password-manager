@@ -1731,7 +1731,107 @@ class MessageProviderTest {
         assertEquals("No se pudo actualizar la credencial.", result);
     }
 
+    @Test
+    void shouldReturnCredentialDeletionConfirmationInEnglish() {
+        // Arrange
+        MessageProvider messageProvider = new MessageProvider(Language.ENGLISH);
 
+        // Act
+        String message = messageProvider.getMessage("confirm_credential_deletion");
+
+        // Assert
+        assertEquals(
+                "Are you sure you want to delete this credential? (Y/N)",
+                message
+        );
+    }
+
+    @Test
+    void shouldReturnCredentialDeletionConfirmationInSpanish() {
+        // Arrange
+        MessageProvider messageProvider = new MessageProvider(Language.SPANISH);
+
+        // Act
+        String message = messageProvider.getMessage("confirm_credential_deletion");
+
+        // Assert
+        assertEquals(
+                "¿Estás seguro de que quieres eliminar esta credencial? (S/N)",
+                message
+        );
+    }
+
+    @Test
+    void shouldReturnCredentialDeletedMessageInEnglish() {
+        // Arrange
+        MessageProvider messageProvider = new MessageProvider(Language.ENGLISH);
+
+        // Act
+        String message = messageProvider.getMessage("credential_deleted");
+
+        // Assert
+        assertEquals("Credential deleted successfully.", message);
+    }
+
+    @Test
+    void shouldReturnCredentialDeletedMessageInSpanish() {
+        // Arrange
+        MessageProvider messageProvider = new MessageProvider(Language.SPANISH);
+
+        // Act
+        String message = messageProvider.getMessage("credential_deleted");
+
+        // Assert
+        assertEquals("Credencial eliminada correctamente.", message);
+    }
+
+    @Test
+    void shouldReturnCredentialDeletionCancelledMessageInEnglish() {
+        // Arrange
+        MessageProvider messageProvider = new MessageProvider(Language.ENGLISH);
+
+        // Act
+        String message = messageProvider.getMessage("credential_deletion_cancelled");
+
+        // Assert
+        assertEquals("Credential deletion cancelled.", message);
+    }
+
+    @Test
+    void shouldReturnCredentialDeletionCancelledMessageInSpanish() {
+        // Arrange
+        MessageProvider messageProvider = new MessageProvider(Language.SPANISH);
+
+        // Act
+        String message = messageProvider.getMessage("credential_deletion_cancelled");
+
+        // Assert
+        assertEquals("Eliminación de credencial cancelada.", message);
+    }
+
+    @Test
+    void shouldReturnCredentialDeletionErrorMessageInEnglish() {
+        // Arrange
+        MessageProvider messageProvider = new MessageProvider(Language.ENGLISH);
+
+        // Act
+        String message = messageProvider.getMessage("credential_deletion_error");
+
+        // Assert
+        assertEquals("Could not delete the credential.", message);
+    }
+
+    @Test
+    void shouldReturnCredentialDeletionErrorMessageInSpanish() {
+        // Arrange
+        MessageProvider messageProvider = new MessageProvider(Language.SPANISH);
+
+        // Act
+        String message = messageProvider.getMessage("credential_deletion_error");
+
+        // Assert
+        assertEquals("No se pudo eliminar la credencial.", message);
+    }
 
 
 }

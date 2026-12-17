@@ -624,6 +624,263 @@ class MainTest {
     }
 
     /**
+     * Verifies that the user can delete a saved credential
+     * after confirming the deletion in English.
+     *
+     * <p>Arrange: Create a vault containing two fictitious credentials
+     * and simulate selecting and confirming the deletion of the first one.</p>
+     *
+     * <p>Act: Run the application and retrieve the remaining credentials.</p>
+     *
+     * <p>Assert: Verify that the selected credential has been deleted
+     * and the other credential remains unchanged.</p>
+     */
+    @Test
+    void shouldDeleteSelectedCredentialWhenUserConfirmsInEnglish() {
+
+        // Arrange
+        createVaultWithCredentials();
+
+        String simulatedInput =
+                "1\n" // Select English.
+                        + "2\n" // Open the existing password space.
+                        + "TestMasterPassword2026!\n"
+                        + "4\n" // Select Delete a saved password.
+                        + "1\n" // Select the first credential.
+                        + "Y\n" // Confirm the deletion in English.
+                        + "0\n" // Return to the main menu.
+                        + "0\n"; // Exit the application.
+
+        System.setIn(new ByteArrayInputStream(
+                simulatedInput.getBytes(StandardCharsets.UTF_8)
+        ));
+
+        // Act
+        Main.run(vaultFilePath, vaultMetadataFilePath);
+
+        List<Credential> savedCredentials = loadSavedCredentials();
+
+        String displayedOutput =
+                outputStream.toString(StandardCharsets.UTF_8);
+
+        // Assert
+        assertEquals(1, savedCredentials.size());
+
+        Credential remainingCredential = savedCredentials.get(0);
+
+        assertEquals("Email", remainingCredential.getService());
+        assertEquals("test@example.com", remainingCredential.getUsername());
+        assertEquals(
+                "FakeEmailPassword2026!",
+                remainingCredential.getPassword()
+        );
+
+        assertTrue(displayedOutput.contains(
+                "Credential deleted successfully."
+        ));
+    }
+
+    /**
+     * Verifies that the user can delete a saved credential
+     * after confirming the deletion in Spanish.
+     *
+     * <p>Arrange: Create a vault containing two fictitious credentials
+     * and simulate the deletion confirmation using the Spanish response.</p>
+     *
+     * <p>Act: Run the application and retrieve the remaining credentials.</p>
+     *
+     * <p>Assert: Verify that the selected credential has been deleted
+     * and the Spanish success message is displayed.</p>
+     */
+    @Test
+    void shouldDeleteSelectedCredentialWhenUserConfirmsInSpanish() {
+
+        // Arrange
+        createVaultWithCredentials();
+
+        String simulatedInput =
+                "2\n" // Select Spanish.
+                        + "2\n" // Open the existing password space.
+                        + "TestMasterPassword2026!\n"
+                        + "4\n" // Select Delete a saved password.
+                        + "1\n" // Select the first credential.
+                        + "S\n" // Confirm the deletion in Spanish.
+                        + "0\n" // Return to the main menu.
+                        + "0\n"; // Exit the application.
+
+        System.setIn(new ByteArrayInputStream(
+                simulatedInput.getBytes(StandardCharsets.UTF_8)
+        ));
+
+        // Act
+        Main.run(vaultFilePath, vaultMetadataFilePath);
+
+        List<Credential> savedCredentials = loadSavedCredentials();
+
+        String displayedOutput =
+                outputStream.toString(StandardCharsets.UTF_8);
+
+        // Assert
+        assertEquals(1, savedCredentials.size());
+
+        Credential remainingCredential = savedCredentials.get(0);
+
+        assertEquals("Email", remainingCredential.getService());
+        assertEquals("test@example.com", remainingCredential.getUsername());
+
+        assertTrue(displayedOutput.contains(
+                "Credencial eliminada correctamente."
+        ));
+    }
+
+    /**
+     * Verifies that the credential remains unchanged when
+     * the user cancels the deletion.
+     *
+     * <p>Arrange: Create a vault containing two fictitious credentials
+     * and simulate declining the deletion confirmation.</p>
+     *
+     * <p>Act: Run the application and retrieve the saved credentials.</p>
+     *
+     * <p>Assert: Verify that both credentials remain stored
+     * and the cancellation message is displayed.</p>
+     */
+    @Test
+    void shouldPreserveCredentialsWhenUserCancelsDeletion() {
+
+        // Arrange
+        createVaultWithCredentials();
+
+        String simulatedInput =
+                "1\n" // Select English.
+                        + "2\n" // Open the existing password space.
+                        + "TestMasterPassword2026!\n"
+                        + "4\n" // Select Delete a saved password.
+                        + "1\n" // Select the first credential.
+                        + "N\n" // Cancel the deletion.
+                        + "0\n" // Return to the main menu.
+                        + "0\n"; // Exit the application.
+
+        System.setIn(new ByteArrayInputStream(
+                simulatedInput.getBytes(StandardCharsets.UTF_8)
+        ));
+
+        // Act
+        Main.run(vaultFilePath, vaultMetadataFilePath);
+
+        List<Credential> savedCredentials = loadSavedCredentials();
+
+        String displayedOutput =
+                outputStream.toString(StandardCharsets.UTF_8);
+
+        // Assert
+        assertEquals(2, savedCredentials.size());
+
+        assertEquals("GitHub", savedCredentials.get(0).getService());
+        assertEquals("Email", savedCredentials.get(1).getService());
+
+        assertTrue(displayedOutput.contains(
+                "Credential deletion cancelled."
+        ));
+    }
+
+    /**
+     * Verifies that selecting a non-existing credential
+     * displays an error and does not delete any saved credentials.
+     *
+     * <p>Arrange: Create a vault containing two fictitious credentials
+     * and simulate entering a credential number outside the available range.</p>
+     *
+     * <p>Act: Run the application and retrieve the saved credentials.</p>
+     *
+     * <p>Assert: Verify that both credentials remain unchanged
+     * and the appropriate error message is displayed.</p>
+     */
+    @Test
+    void shouldPreserveCredentialsWhenSelectedNumberDoesNotExist() {
+
+        // Arrange
+        createVaultWithCredentials();
+
+        String simulatedInput =
+                "1\n" // Select English.
+                        + "2\n" // Open the existing password space.
+                        + "TestMasterPassword2026!\n"
+                        + "4\n" // Select Delete a saved password.
+                        + "99\n" // Enter a non-existing credential number.
+                        + "0\n" // Return to the main menu.
+                        + "0\n"; // Exit the application.
+
+        System.setIn(new ByteArrayInputStream(
+                simulatedInput.getBytes(StandardCharsets.UTF_8)
+        ));
+
+        // Act
+        Main.run(vaultFilePath, vaultMetadataFilePath);
+
+        List<Credential> savedCredentials = loadSavedCredentials();
+
+        String displayedOutput =
+                outputStream.toString(StandardCharsets.UTF_8);
+
+        // Assert
+        assertEquals(2, savedCredentials.size());
+
+        assertEquals("GitHub", savedCredentials.get(0).getService());
+        assertEquals("Email", savedCredentials.get(1).getService());
+
+        assertTrue(displayedOutput.contains("Credential not found."));
+    }
+
+    /**
+     * Verifies that entering a non-numeric credential number
+     * displays an error and preserves all saved credentials.
+     *
+     * <p>Arrange: Create a vault containing two fictitious credentials
+     * and simulate entering text instead of a credential number.</p>
+     *
+     * <p>Act: Run the application and retrieve the saved credentials.</p>
+     *
+     * <p>Assert: Verify that both credentials remain stored
+     * and the appropriate error message is displayed.</p>
+     */
+    @Test
+    void shouldPreserveCredentialsWhenSelectedNumberIsNotNumeric() {
+
+        // Arrange
+        createVaultWithCredentials();
+
+        String simulatedInput =
+                "1\n" // Select English.
+                        + "2\n" // Open the existing password space.
+                        + "TestMasterPassword2026!\n"
+                        + "4\n" // Select Delete a saved password.
+                        + "abc\n" // Enter invalid non-numeric input.
+                        + "0\n" // Return to the main menu.
+                        + "0\n"; // Exit the application.
+
+        System.setIn(new ByteArrayInputStream(
+                simulatedInput.getBytes(StandardCharsets.UTF_8)
+        ));
+
+        // Act
+        Main.run(vaultFilePath, vaultMetadataFilePath);
+
+        List<Credential> savedCredentials = loadSavedCredentials();
+
+        String displayedOutput =
+                outputStream.toString(StandardCharsets.UTF_8);
+
+        // Assert
+        assertEquals(2, savedCredentials.size());
+
+        assertEquals("GitHub", savedCredentials.get(0).getService());
+        assertEquals("Email", savedCredentials.get(1).getService());
+
+        assertTrue(displayedOutput.contains("Credential not found."));
+    }
+
+    /**
      * Loads all saved credentials from the temporary encrypted vault.
      *
      * <p>The method creates a new vault session, authenticates with the

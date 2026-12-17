@@ -472,6 +472,27 @@ public class MessageProvider {
                 case SPANISH -> "No se pudo actualizar la credencial.";
             };
 
+            // Credential deletion messages.
+            case "confirm_credential_deletion" -> switch (language) {
+                case ENGLISH -> "Are you sure you want to delete this credential? (Y/N)";
+                case SPANISH -> "¿Estás seguro de que quieres eliminar esta credencial? (S/N)";
+            };
+
+            case "credential_deleted" -> switch (language) {
+                case ENGLISH -> "Credential deleted successfully.";
+                case SPANISH -> "Credencial eliminada correctamente.";
+            };
+
+            case "credential_deletion_cancelled" -> switch (language) {
+                case ENGLISH -> "Credential deletion cancelled.";
+                case SPANISH -> "Eliminación de credencial cancelada.";
+            };
+
+            case "credential_deletion_error" -> switch (language) {
+                case ENGLISH -> "Could not delete the credential.";
+                case SPANISH -> "No se pudo eliminar la credencial.";
+            };
+
             default -> throw new IllegalArgumentException(
                     "Unknown message key: " + key
             );

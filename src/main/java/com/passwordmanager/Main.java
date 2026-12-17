@@ -10,6 +10,7 @@ import com.passwordmanager.application.service.MasterPasswordService;
 import com.passwordmanager.application.service.VaultService;
 import com.passwordmanager.application.service.VaultSession;
 import com.passwordmanager.domain.model.Credential;
+import com.passwordmanager.application.service.DeleteCredentialService;
 import com.passwordmanager.infrastructure.persistence.EncryptedCredentialRepository;
 import com.passwordmanager.infrastructure.persistence.VaultFileStorage;
 import com.passwordmanager.infrastructure.persistence.VaultJsonMapper;
@@ -292,6 +293,24 @@ public class Main {
                                                     vaultSession
                                             );
 
+                                            // Edit an existing saved credential.
+                                            case "3" -> editSavedCredential(
+                                                    scanner,
+                                                    messageProvider,
+                                                    vaultFileStorage,
+                                                    vaultJsonMapper,
+                                                    vaultSession
+                                            );
+
+                                            // Delete an existing saved credential.
+                                            case "4" -> deleteSavedCredential(
+                                                    scanner,
+                                                    messageProvider,
+                                                    vaultFileStorage,
+                                                    vaultJsonMapper,
+                                                    vaultSession
+                                            );
+
                                             // Handle invalid selections.
                                             default -> System.out.println(
                                                     messageProvider.getMessage("invalid_option")
@@ -468,6 +487,15 @@ public class Main {
 
                     // Edit an existing saved credential.
                     case "3" -> editSavedCredential(
+                            scanner,
+                            messageProvider,
+                            vaultFileStorage,
+                            vaultJsonMapper,
+                            vaultSession
+                    );
+
+                    // Delete an existing saved credential.
+                    case "4" -> deleteSavedCredential(
                             scanner,
                             messageProvider,
                             vaultFileStorage,
@@ -950,6 +978,199 @@ public class Main {
                 // Clear references to the collected values.
                 // This does not erase immutable String objects from memory.
                 Arrays.fill(updatedCredentialData, null);
+            }
+
+        } catch (NumberFormatException exception) {
+
+            // Handle input that cannot be converted into a credential number.
+            System.out.println(
+                    messageProvider.getMessage("credential_not_found")
+            );
+        }
+    }
+
+    /**
+     * Displays saved credentials and allows the user to delete
+     * an individual credential after explicit confirmation.
+     *
+     * <p>The user selects a credential using its displayed number.
+     * The selected credential is retrieved by its UUID before
+     * the deletion operation is performed.</p>
+     *
+     * <p>Deletion is delegated to {@link DeleteCredentialService},
+     * while encrypted persistence is handled by
+     * {@link EncryptedCredentialRepository}.</p>
+     *
+     * <p>The application requests explicit confirmation before
+     * deleting the selected credential. The user can confirm
+     * using {@code "Y"} in English or {@code "S"} in Spanish.
+     * Any other response cancels the operation.</p>
+     *
+     * @param scanner shared scanner used to read console input
+     * @param messageProvider provider of translated console messages
+     * @param vaultFileStorage storage component used to access the vault
+     * @param vaultJsonMapper mapper used to convert vault data from JSON
+     * @param vaultSession unlocked session providing access to the master key
+     */
+    private static void deleteSavedCredential(
+            Scanner scanner,
+            MessageProvider messageProvider,
+            VaultFileStorage vaultFileStorage,
+            VaultJsonMapper vaultJsonMapper,
+            VaultSession vaultSession
+    ) {
+
+        // Create the encryption component used by the repository.
+        CredentialEncryptor credentialEncryptor =
+                new CredentialEncryptor();
+
+        // Create the repository responsible for encrypted persistence.
+        EncryptedCredentialRepository credentialRepository =
+                new EncryptedCredentialRepository(
+                        vaultFileStorage,
+                        vaultJsonMapper,
+                        credentialEncryptor,
+                        vaultSession
+                );
+
+        // Create the application services required to retrieve
+        // and delete saved credentials.
+        FindAllCredentialsService findAllCredentialsService =
+                new FindAllCredentialsService(credentialRepository);
+
+        FindCredentialByIdService findCredentialByIdService =
+                new FindCredentialByIdService(credentialRepository);
+
+        DeleteCredentialService deleteCredentialService =
+                new DeleteCredentialService(credentialRepository);
+
+        // Retrieve all currently saved credentials.
+        List<Credential> credentials =
+                findAllCredentialsService.execute();
+
+        // Check whether there are credentials available for deletion.
+        if (credentials.isEmpty()) {
+
+            System.out.println(
+                    messageProvider.getMessage("no_saved_credentials")
+            );
+
+            return;
+        }
+
+        // Display the available credentials with their sequential numbers.
+        System.out.println();
+        System.out.println("==============================");
+        System.out.println(
+                messageProvider.getMessage("saved_credentials_title")
+        );
+        System.out.println("==============================");
+
+        for (int i = 0; i < credentials.size(); i++) {
+
+            Credential credential = credentials.get(i);
+
+            // Display the credential number and service name.
+            System.out.println(
+                    "[" + (i + 1) + "] " + credential.getService()
+            );
+
+            // Display the associated username.
+            System.out.println(
+                    messageProvider.getMessage("credential_username")
+                            + ": " + credential.getUsername()
+            );
+
+            System.out.println("------------------------------");
+        }
+
+        // Ask the user to select the credential to delete.
+        PasswordSpaceMenu passwordSpaceMenu =
+                new PasswordSpaceMenu(scanner, messageProvider);
+
+        String credentialNumber =
+                passwordSpaceMenu.requestCredentialNumber();
+
+        try {
+
+            // Convert the selected number into a zero-based list index.
+            int selectedIndex =
+                    Integer.parseInt(credentialNumber.trim()) - 1;
+
+            // Check whether the selected number identifies
+            // an existing credential in the displayed list.
+            if (selectedIndex < 0 || selectedIndex >= credentials.size()) {
+
+                System.out.println(
+                        messageProvider.getMessage("credential_not_found")
+                );
+
+                return;
+            }
+
+            // Obtain the selected credential from the displayed list.
+            Credential selectedCredential =
+                    credentials.get(selectedIndex);
+
+            // Retrieve the selected credential using its UUID.
+            Optional<Credential> credentialResult =
+                    findCredentialByIdService.execute(
+                            selectedCredential.getId()
+                    );
+
+            // Check that the selected credential still exists.
+            if (credentialResult.isEmpty()) {
+
+                System.out.println(
+                        messageProvider.getMessage("credential_not_found")
+                );
+
+                return;
+            }
+
+            // Ask the user to confirm the deletion.
+            System.out.println(
+                    messageProvider.getMessage("confirm_credential_deletion")
+            );
+
+            // Read the confirmation and normalize the input.
+            String confirmation =
+                    scanner.nextLine().trim();
+
+            // Accept Y in English and S in Spanish.
+            boolean deletionConfirmed =
+                    confirmation.equalsIgnoreCase("Y")
+                            || confirmation.equalsIgnoreCase("S");
+
+            // Cancel the operation when the user does not explicitly confirm.
+            if (!deletionConfirmed) {
+
+                System.out.println(
+                        messageProvider.getMessage("credential_deletion_cancelled")
+                );
+
+                return;
+            }
+
+            try {
+
+                // Delegate the deletion to the application service.
+                // The repository handles the encrypted persistence.
+                deleteCredentialService.execute(
+                        credentialResult.get().getId()
+                );
+
+                // Inform the user that the credential was deleted successfully.
+                System.out.println(
+                        messageProvider.getMessage("credential_deleted")
+                );
+
+            } catch (RuntimeException exception) {
+
+                // Display a translated message if the deletion fails.
+                System.out.println(
+                        messageProvider.getMessage("credential_deletion_error")
+                );
             }
 
         } catch (NumberFormatException exception) {
