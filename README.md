@@ -4,7 +4,7 @@
 
 A multiplatform password manager currently under development as a **Java 17 application**.
 
-The initial implementation focuses on a secure application core and an interactive command-line interface (CLI). The CLI supports English and Spanish, initial language selection, runtime language switching, a main menu, password generation and master-password creation.
+The initial implementation focuses on a secure application core and a fully interactive command-line interface (CLI). The CLI supports English and Spanish, initial language selection, runtime language switching, vault creation, authentication, credential management, password generation and master-password management.
 
 The long-term goal is to evolve the project into a desktop and mobile application with a shared graphical interface using Flutter and Dart.
 
@@ -29,7 +29,9 @@ The project emphasizes secure credential management, Clean Architecture, separat
 | Master-password validation | Implemented |
 | Master-password generation service | Implemented |
 | Secure password generation | Implemented |
-| Vault creation and authentication | Implemented at application level |
+| Vault creation | Implemented |
+| Vault authentication and unlocking | Implemented |
+| Vault deletion | Implemented |
 | Session management | Implemented |
 | Vault and metadata persistence | Implemented |
 | Encrypted credential persistence | Implemented |
@@ -39,13 +41,21 @@ The project emphasizes secure credential management, Clean Architecture, separat
 | Runtime language switching | Implemented |
 | Console translations | English and Spanish |
 | Main console menu | Implemented |
+| Dynamic menu options | Implemented |
 | Console password generation | Implemented |
 | Console master-password menu | Implemented |
 | Manual master-password creation and confirmation | Implemented |
 | Automatic master-password generation | Implemented |
 | Master-password validation feedback | Implemented |
-| Console vault creation and unlocking workflows | In progress |
-| Console credential-management workflows | Pending |
+| Console vault creation and unlocking workflows | Implemented |
+| Console vault deletion workflow | Implemented |
+| Private password-space menu | Implemented |
+| Console credential listing | Implemented |
+| Individual credential password viewing | Implemented |
+| Console credential creation | Implemented |
+| Console credential editing | Implemented |
+| Console credential deletion | Implemented |
+| Operation confirmation and cancellation | Implemented |
 | Testing | JUnit 5 |
 | Cross-platform GUI | Flutter and Dart planned |
 
@@ -62,10 +72,11 @@ The project emphasizes secure credential management, Clean Architecture, separat
 - `VaultSession` for managing locked and unlocked states.
 - Repository contracts and application ports.
 - Constructor-based dependency injection.
+- Separation between domain rules, application use cases, infrastructure and presentation.
 
 ### Application layer
 
-- `VaultService` for vault creation and unlocking.
+- `VaultService` for vault creation, authentication, unlocking and deletion.
 - `MasterPasswordService` for coordinating master-password generation and validation.
 - Master-password validation through an application port.
 - Master-password generation through an application port.
@@ -76,6 +87,9 @@ The project emphasizes secure credential management, Clean Architecture, separat
 - Password authentication against stored metadata.
 - Master-key derivation only after successful password verification.
 - `VaultSession` creation after successful authentication.
+- Session locking after use.
+- Vault and metadata deletion operations.
+- Authentication before vault deletion.
 - `CreateCredentialService` for credential creation.
 - `DeleteCredentialService` for credential deletion.
 - `FindCredentialByIdService` for retrieving credentials by UUID.
@@ -99,6 +113,8 @@ The project emphasizes secure credential management, Clean Architecture, separat
 - Configurable uppercase, lowercase, digit and symbol character categories.
 - Guarantee of at least one character from each selected category.
 - Master-password validation with minimum length and character-category requirements.
+- Authentication before vault unlocking.
+- Authentication before vault deletion.
 - Defensive copying and cleanup of temporary sensitive arrays where possible.
 
 ### Persistence
@@ -116,6 +132,8 @@ The project emphasizes secure credential management, Clean Architecture, separat
 - Creation of missing parent directories.
 - Temporary-file writing and cleanup.
 - Atomic replacement attempts when supported by the filesystem.
+- Fallback to regular replacement when atomic moves are unavailable.
+- File deletion operations for vault and metadata storage.
 
 ### Console presentation
 
@@ -124,6 +142,9 @@ The project emphasizes secure credential management, Clean Architecture, separat
 - `MessageProvider` for centralized English and Spanish translations.
 - `ConsoleMenu` for displaying the translated main menu.
 - Runtime language switching.
+- Dynamic main-menu options depending on vault existence.
+- Vault creation option when no vault exists.
+- Vault opening and deletion options when a vault exists.
 - `PasswordGeneratorConsole` for interactive password generation.
 - `MasterPasswordMenu` for choosing between automatic generation and manual creation.
 - `MasterPasswordConsole` for master-password creation and generation workflows.
@@ -131,6 +152,18 @@ The project emphasizes secure credential management, Clean Architecture, separat
 - Master-password requirement display and validation feedback.
 - Password length and character-category input validation.
 - Integration of password generation and master-password workflows into `Main`.
+- Console vault creation and unlocking workflows.
+- Authentication before accessing the private password space.
+- Private password-space menu.
+- Listing saved credentials without displaying their passwords.
+- Individual credential password viewing.
+- Credential creation through the console.
+- Credential editing through the console.
+- Credential deletion with explicit confirmation.
+- Cancellation of credential operations where supported.
+- Vault deletion with explicit confirmation and master-password authentication.
+- English and Spanish confirmation messages.
+- Input validation and handling of invalid menu selections.
 - Shared `Scanner` instance across console components.
 - Cleanup of the master-password character array after its use in the current main-menu flow.
 - Console presentation package separated from the application and domain layers.
@@ -152,6 +185,8 @@ Current parameters:
 
 The salt is generated when creating a vault and stored in its metadata. The same salt must be reused when deriving the key during future unlock operations.
 
+The derivation process uses Java's standard cryptographic APIs.
+
 ### Password verification
 
 `PasswordVerifier` generates and verifies a separate password-verifier value.
@@ -166,6 +201,8 @@ It uses:
 The separate derivation distinguishes password verification from master-key derivation.
 
 During vault unlocking, the stored verifier is checked before the master encryption key is derived.
+
+The verifier is stored in the vault metadata. The original master password is not persisted.
 
 ### Master-password validation
 
@@ -205,11 +242,40 @@ Current characteristics:
 - At least one character from every selected category.
 - Randomized character ordering.
 
+The console exposes the password generator through the main menu.
+
 ### Credential encryption
 
 `CredentialEncryptor` uses AES-256-GCM to provide confidentiality and integrity protection.
 
 Each encryption operation uses a unique 12-byte initialization vector (IV).
+
+The encrypted credential representation is stored in the vault rather than storing credential information directly as plaintext.
+
+### Vault authentication and unlocking
+
+The vault unlocking workflow performs password verification before deriving the master encryption key.
+
+The general process is:
+
+1. Validate the supplied master password.
+2. Check that the vault and metadata exist.
+3. Load the stored security metadata.
+4. Verify the supplied password against the stored verifier.
+5. Derive the master encryption key.
+6. Create an unlocked `VaultSession`.
+
+If authentication fails, the vault is not unlocked.
+
+### Vault deletion
+
+The vault deletion workflow requires master-password authentication.
+
+The application authenticates the user before deleting the vault data and its security metadata.
+
+The console also requires explicit confirmation before proceeding with deletion.
+
+Vault data and metadata are separate files. Their deletion is not an atomic filesystem transaction. A failure during the deletion sequence may leave an incomplete state that requires further recovery handling.
 
 ### Sensitive-data handling
 
@@ -220,6 +286,7 @@ The project applies defensive practices such as:
 - Using defensive copies for mutable byte arrays.
 - Avoiding direct persistence of plaintext credentials.
 - Keeping encryption and authentication responsibilities separate.
+- Locking vault sessions after use.
 
 These practices reduce unnecessary exposure but cannot guarantee complete removal of sensitive data from Java memory.
 
@@ -236,6 +303,66 @@ The project follows **Clean Architecture**, separating business rules from appli
 | Application | Application services, use cases and ports. |
 | Infrastructure | Cryptography, JSON serialization and file persistence. |
 | Presentation | User interaction and interface integration. |
+
+### Domain layer
+
+The domain layer contains the core business models and repository contracts.
+
+Its responsibilities include:
+
+- Representing credentials.
+- Representing vault security metadata.
+- Validating domain data.
+- Defining the credential repository contract.
+
+The domain layer does not depend on infrastructure implementations or console components.
+
+### Application layer
+
+The application layer coordinates use cases through services and ports.
+
+It contains:
+
+- Vault creation and authentication.
+- Vault unlocking and deletion.
+- Session management.
+- Credential creation and deletion.
+- Credential retrieval.
+- Credential lookup by UUID.
+- Credential updates.
+- Master-password generation and validation workflows.
+
+Application services depend on abstractions rather than concrete infrastructure classes.
+
+### Infrastructure layer
+
+The infrastructure layer provides technical implementations.
+
+Its responsibilities include:
+
+- Cryptographic operations.
+- Master-key derivation.
+- Password verification.
+- Password generation.
+- Credential encryption and decryption.
+- JSON serialization.
+- Vault file persistence.
+- Metadata file persistence.
+- Encrypted credential repository operations.
+
+### Presentation layer
+
+The presentation layer contains the command-line interface.
+
+Its responsibilities include:
+
+- Initial language selection.
+- Runtime language switching.
+- Displaying translated menus.
+- Collecting and validating user input.
+- Coordinating console workflows.
+- Displaying credential information.
+- Handling operation confirmations and cancellation.
 
 ### Ports and adapters
 
@@ -260,6 +387,8 @@ The presentation layer contains the console components responsible for language 
 
 `MessageProvider` centralizes user-facing translations, while `LanguageSelector` handles language selection.
 
+The main application coordinates the console workflows and connects them to the application services.
+
 This separation allows application services to be tested with fake implementations and keeps business rules independent of filesystem and cryptographic implementations.
 
 </details>
@@ -277,6 +406,8 @@ This separation allows application services to be tested with fake implementatio
 
 Binary data is represented in JSON using Base64 encoding.
 
+The vault file stores encrypted credential information.
+
 ### Vault metadata
 
 `VaultMetadata` stores:
@@ -285,6 +416,8 @@ Binary data is represented in JSON using Base64 encoding.
 - A 32-byte password-verifier value.
 
 The metadata file does not store the original master password or the derived encryption key.
+
+The salt is used during master-key derivation and password-verifier generation.
 
 ### Credential persistence
 
@@ -302,13 +435,133 @@ The repository supports:
 
 Plaintext credential data is not intended to be written directly into the vault file.
 
+### Credential repository implementations
+
+`InMemoryCredentialRepository` provides an in-memory implementation of the credential repository contract.
+
+`EncryptedCredentialRepository` provides the persistent encrypted implementation.
+
+Both implementations expose the repository operations required by the application layer.
+
 ### File operations
 
 The filesystem adapters support creation, loading, saving and deletion.
 
-Saving uses temporary files and attempts atomic replacement when supported. A regular replacement fallback is used when atomic moves are unavailable.
+Saving uses temporary files and attempts atomic replacement when supported.
+
+A regular replacement fallback is used when atomic moves are unavailable.
 
 This reduces the risk of partially written files, but the fallback does not provide the same atomicity guarantee.
+
+Vault and metadata deletion are separate operations and are not guaranteed to be atomic as a pair.
+
+</details>
+
+<details>
+<summary>🖥️ Console application</summary>
+
+The command-line interface provides an interactive way to use the password manager without requiring a graphical interface.
+
+### Language selection
+
+The application supports:
+
+- English.
+- Spanish.
+
+The user selects the initial language when starting the application.
+
+The language can also be changed at runtime through the main menu.
+
+`MessageProvider` centralizes the translated messages used by the console components.
+
+### Main menu
+
+The main menu displays different options depending on whether vault files already exist.
+
+When no vault exists, the menu provides the option to create one.
+
+When a vault exists, the menu provides options to open or delete it.
+
+Password generation, language switching and application exit remain available.
+
+### Vault creation
+
+The vault creation workflow:
+
+1. Requests a master password.
+2. Allows automatic generation or manual creation.
+3. Validates manually entered passwords.
+4. Requires confirmation for manual creation.
+5. Creates the vault and its security metadata through the application service.
+
+The application prevents creating a new vault when vault data or metadata already exists.
+
+### Vault unlocking
+
+The vault opening workflow requests the master password.
+
+The application verifies the password against the stored metadata before deriving the encryption key.
+
+After successful authentication, the user can access the private password-space menu.
+
+### Private password-space menu
+
+The private menu provides access to saved credentials.
+
+Its current operations include:
+
+- Listing saved credentials.
+- Viewing an individual credential password.
+- Creating a credential.
+- Editing an existing credential.
+- Deleting a credential.
+- Returning to the main menu.
+
+The listing operation hides credential passwords by default.
+
+Individual password viewing is a separate operation, so passwords are not automatically displayed when listing credentials.
+
+### Credential creation
+
+The console allows the user to enter credential information and save it through the application layer.
+
+The encrypted repository handles persistence and encryption.
+
+### Credential editing
+
+The console allows the user to select an existing credential and update its information.
+
+The application service preserves the credential UUID and original creation timestamp when updating it.
+
+The workflow supports cancellation without applying unintended changes.
+
+### Credential deletion
+
+The console allows the user to select a saved credential for deletion.
+
+The operation requires explicit confirmation.
+
+The interface supports confirmation and cancellation in both English and Spanish.
+
+### Vault deletion
+
+The main menu provides a vault deletion workflow when a vault exists.
+
+The operation requires:
+
+- Explicit confirmation.
+- Master-password authentication.
+
+The application then coordinates deletion of the vault and its security metadata.
+
+### Input validation
+
+The console validates user input for menu options and supported operations.
+
+Invalid numeric input and unavailable menu options are handled without treating them as valid selections.
+
+Confirmation prompts support the appropriate responses for the selected language.
 
 </details>
 
@@ -327,31 +580,92 @@ Tests follow the **Arrange – Act – Assert (AAA)** pattern:
 
 The test suite covers the main domain, application, security, persistence and presentation components, including:
 
-- Domain model validation and defensive copying.
-- Vault creation, unlocking and authentication.
-- Application-level error handling and rollback scenarios.
+#### Domain
+
+- Domain model validation.
+- Credential creation and data validation.
+- Vault metadata validation.
+- Defensive copying of mutable arrays.
+
+#### Application services
+
+- Vault creation.
+- Vault unlocking and authentication.
+- Vault deletion.
+- Application-level error handling.
+- Rollback scenarios during vault creation.
 - Master-password generation and validation services.
-- Credential creation, deletion, lookup by UUID, retrieval of all credentials and updates.
-- Credential repository operations.
-- Master-key derivation and salt generation.
-- Password-verifier generation and verification.
+- Credential creation.
+- Credential deletion.
+- Credential lookup by UUID.
+- Retrieval of all credentials.
+- Credential updates.
+- Preservation of credential identity and creation timestamp.
+- Session locking and unlocking.
+
+#### Security
+
+- Master-key derivation.
+- Salt generation.
+- Password-verifier generation.
+- Password verification.
+- Domain separation for password verification.
 - Master-password validation.
 - Secure password generation.
 - Temporary sensitive-array cleanup.
 - AES-GCM encryption and decryption.
+
+#### Persistence
+
 - JSON serialization and deserialization.
-- Vault and metadata file operations.
-- Encrypted credential persistence and retrieval.
-- Session locking and unlocking.
-- Console language selection and runtime language switching.
+- Vault file operations.
+- Vault metadata file operations.
+- File creation and loading.
+- File deletion.
+- Temporary-file handling.
+- Encrypted credential persistence.
+- Credential retrieval and repository operations.
+- Credential update and deletion.
+
+#### Console presentation
+
+- Console language selection.
 - English and Spanish message retrieval.
+- Runtime language switching.
 - Main menu presentation.
-- Password generation console workflows and input validation.
-- Master-password menu and console workflows.
-- Manual master-password confirmation and validation feedback.
-- Main application menu navigation.
+- Dynamic menu options.
+- Password generation console workflows.
+- Password generation input validation.
+- Master-password menu navigation.
+- Master-password console workflows.
+- Manual master-password confirmation.
+- Master-password validation feedback.
+- Invalid menu input handling.
+
+#### Main application workflows
+
+`MainTest` covers the integrated console workflows, including:
+
+- Main menu navigation.
+- English and Spanish menu options.
+- Invalid menu selections.
+- Runtime language changes.
+- Master-password menu navigation and cancellation.
+- Vault creation and opening workflows.
+- Listing saved credentials without revealing their passwords.
+- Viewing an individual credential password.
+- Editing saved credentials.
+- Preserving existing data when an edit is cancelled.
+- Credential deletion with confirmation.
+- Credential deletion cancellation.
+- Invalid numeric input.
+- Vault deletion confirmation.
+- Master-password authentication during vault deletion.
+- Successful vault deletion.
 
 Filesystem tests use temporary directories to avoid modifying real user data.
+
+Console tests use controlled input and output streams and fictitious credential data.
 
 ### Running tests
 
@@ -402,6 +716,8 @@ The main guiding principles are:
 - Keep the domain independent of Flutter and Dart.
 - Isolate platform-specific storage and services.
 - Keep business and cryptographic logic outside the graphical interface.
+- Reuse application services wherever possible.
+- Avoid duplicating security-sensitive business logic in platform-specific interfaces.
 
 </details>
 
@@ -485,11 +801,14 @@ password-manager/
 │   │               └── presentation/
 │   │                   └── console/
 │   │                       ├── ConsoleMenu.java
+│   │                       ├── CredentialMenu.java
 │   │                       ├── Language.java
 │   │                       ├── LanguageSelector.java
+│   │                       ├── ManualMasterPasswordConsole.java
 │   │                       ├── MasterPasswordConsole.java
 │   │                       ├── MasterPasswordMenu.java
 │   │                       ├── MessageProvider.java
+│   │                       ├── PasswordSpaceMenu.java
 │   │                       └── PasswordGeneratorConsole.java
 │   │
 │   └── test/
@@ -500,10 +819,12 @@ password-manager/
 │                   ├── presentation/
 │                   │   └── console/
 │                   │       ├── ConsoleMenuTest.java
+│                   │       ├── CredentialConsoleTest.java
 │                   │       ├── LanguageSelectorTest.java
 │                   │       ├── MasterPasswordConsoleTest.java
 │                   │       ├── MasterPasswordMenuTest.java
 │                   │       ├── MessageProviderTest.java
+│                   │       ├── PasswordSpaceMenuTest.java
 │                   │       └── PasswordGeneratorConsoleTest.java
 │                   ├── domain/
 │                   │   └── model/
@@ -587,11 +908,30 @@ mvn exec:java -Dexec.mainClass="com.passwordmanager.Main"
 
 The console supports English and Spanish, including initial language selection and runtime language switching.
 
-The main menu provides access to password generation and master-password creation.
+The main menu provides access to:
 
-The master-password workflow allows users to generate a password automatically or enter one manually, confirm it and receive validation feedback.
+- Creating a password vault when one does not exist.
+- Opening an existing vault.
+- Deleting an existing vault.
+- Generating passwords.
+- Changing the console language.
+- Exiting the application.
 
-Vault creation and unlocking through the complete console workflow, as well as credential management through the console, are still under development.
+When creating a vault, the user can generate a master password automatically or enter one manually.
+
+Manual master-password creation requires confirmation and validation.
+
+When opening a vault, the application authenticates the master password before deriving the encryption key and creating an unlocked session.
+
+After unlocking the vault, the private password-space menu provides access to saved credentials.
+
+The private menu supports listing credentials, viewing individual passwords, creating credentials, editing existing entries and deleting credentials.
+
+Credential passwords are hidden in the standard listing and must be requested individually.
+
+Credential deletion and vault deletion require explicit confirmation.
+
+Vault deletion also requires master-password authentication.
 
 ---
 
@@ -602,39 +942,67 @@ The project is being developed incrementally, following a security-first approac
 <details>
 <summary>✅ Completed work</summary>
 
+### Project foundation
+
 - [x] Configure Java and Maven.
 - [x] Establish the Clean Architecture package structure.
 - [x] Implement domain models and repository contracts.
 - [x] Define application ports and services.
-- [x] Implement vault and metadata file storage.
-- [x] Implement JSON serialization with Jackson.
-- [x] Implement encrypted credential persistence.
+- [x] Configure dependency management.
+
+### Security and cryptography
+
 - [x] Implement AES-256-GCM authenticated encryption.
 - [x] Implement PBKDF2-HMAC-SHA-256 master-key derivation.
+- [x] Implement secure salt generation.
 - [x] Implement password-verifier generation and verification.
 - [x] Introduce domain separation for password verification.
-- [x] Implement vault creation and cryptographic metadata persistence.
-- [x] Implement compensating rollback when vault creation fails.
-- [x] Implement master-password authentication against stored metadata.
 - [x] Implement master-password validation.
 - [x] Implement master-password generation service.
 - [x] Implement secure password generation using `SecureRandom`.
 - [x] Define application ports for master-password generation and validation.
+- [x] Implement credential encryption and decryption.
+- [x] Implement sensitive-array cleanup where possible.
+
+### Vault and session management
+
+- [x] Implement vault and metadata file storage.
+- [x] Implement JSON serialization with Jackson.
+- [x] Implement vault creation and cryptographic metadata persistence.
+- [x] Implement compensating rollback when vault creation fails.
+- [x] Implement master-password authentication against stored metadata.
 - [x] Implement vault unlocking and session creation after authentication.
 - [x] Implement vault locking and session management.
+- [x] Prevent vault creation when vault data or metadata already exists.
 - [x] Implement vault and metadata deletion operations.
-- [x] Implement credential repository save, retrieval, search and deletion operations.
-- [x] Implement credential creation and deletion services.
-- [x] Implement credential lookup by UUID.
+- [x] Require authentication before vault deletion.
+
+### Credential management
+
+- [x] Implement encrypted credential persistence.
+- [x] Implement credential repository save operations.
+- [x] Implement credential retrieval.
+- [x] Implement credential search by UUID.
+- [x] Implement credential deletion operations.
+- [x] Implement credential creation service.
+- [x] Implement credential deletion service.
+- [x] Implement credential lookup by UUID service.
 - [x] Implement service for retrieving all credentials.
 - [x] Implement credential update service.
-- [x] Add unit tests for implemented components.
+- [x] Preserve credential UUID and original creation timestamp during updates.
+
+### Console foundation
+
 - [x] Create the console presentation package.
 - [x] Implement the `Language` enum.
 - [x] Implement centralized English and Spanish translations.
 - [x] Implement the initial console language selector.
 - [x] Implement the translated main console menu.
 - [x] Implement runtime language switching.
+- [x] Implement dynamic main-menu options based on vault existence.
+
+### Password generation and master-password workflows
+
 - [x] Implement the console password generator.
 - [x] Integrate password generation into `Main`.
 - [x] Implement the master-password menu.
@@ -643,22 +1011,73 @@ The project is being developed incrementally, following a security-first approac
 - [x] Display master-password requirements in the console.
 - [x] Implement detailed master-password validation feedback.
 - [x] Integrate master-password workflows into `Main`.
-- [x] Add unit tests for console components and menu navigation.
+
+### Vault console workflows
+
+- [x] Implement vault creation through the console.
+- [x] Implement vault opening and unlocking through the console.
+- [x] Authenticate the master password before accessing the private password space.
+- [x] Implement vault deletion through the console.
+- [x] Require explicit confirmation before vault deletion.
+- [x] Require master-password authentication before vault deletion.
+
+### Credential console workflows
+
+- [x] Implement the private password-space menu.
+- [x] Implement saved credential listing.
+- [x] Hide credential passwords in the standard listing.
+- [x] Implement individual credential password viewing.
+- [x] Implement credential creation through the console.
+- [x] Implement credential editing through the console.
+- [x] Preserve existing credential data when editing is cancelled.
+- [x] Implement credential deletion through the console.
+- [x] Require explicit confirmation before credential deletion.
+- [x] Support returning from the private menu to the main menu.
+
+### Testing
+
+- [x] Add unit tests for domain models.
+- [x] Add unit tests for application services.
+- [x] Add unit tests for security components.
+- [x] Add unit tests for persistence components.
+- [x] Add unit tests for console components.
+- [x] Add tests for English and Spanish menu workflows.
+- [x] Add tests for invalid console input.
+- [x] Add tests for vault creation, unlocking and deletion workflows.
+- [x] Add tests for credential listing and individual password viewing.
+- [x] Add tests for credential creation, editing and deletion workflows.
+- [x] Add tests for confirmation and cancellation scenarios.
+- [x] Add integrated console tests through `MainTest`.
 
 </details>
 
 <details>
 <summary>🚧 Current and planned work</summary>
 
-### Application and user interface
+### Application improvements
 
-- [ ] Complete the console vault-creation workflow and connect it to persistent storage.
-- [ ] Complete the console vault-unlocking workflow.
-- [ ] Implement the private password-space menu.
-- [ ] Add credential viewing, creation, update and deletion workflows.
-- [ ] Implement password-space deletion with authentication and confirmation.
-- [ ] Improve console input validation and error handling.
-- [ ] Complete end-to-end console workflow testing.
+- [ ] Review application-level error handling and recovery scenarios.
+- [ ] Improve handling of incomplete vault and metadata deletion.
+- [ ] Review cancellation and input-validation behavior across all console workflows.
+- [ ] Improve user-facing error messages.
+- [ ] Review session lifecycle and locking behavior.
+
+### Security hardening
+
+- [ ] Perform an independent security review.
+- [ ] Review sensitive-data lifecycle management.
+- [ ] Review cryptographic configuration and implementation.
+- [ ] Evaluate secure memory handling limitations in Java.
+- [ ] Evaluate backup and recovery mechanisms.
+- [ ] Document security assumptions and limitations.
+
+### Testing and quality
+
+- [ ] Expand integration testing.
+- [ ] Add further failure-scenario coverage.
+- [ ] Review edge cases in filesystem operations.
+- [ ] Improve test documentation.
+- [ ] Maintain automated build and test validation.
 
 ### Cross-platform development
 
@@ -666,15 +1085,15 @@ The project is being developed incrementally, following a security-first approac
 - [ ] Design the shared desktop and mobile interface.
 - [ ] Evaluate platform-specific secure storage.
 - [ ] Implement desktop and mobile platform support.
+- [ ] Validate application behavior across target operating systems.
 
-### Hardening and release preparation
+### Release preparation
 
-- [ ] Perform an independent security review.
-- [ ] Review sensitive-data lifecycle management.
-- [ ] Implement backup and recovery workflows.
-- [ ] Improve error handling and logging.
-- [ ] Expand integration testing.
-- [ ] Prepare production documentation.
+- [ ] Review project documentation.
+- [ ] Define a production-oriented release process.
+- [ ] Prepare installation and distribution workflows.
+- [ ] Review licensing.
+- [ ] Complete an independent security assessment before considering production use.
 
 </details>
 
@@ -688,7 +1107,9 @@ It is **not a production-ready password manager**.
 
 Do not use it to store real passwords, financial information or other sensitive data.
 
-Its authentication workflow, security mechanisms and platform integrations require further development, testing and independent security review.
+Although the project includes encryption, password verification, master-password authentication and encrypted credential persistence, these features do not constitute an independent security certification.
+
+Its authentication workflow, security mechanisms, error recovery and platform integrations require further development, testing and independent security review.
 
 ---
 
