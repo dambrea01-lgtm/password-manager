@@ -75,7 +75,7 @@ The following screenshots illustrate the application running in the IntelliJ IDE
 
 ![Password Manager main menu](./images/main-menu.png)
 
-### Private password-space menu
+### Password space menu
 
 ![Password space menu](./images/password-space-menu.png)
 
@@ -91,30 +91,35 @@ The following screenshots illustrate the application running in the IntelliJ IDE
 
 ## 🔒 Security design
 
-Security is a central consideration in the application architecture.
+Security is a central consideration in the application's architecture. The vault uses authenticated encryption, password-based key derivation, and a separate master-password verification mechanism.
 
 ### Credential encryption
 
-- AES-256-GCM authenticated encryption.
+The application uses **AES-256-GCM** (Advanced Encryption Standard with a 256-bit key in Galois/Counter Mode).
+
+This provides:
+
+- 256-bit encryption keys.
 - Unique random 12-byte initialization vectors for encryption operations.
-- Encrypted credential data stored in the vault.
-- Authentication and integrity protection provided by GCM.
+- Authenticated encryption.
+- Confidentiality and integrity protection for encrypted credential data.
 
 ### Master-key derivation
 
-The application derives a 256-bit encryption key from the master password using PBKDF2-HMAC-SHA-256.
+The encryption key is derived from the master password using **PBKDF2-HMAC-SHA-256**.
 
-Current configuration:
-
-- 600,000 iterations.
-- 16-byte random salt.
-- 256-bit derived key.
+| Parameter | Configuration |
+|---|---|
+| Key derivation algorithm | PBKDF2-HMAC-SHA-256 |
+| Iterations | 600,000 |
+| Salt length | 16 bytes |
+| Derived key length | 256 bits |
 
 The salt is generated during vault creation and reused when unlocking the same vault.
 
-### Password verification
+### Master-password verification
 
-A separate password-verifier mechanism is used to authenticate the master password.
+A separate password-verifier mechanism authenticates the master password before the encryption key is derived.
 
 It uses:
 
@@ -123,9 +128,7 @@ It uses:
 - 256-bit verifier output.
 - A dedicated domain-separation label.
 
-The stored verifier is checked before deriving the master encryption key.
-
-The original master password is not persisted. Password verification uses a constant-time comparison mechanism provided by Java's `MessageDigest.isEqual()`.
+The original master password is never persisted. Verification uses Java's `MessageDigest.isEqual()` for constant-time comparison.
 
 ### Master-password validation
 
@@ -138,9 +141,7 @@ Manually created master passwords must satisfy the following requirements:
 - At least one symbol.
 - No leading or trailing whitespace.
 
-Internal whitespace is permitted.
-
-Manual creation also requires password confirmation.
+Internal whitespace is permitted. Manual creation also requires password confirmation.
 
 ### Sensitive-data handling
 
@@ -154,11 +155,14 @@ The application applies defensive practices where possible:
 
 These practices reduce unnecessary exposure but cannot guarantee complete removal of sensitive information from Java memory.
 
-### Vault deletion
+<details>
+<summary>Vault deletion and filesystem considerations</summary>
 
 Deleting a vault requires explicit user confirmation and successful master-password authentication.
 
 Vault data and security metadata are stored separately. Their deletion is not an atomic filesystem transaction. A filesystem failure during deletion may leave an incomplete state requiring manual recovery.
+
+</details>
 
 ---
 
@@ -166,19 +170,14 @@ Vault data and security metadata are stored separately. Their deletion is not an
 
 The project follows **Clean Architecture**, separating business rules, application workflows, technical implementations, and user interaction.
 
-| Directory | Responsibility |
+| Layer | Responsibility |
 |---|---|
-| `domain/model` | Core business models and validation. |
-| `domain/repository` | Repository contracts. |
-| `application/service` | Application services and use cases. |
-| `application/port` | Abstractions required by application services. |
-| `infrastructure/persistence` | JSON serialization, vault storage, and repositories. |
-| `infrastructure/security` | Cryptographic operations, password generation, and verification. |
-| `presentation/console` | Console menus, language selection, and user interaction. |
+| Domain | Core business models, validation, and repository contracts. |
+| Application | Application services and use cases. |
+| Infrastructure | Persistence, cryptographic implementations, and technical dependencies. |
+| Presentation | Console menus, language selection, and user interaction. |
 
-The application layer depends on abstractions rather than concrete infrastructure implementations.
-
-This separation improves maintainability and allows application services to be tested independently.
+The application layer depends on abstractions rather than concrete infrastructure implementations. This separation improves maintainability and allows application services to be tested independently.
 
 ### Simplified project structure
 
@@ -196,7 +195,7 @@ password-manager/
 └── README.es.md
 ```
 
-This is a simplified representation of the project structure. Individual packages and directories may evolve in future versions.
+This is a simplified representation of the project structure.
 
 ---
 
@@ -206,31 +205,29 @@ The application uses Jackson for JSON serialization and file-based persistence.
 
 Two separate files are used:
 
-**Vault file**
+- **Vault file:** Stores the vault structure and encrypted credential entries.
+- **Vault metadata file:** Stores the master-key derivation salt and password-verifier value.
 
-- Stores the vault structure.
-- Contains encrypted credential entries.
-- Stores the information required by the vault format.
+The metadata file does not store the original master password or the derived encryption key.
 
-**Vault metadata file**
+Credential persistence is handled by `EncryptedCredentialRepository`, which supports saving, retrieving, searching by UUID, updating, and deleting credentials.
 
-- Stores the master-key derivation salt.
-- Stores the password-verifier value.
-- Does not store the original master password or derived encryption key.
+<details>
+<summary>File storage implementation</summary>
 
-Credential persistence is handled by `EncryptedCredentialRepository`.
+File storage uses temporary files and attempts atomic replacement when supported by the filesystem.
 
-The repository supports saving, retrieving, searching by UUID, updating, and deleting credentials.
-
-File storage uses temporary files and attempts atomic replacement when supported by the filesystem. A regular replacement fallback is used when atomic moves are unavailable.
+A regular replacement fallback is used when atomic moves are unavailable.
 
 The use of temporary files does not make every filesystem operation atomic.
+
+</details>
 
 ---
 
 ## 🧪 Testing
 
-The project uses **JUnit 5** for unit tests and component-level testing.
+The project uses **JUnit 5** for unit tests, component-level tests, and application integration tests.
 
 Tests follow the Arrange – Act – Assert (AAA) pattern.
 
@@ -336,22 +333,6 @@ The main menu provides access to:
 - Exiting the application.
 
 After successfully unlocking a vault, the user can access the private password-space menu to manage saved credentials.
-
----
-
-## 📌 Version scope and future development
-
-Version `v0.1.0` establishes the functional Java application core and its interactive bilingual console.
-
-The next development stages are planned as follows:
-
-| Version | Planned direction |
-|---|---|
-| `v0.1.0` | Initial Java console application and core password-management workflows. |
-| `v0.2.0` | Enhanced CLI presentation, independent application execution, and executable packaging. |
-| `v0.3.0` | Flutter-based graphical interface and cross-platform development. |
-
-These are development goals, not features included in this release.
 
 ---
 
