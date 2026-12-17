@@ -141,6 +141,12 @@ class VaultServiceTest {
 
         private int createEmptyVaultCallCount;
 
+        // Stores an optional exception to simulate a vault deletion failure.
+        private IOException deletionException;
+
+        // Counts how many times vault deletion is requested.
+        private int deleteCallCount;
+
         @Override
         public boolean exists() {
 
@@ -167,8 +173,27 @@ class VaultServiceTest {
             savedSalt = salt.clone();
         }
 
+        /**
+         * Simulates deleting the vault from persistent storage.
+         *
+         * <p>The method records each deletion request and can simulate
+         * an I/O failure when a deletion exception has been configured.</p>
+         *
+         * <p>The vault state is modified only after the deletion
+         * operation completes successfully.</p>
+         *
+         * @throws IOException if a simulated deletion error occurs
+         */
         @Override
         public void delete() throws IOException {
+
+            // Record the deletion request.
+            deleteCallCount++;
+
+            // Simulate a deletion failure when an exception is configured.
+            if (deletionException != null) {
+                throw deletionException;
+            }
 
             // Mark the vault as deleted.
             vaultExists = false;

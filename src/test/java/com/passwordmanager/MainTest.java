@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import java.util.Arrays;
 import java.util.List;
+import java.nio.file.Files;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -948,6 +949,185 @@ class MainTest {
             }
         }
     }
+
+
+    /**
+     * Verifies that the password space remains intact when the user
+     * cancels its permanent deletion in English.
+     *
+     * <p>Arrange: Create a vault containing fictitious credentials
+     * and simulate declining the deletion confirmation.</p>
+     *
+     * <p>Act: Run the application and select the deletion option.</p>
+     *
+     * <p>Assert: Verify that both vault files still exist and that
+     * the cancellation message is displayed.</p>
+     */
+    @Test
+    void shouldPreservePasswordSpaceWhenUserCancelsDeletionInEnglish() {
+
+        // Arrange
+        createVaultWithCredentials();
+
+        String simulatedInput =
+                "1\n" // Select English.
+                        + "5\n" // Select Delete my password space.
+                        + "N\n" // Cancel permanent deletion.
+                        + "0\n"; // Exit the application.
+
+        System.setIn(new ByteArrayInputStream(
+                simulatedInput.getBytes(StandardCharsets.UTF_8)
+        ));
+
+        // Act
+        Main.run(vaultFilePath, vaultMetadataFilePath);
+
+        String displayedOutput =
+                outputStream.toString(StandardCharsets.UTF_8);
+
+        // Assert
+        assertTrue(Files.exists(vaultFilePath));
+        assertTrue(Files.exists(vaultMetadataFilePath));
+
+        assertTrue(displayedOutput.contains(
+                "Password space deletion cancelled."
+        ));
+    }
+
+    /**
+     * Verifies that the password space remains intact when the user
+     * cancels its permanent deletion in Spanish.
+     *
+     * <p>Arrange: Create a vault containing fictitious credentials
+     * and simulate declining the deletion confirmation.</p>
+     *
+     * <p>Act: Run the application using the Spanish language.</p>
+     *
+     * <p>Assert: Verify that both vault files still exist and that
+     * the Spanish cancellation message is displayed.</p>
+     */
+    @Test
+    void shouldPreservePasswordSpaceWhenUserCancelsDeletionInSpanish() {
+
+        // Arrange
+        createVaultWithCredentials();
+
+        String simulatedInput =
+                "2\n" // Select Spanish.
+                        + "5\n" // Select Delete my password space.
+                        + "N\n" // Cancel permanent deletion.
+                        + "0\n"; // Exit the application.
+
+        System.setIn(new ByteArrayInputStream(
+                simulatedInput.getBytes(StandardCharsets.UTF_8)
+        ));
+
+        // Act
+        Main.run(vaultFilePath, vaultMetadataFilePath);
+
+        String displayedOutput =
+                outputStream.toString(StandardCharsets.UTF_8);
+
+        // Assert
+        assertTrue(Files.exists(vaultFilePath));
+        assertTrue(Files.exists(vaultMetadataFilePath));
+
+        assertTrue(displayedOutput.contains(
+                "Eliminación del espacio de contraseñas cancelada."
+        ));
+    }
+
+    /**
+     * Verifies that the password space is preserved when the user
+     * confirms deletion but enters an incorrect master password.
+     *
+     * <p>Arrange: Create a vault containing fictitious credentials
+     * and simulate entering an incorrect master password.</p>
+     *
+     * <p>Act: Run the application and attempt to delete the vault.</p>
+     *
+     * <p>Assert: Verify that both vault files still exist and that
+     * the incorrect password message is displayed.</p>
+     */
+    @Test
+    void shouldPreservePasswordSpaceWhenMasterPasswordIsIncorrect() {
+
+        // Arrange
+        createVaultWithCredentials();
+
+        String simulatedInput =
+                "1\n" // Select English.
+                        + "5\n" // Select Delete my password space.
+                        + "Y\n" // Confirm permanent deletion.
+                        + "IncorrectMasterPassword2026!\n"
+                        + "0\n"; // Exit the application.
+
+        System.setIn(new ByteArrayInputStream(
+                simulatedInput.getBytes(StandardCharsets.UTF_8)
+        ));
+
+        // Act
+        Main.run(vaultFilePath, vaultMetadataFilePath);
+
+        String displayedOutput =
+                outputStream.toString(StandardCharsets.UTF_8);
+
+        // Assert
+        assertTrue(Files.exists(vaultFilePath));
+        assertTrue(Files.exists(vaultMetadataFilePath));
+
+        assertTrue(displayedOutput.contains(
+                "Incorrect master password."
+        ));
+    }
+
+    /**
+     * Verifies that the user can permanently delete the entire password space
+     * after confirming the operation and entering the correct master password.
+     *
+     * <p>Arrange: Create a vault containing fictitious credentials.</p>
+     *
+     * <p>Act: Run the application, confirm deletion and authenticate
+     * using the correct master password.</p>
+     *
+     * <p>Assert: Verify that both vault files have been deleted and
+     * that the success message is displayed.</p>
+     */
+    @Test
+    void shouldDeletePasswordSpaceWhenUserConfirmsWithCorrectMasterPassword() {
+
+        // Arrange
+        createVaultWithCredentials();
+
+        assertTrue(Files.exists(vaultFilePath));
+        assertTrue(Files.exists(vaultMetadataFilePath));
+
+        String simulatedInput =
+                "1\n" // Select English.
+                        + "5\n" // Select Delete my password space.
+                        + "Y\n" // Confirm permanent deletion.
+                        + "TestMasterPassword2026!\n"
+                        + "0\n"; // Exit the application.
+
+        System.setIn(new ByteArrayInputStream(
+                simulatedInput.getBytes(StandardCharsets.UTF_8)
+        ));
+
+        // Act
+        Main.run(vaultFilePath, vaultMetadataFilePath);
+
+        String displayedOutput =
+                outputStream.toString(StandardCharsets.UTF_8);
+
+        // Assert
+        assertFalse(Files.exists(vaultFilePath));
+        assertFalse(Files.exists(vaultMetadataFilePath));
+
+        assertTrue(displayedOutput.contains(
+                "Your password space has been deleted successfully."
+        ));
+    }
+
 
 
 

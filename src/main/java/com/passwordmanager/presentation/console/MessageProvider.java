@@ -493,6 +493,26 @@ public class MessageProvider {
                 case SPANISH -> "No se pudo eliminar la credencial.";
             };
 
+            // Password space deletion messages.
+            case "confirm_vault_deletion" -> switch (language) {
+                case ENGLISH ->
+                        "Are you sure you want to permanently delete your entire password space and all your saved passwords? (Y/N)";
+                case SPANISH ->
+                        "¿Estás seguro de que quieres eliminar permanentemente tu espacio de contraseñas y todas las contraseñas guardadas? (S/N)";
+            };
+
+            case "vault_deletion_cancelled" -> switch (language) {
+                case ENGLISH -> "Password space deletion cancelled.";
+                case SPANISH -> "Eliminación del espacio de contraseñas cancelada.";
+            };
+
+            case "vault_deleted" -> switch (language) {
+                case ENGLISH ->
+                        "Your password space has been deleted successfully. You can create a new one whenever you want.";
+                case SPANISH ->
+                        "Tu espacio de contraseñas se ha eliminado correctamente. Ya puedes crear otro cuando quieras.";
+            };
+
             default -> throw new IllegalArgumentException(
                     "Unknown message key: " + key
             );

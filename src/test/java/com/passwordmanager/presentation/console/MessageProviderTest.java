@@ -1833,5 +1833,89 @@ class MessageProviderTest {
         assertEquals("No se pudo eliminar la credencial.", message);
     }
 
+    @Test
+    void shouldReturnVaultDeletionConfirmationMessageInEnglish() {
+        // Arrange
+        MessageProvider messageProvider =
+                new MessageProvider(Language.ENGLISH);
+
+        // Act
+        String message =
+                messageProvider.getMessage("confirm_vault_deletion");
+
+        // Assert
+        assertEquals(
+                "Are you sure you want to permanently delete your entire password space and all your saved passwords? (Y/N)",
+                message
+        );
+    }
+
+    @Test
+    void shouldReturnVaultDeletionConfirmationMessageInSpanish() {
+        // Arrange
+        MessageProvider messageProvider =
+                new MessageProvider(Language.SPANISH);
+
+        // Act
+        String message =
+                messageProvider.getMessage("confirm_vault_deletion");
+
+        // Assert
+        assertEquals(
+                "¿Estás seguro de que quieres eliminar permanentemente tu espacio de contraseñas y todas las contraseñas guardadas? (S/N)",
+                message
+        );
+    }
+
+    @Test
+    void shouldReturnVaultDeletionCancelledMessageInEnglishAndSpanish() {
+        // Arrange
+        MessageProvider englishMessageProvider =
+                new MessageProvider(Language.ENGLISH);
+        MessageProvider spanishMessageProvider =
+                new MessageProvider(Language.SPANISH);
+
+        // Act
+        String englishMessage =
+                englishMessageProvider.getMessage("vault_deletion_cancelled");
+        String spanishMessage =
+                spanishMessageProvider.getMessage("vault_deletion_cancelled");
+
+        // Assert
+        assertEquals(
+                "Password space deletion cancelled.",
+                englishMessage
+        );
+        assertEquals(
+                "Eliminación del espacio de contraseñas cancelada.",
+                spanishMessage
+        );
+    }
+
+    @Test
+    void shouldReturnVaultDeletedMessageInEnglishAndSpanish() {
+        // Arrange
+        MessageProvider englishMessageProvider =
+                new MessageProvider(Language.ENGLISH);
+        MessageProvider spanishMessageProvider =
+                new MessageProvider(Language.SPANISH);
+
+        // Act
+        String englishMessage =
+                englishMessageProvider.getMessage("vault_deleted");
+        String spanishMessage =
+                spanishMessageProvider.getMessage("vault_deleted");
+
+        // Assert
+        assertEquals(
+                "Your password space has been deleted successfully. You can create a new one whenever you want.",
+                englishMessage
+        );
+        assertEquals(
+                "Tu espacio de contraseñas se ha eliminado correctamente. Ya puedes crear otro cuando quieras.",
+                spanishMessage
+        );
+    }
+
 
 }

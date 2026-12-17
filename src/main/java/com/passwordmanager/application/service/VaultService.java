@@ -502,4 +502,66 @@ public class VaultService {
         }
     }
 
+    /**
+     * Deletes the password vault after successfully authenticating
+     * the master password.
+     *
+     * <p>The vault file is deleted first, followed by its metadata.
+     * This order ensures that the encrypted credential data is
+     * removed before the authentication metadata.</p>
+     *
+     * <p>If deleting the metadata fails after the vault file has
+     * already been deleted, the operation cannot be rolled back.
+     * An exception is therefore thrown to indicate that the vault
+     * data was deleted but metadata cleanup remains incomplete.</p>
+     *
+     * @param masterPassword the master password used to authenticate
+     *                       the deletion request
+     * @throws IllegalStateException if the vault does not exist
+     *                                or authentication fails
+     * @throws UncheckedIOException if an I/O error occurs while
+     *                              deleting the vault or its metadata
+     */
+    public void deleteVault(char[] masterPassword) {
+
+        // Authenticate the master password and create a temporary
+        // unlocked session before performing any deletion.
+        VaultSession session = unlockVault(masterPassword);
+
+        try {
+
+            // Delete the encrypted vault data first.
+            vaultStorage.delete();
+
+            try {
+
+                // Delete the authentication metadata after the
+                // encrypted vault file has been successfully deleted.
+                vaultMetadataStorage.delete();
+
+            } catch (IOException exception) {
+
+                // The vault data is already gone, but its metadata
+                // could not be deleted. This is a partial deletion.
+                throw new UncheckedIOException(
+                        "Vault data was deleted, but vault metadata could not be deleted.",
+                        exception
+                );
+            }
+
+        } catch (IOException exception) {
+
+            // Wrap any I/O error that occurs while deleting the vault.
+            throw new UncheckedIOException(
+                    "Failed to delete the vault.",
+                    exception
+            );
+
+        } finally {
+
+            // Lock the temporary session and discard its master key.
+            session.lock();
+        }
+    }
+
 }

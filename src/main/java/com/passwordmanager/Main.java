@@ -378,6 +378,13 @@ public class Main {
                                 new ConsoleMenu(scanner, messageProvider);
                     }
 
+                    // Option 5 allows the user to permanently delete the password space.
+                    case "5" -> deletePasswordSpace(
+                            scanner,
+                            messageProvider,
+                            vaultService
+                    );
+
                     // Handle invalid menu selections.
                     default -> System.out.println(
                             messageProvider.getMessage("invalid_option")
@@ -1179,6 +1186,106 @@ public class Main {
             System.out.println(
                     messageProvider.getMessage("credential_not_found")
             );
+        }
+    }
+
+    /**
+     * Deletes the entire password space after explicit user confirmation
+     * and successful master password authentication.
+     *
+     * <p>The user must first confirm the permanent deletion.
+     * If the operation is confirmed, the existing master password
+     * is requested and verified by {@link VaultService}.</p>
+     *
+     * <p>If authentication succeeds, the vault and its metadata
+     * are deleted. The operation cannot be undone.</p>
+     *
+     * @param scanner shared scanner used to read console input
+     * @param messageProvider provider of translated console messages
+     * @param vaultService application service responsible for vault operations
+     */
+    private static void deletePasswordSpace(
+            Scanner scanner,
+            MessageProvider messageProvider,
+            VaultService vaultService
+    ) {
+
+        // Display the permanent deletion warning.
+        System.out.println(
+                messageProvider.getMessage("confirm_vault_deletion")
+        );
+
+        // Read and normalize the user's confirmation.
+        String confirmation = scanner.nextLine().trim();
+
+        // Accept Y in English and S in Spanish.
+        boolean deletionConfirmed =
+                confirmation.equalsIgnoreCase("Y")
+                        || confirmation.equalsIgnoreCase("S");
+
+        // Cancel the operation unless the user explicitly confirms.
+        if (!deletionConfirmed) {
+
+            System.out.println(
+                    messageProvider.getMessage("vault_deletion_cancelled")
+            );
+
+            return;
+        }
+
+        // Create the password generator required by MasterPasswordService.
+        PasswordGenerator passwordGenerator =
+                new PasswordGenerator(new SecureRandom());
+
+        // Create the service responsible for master password operations.
+        MasterPasswordService masterPasswordService =
+                new MasterPasswordService(
+                        passwordGenerator,
+                        new MasterPasswordValidator()
+                );
+
+        // Create the console component responsible for reading
+        // the existing master password.
+        MasterPasswordConsole masterPasswordConsole =
+                new MasterPasswordConsole(
+                        scanner,
+                        messageProvider,
+                        masterPasswordService
+                );
+
+        // Request the existing master password.
+        char[] masterPassword =
+                masterPasswordConsole.requestExistingMasterPassword();
+
+        try {
+
+            // Authenticate the user and permanently delete the password space.
+            vaultService.deleteVault(masterPassword);
+
+            // Display the successful deletion message.
+            System.out.println(
+                    messageProvider.getMessage("vault_deleted")
+            );
+
+        } catch (IllegalStateException exception) {
+
+            // Handle an incorrect master password.
+            if ("Incorrect master password.".equals(exception.getMessage())) {
+
+                System.out.println(
+                        messageProvider.getMessage("incorrect_master_password")
+                );
+
+            } else {
+
+                // Propagate unexpected application errors.
+                throw exception;
+            }
+
+        } finally {
+
+            // Clear the password array after its use.
+            Arrays.fill(masterPassword, '\0');
         }
     }
 
