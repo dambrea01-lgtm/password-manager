@@ -12,11 +12,27 @@
 
 Password Manager v0.2.0 is the next development stage of the project.
 
-While v0.1.0 introduced a functional command-line password manager, this release aims to transform it into a desktop application with a graphical user interface built with JavaFX.
+While v0.1.0 introduced a functional command-line password manager, v0.2.0 aims to transform it into a desktop application with a graphical user interface built with JavaFX.
 
-The main goals are to provide a more accessible experience, support multiple independent password spaces, introduce additional password management features and distribute the application as a standalone executable.
+The main objectives are to provide a more accessible experience, support multiple independent password spaces, introduce additional password management features and distribute the application as a standalone executable.
 
 **Version status:** In development.
+
+### Current implementation status
+
+The initial JavaFX integration and main application screen have been implemented.
+
+Completed work includes:
+
+- JavaFX 21.0.6 integration with Maven.
+- JavaFX application entry point.
+- Initial main window implemented with FXML.
+- Main controller connected to the application service layer.
+- Application dependency creation through `ApplicationFactory`.
+- Initial controller unit tests using JUnit 5.
+- Successful execution of the complete Maven verification lifecycle.
+
+Multiple password spaces, credential management screens, additional features and standalone packaging remain under development.
 
 ## 2. Main objectives
 
@@ -35,6 +51,8 @@ The planned interface will include:
 - Mouse and keyboard interaction.
 - A consistent visual design across application screens.
 
+The initial main window and its controller have been implemented. Credential management screens and the remaining interface components are still pending.
+
 The presentation layer will remain separate from business rules and application functionality.
 
 ### Multiple password spaces
@@ -43,7 +61,9 @@ Extend the current single-space implementation to support multiple independent p
 
 Users should be able to create, identify, select, unlock, lock and delete individual spaces. Each space must maintain appropriate separation of its credentials and authentication data.
 
-The storage structure, identification mechanism, authentication model and migration strategy will be defined before implementation. Compatibility with existing v0.1.0 data will be evaluated rather than assumed.
+The storage structure, identification mechanism, authentication model and migration strategy will be defined before implementation.
+
+Compatibility with existing v0.1.0 data will be evaluated rather than assumed.
 
 ### Additional password management features
 
@@ -78,29 +98,33 @@ Supported operating systems and distribution formats will be determined during i
 | Technology | Purpose |
 |---|---|
 | Java 17 | Main programming language |
-| JavaFX | Desktop graphical user interface |
-| Maven | Dependency and build management |
-| JUnit 5 | Automated testing |
-| Jackson | JSON serialization and deserialization |
+| JavaFX 21.0.6 | Desktop graphical user interface |
+| FXML | JavaFX view definition |
+| Maven 3.8.6 | Dependency and build management |
+| JUnit 5.10.2 | Automated testing |
+| Jackson 2.20.1 | JSON serialization and deserialization |
 | Java Cryptography APIs | Encryption, key derivation and secure random generation |
 | Git | Version control |
 | GitHub | Source code hosting and release management |
 | `jpackage` | Standalone application packaging (under evaluation) |
 
-JavaFX dependencies and versions will be selected and configured during the initial implementation stage.
+JavaFX dependencies have been configured through Maven, including JavaFX Controls and FXML support.
 
 ## 4. Architecture and design principles
 
-The project will continue following Clean Architecture principles.
+The project continues following Clean Architecture principles.
 
-The graphical interface must not contain business rules or directly implement cryptographic operations. JavaFX controllers and views will communicate with the application layer, keeping persistence and cryptographic implementations behind the appropriate boundaries.
+The graphical interface must not contain business rules or directly implement cryptographic operations. JavaFX controllers and views communicate with the application layer, keeping persistence and cryptographic implementations behind the appropriate boundaries.
 
-The main responsibilities will remain:
+The main responsibilities remain:
 
 - **Domain:** Core models, business rules and repository contracts.
-- **Application:** Use cases and application services.
+- **Application:** Use cases, application services and ports.
 - **Infrastructure:** Persistence, cryptography and external technical implementations.
 - **Presentation:** JavaFX views, controllers and user interaction.
+- **Configuration:** Application dependency creation and wiring.
+
+The JavaFX application entry point initializes the application dependencies and provides the required application service to the presentation layer.
 
 Existing domain and application functionality should be reused wherever possible.
 
@@ -124,20 +148,58 @@ New functionality must not weaken the existing security model. Security-related 
 
 ## 6. Development roadmap
 
-The planned development stages are:
+The development stages are organized as follows:
 
-1. **Architecture and JavaFX integration:** Review the existing architecture, configure JavaFX, establish the desktop entry point and connect the interface to application services.
-2. **Multiple password spaces:** Define the domain model, storage and identification strategy, authentication and session management; implement the space lifecycle and evaluate v0.1.0 data compatibility.
-3. **Desktop interface:** Build the main window, navigation, password-space screens and credential management forms; integrate password generation and user feedback.
-4. **Additional features:** Prioritize selected improvements and implement the corresponding tests.
-5. **Packaging and distribution:** Configure packaging, generate standalone packages and test the application outside the IDE.
-6. **Final validation and release:** Run automated and manual tests, review security-sensitive functionality, update documentation and prepare the v0.2.0 release.
+| Stage | Description | Status |
+|---|---|---|
+| 1 | Architecture review and JavaFX integration | Completed |
+| 2 | Initial JavaFX application window and controller integration | Completed |
+| 3 | Multiple password spaces and authentication lifecycle | Pending |
+| 4 | Credential management screens and navigation | Pending |
+| 5 | Additional password management features | Pending |
+| 6 | Standalone packaging and distribution | Pending |
+| 7 | Final validation, documentation and release | Pending |
+
+### Completed work
+
+The initial JavaFX integration established the foundation for the desktop application:
+
+- Configured JavaFX 21.0.6 and FXML support.
+- Created the JavaFX application entry point.
+- Implemented the initial main window using FXML.
+- Created the main controller.
+- Connected the controller to `VaultService`.
+- Introduced `ApplicationFactory` for application dependency creation.
+- Added controller unit tests covering initialization and service dependency handling.
+- Successfully executed `mvn clean verify`.
+
+### Next development objectives
+
+The next stages will focus on defining and implementing multiple password spaces, including their storage structure, identification, authentication and session management.
+
+After establishing this functionality, development will continue with the graphical credential management workflow and the remaining planned interface features.
 
 ## 7. Testing strategy
 
-Testing will continue to use JUnit 5.
+Testing continues to use JUnit 5.
 
-The planned testing scope includes domain and application unit tests, persistence tests, multiple-space isolation, authentication and session management, JavaFX controllers and interactions where appropriate, and integration tests for complete workflows.
+The testing scope includes:
+
+- Domain and application unit tests.
+- Persistence tests.
+- Multiple-space isolation.
+- Authentication and session management.
+- JavaFX controller and interaction tests where appropriate.
+- Integration tests for complete workflows.
+
+The initial `MainController` test suite currently covers:
+
+- Initial status message.
+- Rejection of a null `VaultService`.
+- Rejection of service access before initialization.
+- Successful service injection and retrieval.
+
+The complete Maven verification lifecycle has been executed successfully after the initial JavaFX implementation.
 
 The packaged application will also be tested manually outside the development environment.
 
@@ -165,17 +227,36 @@ The integration architecture will be evaluated when development of v0.3.0 begins
 
 ## 9. Project structure
 
-The existing project structure will evolve as JavaFX and multiple-space functionality are introduced. The main architectural areas will remain:
+The project structure is evolving as JavaFX and multiple-space functionality are introduced.
+
+The current main architectural areas include:
 
 ```text
 password-manager/
 ├── src/
-│   ├── main/java/com/passwordmanager/
-│   │   ├── domain/
-│   │   ├── application/
-│   │   ├── infrastructure/
-│   │   └── presentation/
-│   └── test/java/com/passwordmanager/
+│   ├── main/
+│   │   ├── java/com/passwordmanager/
+│   │   │   ├── application/
+│   │   │   │   ├── port/
+│   │   │   │   └── service/
+│   │   │   ├── config/
+│   │   │   ├── domain/
+│   │   │   │   ├── model/
+│   │   │   │   └── repository/
+│   │   │   ├── infrastructure/
+│   │   │   │   ├── persistence/
+│   │   │   │   └── security/
+│   │   │   └── presentation/
+│   │   │       ├── console/
+│   │   │       └── javafx/
+│   │   │           ├── controller/
+│   │   │           ├── view/
+│   │   │           └── PasswordManagerApplication.java
+│   │   └── resources/
+│   │       └── com/passwordmanager/presentation/javafx/view/
+│   └── test/
+│       └── java/com/passwordmanager/
+│           └── presentation/javafx/controller/
 ├── docs/
 │   ├── v0.1.0/
 │   └── v0.2.0/
@@ -187,7 +268,9 @@ password-manager/
 <details>
 <summary>Project structure notes</summary>
 
-This is a simplified representation of the intended architecture. Exact packages and directories may change as implementation progresses.
+This is a representation of the current main architectural areas, not an exhaustive listing of every source file.
+
+Directories and packages may evolve as implementation progresses.
 
 </details>
 
