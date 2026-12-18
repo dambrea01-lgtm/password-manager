@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!--
+    Import the JavaFX classes required by this view.
+
+    Insets: Defines spacing around UI components.
+    Label: Displays text.
+    BorderPane: Organizes the interface into five regions.
+    VBox: Arranges its children vertically.
+-->
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.VBox?>
+
+<!--
+    ROOT CONTAINER
+
+    BorderPane is the main container of this window.
+    It divides the available space into five regions:
+    top, bottom, left, right and center.
+
+    xmlns: Declares the JavaFX XML namespace.
+    xmlns:fx: Declares the JavaFX FXML namespace.
+    fx:controller: Connects this view to its Java controller.
+-->
+<BorderPane
+        xmlns="http://javafx.com/javafx/21"
+        xmlns:fx="http://javafx.com/fxml/1"
+        fx:controller="com.passwordmanager.presentation.javafx.controller.MainController">
+
+    <!--
+        TOP REGION
+
+        Contains the application header.
+        VBox arranges the title and subtitle vertically.
+    -->
+    <top>
+        <VBox spacing="8.0">
+
+            <!--
+                Adds internal spacing around the VBox content.
+
+                Insets values are expressed in pixels:
+                top, right, bottom and left.
+            -->
+            <padding>
+                <Insets top="24.0" right="30.0" bottom="20.0" left="30.0"/>
+            </padding>
+
+            <!-- Main application title. -->
+            <Label
+                    text="Password Manager"
+                    style="-fx-font-size: 26px; -fx-font-weight: bold;"/>
+
+            <!-- Short description displayed below the title. -->
+            <Label
+                    text="Securely manage your passwords and credentials."
+                    style="-fx-font-size: 13px;"/>
+
+        </VBox>
+    </top>
+
+    <!--
+        CENTER REGION
+
+        Contains the main welcome message and application status.
+        VBox arranges both labels vertically.
+        CENTER alignment positions the content in the middle.
+    -->
+    <center>
+        <VBox
+                alignment="CENTER"
+                spacing="12.0">
+
+            <!-- Adds internal spacing around the central content. -->
+            <padding>
+                <Insets top="30.0" right="30.0" bottom="30.0" left="30.0"/>
+            </padding>
+
+            <!-- Welcome message displayed when the application opens. -->
+            <Label
+                    text="Welcome to Password Manager"
+                    style="-fx-font-size: 20px; -fx-font-weight: bold;"/>
+
+            <!--
+                Application status label.
+
+                fx:id connects this element to the statusLabel field
+                declared in MainController.java.
+
+                The controller can update its text programmatically.
+            -->
+            <Label
+                    fx:id="statusLabel"
+                    text="Loading application..."
+                    style="-fx-font-size: 14px;"/>
+
+        </VBox>
+    </center>
+
+    <!--
+        BOTTOM REGION
+
+        Displays the application version at the bottom of the window.
+    -->
+    <bottom>
+        <Label
+                text="Password Manager v0.2.0"
+                style="-fx-font-size: 11px; -fx-text-fill: gray;">
+
+            <!--
+                Defines the external spacing of this Label
+                within the bottom region of the BorderPane.
+            -->
+            <BorderPane.margin>
+                <Insets top="12.0" right="20.0" bottom="12.0" left="20.0"/>
+            </BorderPane.margin>
+
+        </Label>
+    </bottom>
+
+</BorderPane>
