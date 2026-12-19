@@ -89,8 +89,21 @@ public class PasswordManagerApplication extends Application {
     public void init() {
 
         // Create the application service and all its dependencies.
-        // ApplicationFactory centralizes this construction process.
-        vaultService = ApplicationFactory.createVaultService();
+        // The factory centralizes this construction process.
+        vaultService = createVaultService();
+    }
+
+    /**
+     * Creates the application service.
+     *
+     * <p>This method can be overridden in tests to provide
+     * a test-specific VaultService without creating real
+     * infrastructure dependencies.</p>
+     *
+     * @return the configured VaultService
+     */
+    protected VaultService createVaultService() {
+        return ApplicationFactory.createVaultService();
     }
 
     /**
