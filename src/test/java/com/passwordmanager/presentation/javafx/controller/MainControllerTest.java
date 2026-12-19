@@ -24,15 +24,11 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Unit tests for the {@link MainController} class.
  *
- * <p>This test class verifies the controller initialization,
- * dependency injection validation and service access behavior.</p>
+ * <p>This test class verifies controller initialization,
+ * dependency injection validation, service access behavior
+ * and vault status presentation.</p>
  *
- * <p>Each test follows the Arrange, Act and Assert (AAA) pattern:</p>
- * <ul>
- *     <li><b>Arrange:</b> Prepare the objects and initial conditions.</li>
- *     <li><b>Act:</b> Execute the method being tested.</li>
- *     <li><b>Assert:</b> Verify the expected result.</li>
- * </ul>
+ * <p>Each test follows the Arrange, Act and Assert (AAA) pattern.</p>
  *
  * <p>These tests use JUnit 5 without additional mocking libraries.</p>
  */
@@ -49,13 +45,10 @@ class MainControllerTest {
     /**
      * Initializes the JavaFX Toolkit before executing the test suite.
      *
-     * <p>JavaFX controls require the JavaFX application thread
-     * to be initialized before they can be instantiated.</p>
+     * <p>JavaFX controls require the JavaFX Toolkit to be initialized
+     * before they can be instantiated.</p>
      *
-     * <p>The CountDownLatch ensures that the test execution waits
-     * until the JavaFX Toolkit initialization has completed.</p>
-     *
-     * @throws InterruptedException if the initialization wait is interrupted.
+     * @throws InterruptedException if the initialization wait is interrupted
      */
     @BeforeAll
     static void initializeJavaFXToolkit() throws InterruptedException {
@@ -77,9 +70,6 @@ class MainControllerTest {
 
     /**
      * Initializes a fresh controller before each test.
-     *
-     * <p>This prevents changes made by one test from affecting
-     * the execution of another test.</p>
      */
     @BeforeEach
     void setUp() {
@@ -90,13 +80,9 @@ class MainControllerTest {
 
     /**
      * Verifies that the initialization method sets the expected
-     * message in the status label.
+     * temporary status message.
      *
-     * <p>The label is normally injected by the JavaFX FXML loader.
-     * In this unit test, reflection is used to simulate that injection.</p>
-     *
-     * @throws Exception if the private status label field cannot
-     *                   be accessed or assigned.
+     * @throws Exception if reflection cannot access the controller fields or methods
      */
     @Test
     void initializeShouldSetInitialStatusMessage() throws Exception {
@@ -104,15 +90,8 @@ class MainControllerTest {
         // Arrange: create a label to simulate the FXML-injected component.
         Label statusLabel = new Label();
 
-        // Retrieve the private statusLabel field from the controller.
-        Field statusLabelField =
-                MainController.class.getDeclaredField("statusLabel");
-
-        // Allow the test to access the private field.
-        statusLabelField.setAccessible(true);
-
         // Inject the label into the controller.
-        statusLabelField.set(mainController, statusLabel);
+        injectStatusLabel(statusLabel);
 
         // Act: retrieve and invoke the private initialization method.
         var initializeMethod =
@@ -121,20 +100,16 @@ class MainControllerTest {
         initializeMethod.setAccessible(true);
         initializeMethod.invoke(mainController);
 
-        // Assert: verify the initial status message.
+        // Assert: verify the temporary initialization message.
         assertEquals(
-                "Password Manager is ready.",
+                "Initializing application...",
                 statusLabel.getText(),
-                "The status label should display the initial ready message."
+                "The status label should display the initialization message."
         );
     }
 
     /**
      * Verifies that the controller rejects a null service dependency.
-     *
-     * <p>A null dependency would leave the controller in an invalid
-     * state and could cause errors when application operations
-     * are requested.</p>
      */
     @Test
     void setVaultServiceShouldThrowExceptionWhenServiceIsNull() {
@@ -153,9 +128,6 @@ class MainControllerTest {
     /**
      * Verifies that accessing the service before dependency injection
      * throws an IllegalStateException.
-     *
-     * <p>The controller must not allow access to the application
-     * service before it has been initialized.</p>
      */
     @Test
     void getVaultServiceShouldThrowExceptionWhenServiceIsNotInitialized() {
@@ -170,23 +142,17 @@ class MainControllerTest {
 
     /**
      * Verifies that the controller accepts and stores a valid service.
-     *
-     * <p>A real VaultService instance is created using minimal
-     * implementations of its required application ports.</p>
-     *
-     * <p>No persistence or cryptographic operations are executed
-     * during this test.</p>
      */
     @Test
     void setVaultServiceShouldAcceptValidService() {
 
-        // Arrange: create a real service with minimal port implementations.
-        VaultService vaultService = createVaultService();
+        // Arrange: create a service representing an application without a vault.
+        VaultService vaultService = createVaultService(false, false);
 
         // Act: inject the service into the controller.
         mainController.setVaultService(vaultService);
 
-        // Assert: verify that the controller returns the same instance.
+        // Assert: verify that the controller stores the same service instance.
         assertSame(
                 vaultService,
                 mainController.getVaultService(),
@@ -195,23 +161,105 @@ class MainControllerTest {
     }
 
     /**
+     * Verifies that the controller displays a creation message
+     * when no complete password vault exists.
+     *
+     * @throws Exception if reflection cannot access the controller fields
+     */
+    @Test
+    void setVaultServiceShouldDisplayCreateVaultMessageWhenVaultDoesNotExist()
+            throws Exception {
+
+        // Arrange: create and inject the status label.
+        Label statusLabel = new Label();
+        injectStatusLabel(statusLabel);
+
+        // Arrange: create a service representing an application without a vault.
+        VaultService vaultService = createVaultService(false, false);
+
+        // Act: inject the service, triggering the vault status update.
+        mainController.setVaultService(vaultService);
+
+        // Assert: verify that the interface invites the user to create a vault.
+        assertEquals(
+                "No password vault found. Create a new vault to get started.",
+                statusLabel.getText(),
+                "The controller should display the create-vault message when no vault exists."
+        );
+    }
+
+    /**
+     * Verifies that the controller displays an unlock message
+     * when a complete password vault exists.
+     *
+     * @throws Exception if reflection cannot access the controller fields
+     */
+    @Test
+    void setVaultServiceShouldDisplayUnlockMessageWhenVaultExists()
+            throws Exception {
+
+        // Arrange: create and inject the status label.
+        Label statusLabel = new Label();
+        injectStatusLabel(statusLabel);
+
+        // Arrange: create a service representing an application with a complete vault.
+        VaultService vaultService = createVaultService(true, true);
+
+        // Act: inject the service, triggering the vault status update.
+        mainController.setVaultService(vaultService);
+
+        // Assert: verify that the interface invites the user to unlock the vault.
+        assertEquals(
+                "An existing password vault was found. Unlock it to continue.",
+                statusLabel.getText(),
+                "The controller should display the unlock message when a vault exists."
+        );
+    }
+
+    /**
+     * Injects a Label into the controller's private statusLabel field.
+     *
+     * <p>This simulates the dependency injection normally performed
+     * by the JavaFX FXML loader.</p>
+     *
+     * @param statusLabel the label to inject
+     * @throws Exception if the field cannot be accessed or assigned
+     */
+    private void injectStatusLabel(Label statusLabel) throws Exception {
+
+        // Retrieve the private statusLabel field.
+        Field statusLabelField =
+                MainController.class.getDeclaredField("statusLabel");
+
+        // Allow the test to access the private field.
+        statusLabelField.setAccessible(true);
+
+        // Inject the label into the controller.
+        statusLabelField.set(mainController, statusLabel);
+    }
+
+    /**
      * Creates a VaultService instance using minimal implementations
      * of its required application ports.
      *
-     * <p>These implementations satisfy the service constructor
-     * requirements without introducing mocking libraries or
-     * performing actual infrastructure operations.</p>
+     * <p>The boolean parameters allow each test to simulate the
+     * existence or absence of the vault and its metadata.</p>
      *
-     * @return a VaultService instance for testing.
+     * @param vaultExists whether the encrypted vault file exists
+     * @param metadataExists whether the authentication metadata exists
+     * @return a VaultService instance configured for the requested scenario
      */
-    private VaultService createVaultService() {
+    private VaultService createVaultService(
+            boolean vaultExists,
+            boolean metadataExists
+    ) {
 
         // Arrange: provide a minimal vault storage implementation.
         VaultStorage vaultStorage = new VaultStorage() {
 
             @Override
             public boolean exists() {
-                return false;
+                return vaultExists;
             }
 
             @Override
@@ -234,7 +282,7 @@ class MainControllerTest {
 
                     @Override
                     public boolean exists() {
-                        return false;
+                        return metadataExists;
                     }
 
                     @Override

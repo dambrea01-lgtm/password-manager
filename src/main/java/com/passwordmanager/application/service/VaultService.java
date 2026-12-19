@@ -187,6 +187,27 @@ public class VaultService {
     }
 
     /**
+     * Checks whether a complete password vault exists.
+     *
+     * <p>A vault is considered to exist only when both the encrypted
+     * vault file and its authentication metadata are present.</p>
+     *
+     * @return true if both the vault and its metadata exist;
+     *         false otherwise
+     */
+    public boolean vaultExists() {
+
+        // Check whether the encrypted vault file exists.
+        boolean vaultFileExists = vaultStorage.exists();
+
+        // Check whether the authentication metadata exists.
+        boolean metadataExists = vaultMetadataStorage.exists();
+
+        // A complete vault requires both files to be present.
+        return vaultFileExists && metadataExists;
+    }
+
+    /**
      * Creates an empty vault without password protection metadata.
      *
      * @throws IllegalStateException if a vault already exists
