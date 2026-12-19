@@ -1,13 +1,26 @@
 
 package com.passwordmanager.presentation.javafx.controller;
 
-// Import JavaFX components used by the controller.
+// Import JavaFX classes used by the controller.
+import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
 
 // Import the application service.
 import com.passwordmanager.application.service.VaultService;
+
+// Import the language enumeration.
+import com.passwordmanager.domain.model.Language;
+
+// Import localization components.
+import com.passwordmanager.presentation.localization.LanguageManager;
+import com.passwordmanager.presentation.localization.MessageProvider;
+
+// Import Objects to validate injected dependencies.
+import java.util.Objects;
 
 /**
  * Controller responsible for handling interactions with the main view.
@@ -18,57 +31,77 @@ import com.passwordmanager.application.service.VaultService;
  * <p>It delegates application operations to VaultService and must not
  * contain persistence or business rules.</p>
  *
- * <p>The application service is provided externally through dependency
- * injection. The controller does not create its own dependencies.</p>
+ * <p>The application service and localization dependencies are provided
+ * externally through dependency injection.</p>
  */
 public class MainController {
 
     /**
+     * Label displaying the main application title.
+     */
+    @FXML
+    private Label applicationTitleLabel;
+
+    /**
+     * Label displaying the application subtitle.
+     */
+    @FXML
+    private Label applicationSubtitleLabel;
+
+    /**
+     * Label displaying the welcome message.
+     */
+    @FXML
+    private Label welcomeLabel;
+
+    /**
      * Label used to display the application's status.
-     *
-     * <p>The field is injected by JavaFX when the FXML document
-     * is loaded.</p>
      */
     @FXML
     private Label statusLabel;
 
     /**
-     * Button used to start the vault creation process.
-     *
-     * <p>This button is displayed when no complete vault exists.</p>
+     * Button used to start the password space creation process.
      */
     @FXML
     private Button createVaultButton;
 
     /**
-     * Button used to start the vault unlocking process.
-     *
-     * <p>This button is displayed when a complete vault exists.</p>
+     * Button used to start the password space unlocking process.
      */
     @FXML
     private Button unlockVaultButton;
 
     /**
-     * Application service used to access vault functionality.
-     *
-     * <p>This dependency is assigned by PasswordManagerApplication
-     * after the FXML controller has been created.</p>
+     * ComboBox used to select the application language.
+     */
+    @FXML
+    private ComboBox<Language> languageComboBox;
+
+    /**
+     * Application service used to access password space functionality.
      */
     private VaultService vaultService;
 
     /**
-     * Action used to navigate to the vault creation screen.
-     *
-     * <p>The action is provided externally by the application class,
-     * keeping this controller independent of the JavaFX application lifecycle.</p>
+     * Provides translated messages to the JavaFX interface.
+     */
+    private MessageProvider messageProvider;
+
+    /**
+     * Manages the language currently selected in the application.
+     */
+    private LanguageManager languageManager;
+
+    /**
+     * Action used to navigate to the password space creation screen.
      */
     private Runnable createVaultNavigation;
 
     /**
      * Initializes the controller after its FXML elements are injected.
      *
-     * <p>JavaFX automatically invokes this method during FXML loading.
-     * The application service is not available at this stage yet.</p>
+     * <p>JavaFX automatically invokes this method during FXML loading.</p>
      */
     @FXML
     private void initialize() {
@@ -78,102 +111,297 @@ public class MainController {
             statusLabel.setText("Initializing application...");
         }
 
-        // Hide both buttons until the vault status has been checked.
+        // Hide both buttons until the password space status has been checked.
         setButtonVisibility(false, false);
     }
 
     /**
      * Injects the application service into this controller.
      *
-     * <p>After receiving the service, the controller checks whether
-     * a complete password vault exists and updates the view.</p>
-     *
      * @param vaultService the configured application service
      * @throws IllegalArgumentException if vaultService is null
      */
     public void setVaultService(VaultService vaultService) {
 
-        // Reject null dependencies to prevent invalid controller state.
         if (vaultService == null) {
             throw new IllegalArgumentException(
                     "VaultService must not be null."
             );
         }
 
-        // Store the application service for future user interactions.
         this.vaultService = vaultService;
 
-        // Update the interface according to the current vault state.
+        // Update the interface according to the current password space state.
         updateVaultStatus();
     }
 
     /**
-     * Injects the navigation action used to open the vault creation screen.
+     * Injects the message provider into this controller.
      *
-     * <p>The action is provided by PasswordManagerApplication.
-     * This keeps navigation responsibilities outside the controller.</p>
-     *
-     * @param createVaultNavigation the action that opens the vault creation screen
-     * @throws IllegalArgumentException if the action is null
+     * @param messageProvider the shared localization component
+     * @throws NullPointerException if messageProvider is null
      */
-    public void setCreateVaultNavigation(Runnable createVaultNavigation) {
+    public void setMessageProvider(MessageProvider messageProvider) {
 
-        if (createVaultNavigation == null) {
-            throw new IllegalArgumentException(
-                    "Create vault navigation action must not be null."
+        this.messageProvider = Objects.requireNonNull(
+                messageProvider,
+                "MessageProvider must not be null."
+        );
+
+        // Refresh all localized texts.
+        updateLocalizedTexts();
+
+        // Refresh the status message if the application service is ready.
+        if (vaultService != null) {
+            updateVaultStatus();
+        }
+    }
+
+    /**
+     * Injects the shared language manager into this controller.
+     *
+     * <p>The language selector is initialized after receiving
+     * the shared language manager.</p>
+     *
+     * @param languageManager the shared application language manager
+     * @throws NullPointerException if languageManager is null
+     */
+    public void setLanguageManager(LanguageManager languageManager) {
+
+        this.languageManager = Objects.requireNonNull(
+                languageManager,
+                "LanguageManager must not be null."
+        );
+
+        // Listen for language changes across the application.
+        this.languageManager.currentLanguageProperty().addListener(
+                (observable, oldLanguage, newLanguage) -> {
+                    updateLocalizedTexts();
+
+                    if (vaultService != null) {
+                        updateVaultStatus();
+                    }
+                }
+        );
+
+        // Initialize the language selector using the shared manager.
+        initializeLanguageSelector();
+
+        // Apply the currently selected language.
+        updateLocalizedTexts();
+    }
+
+    /**
+     * Initializes the language selector and its available options.
+     *
+     * <p>The currently selected language is obtained from the shared
+     * LanguageManager. When the user selects another language,
+     * the manager is updated immediately.</p>
+     */
+    private void initializeLanguageSelector() {
+
+        // Stop if the ComboBox has not been injected by FXML.
+        if (languageComboBox == null) {
+            return;
+        }
+
+        // Populate the selector with all supported languages.
+        languageComboBox.setItems(
+                FXCollections.observableArrayList(Language.values())
+        );
+
+        // Configure the language names displayed in the dropdown.
+        languageComboBox.setCellFactory(listView -> new ListCell<>() {
+
+            @Override
+            protected void updateItem(Language language, boolean empty) {
+                super.updateItem(language, empty);
+
+                if (empty || language == null) {
+                    setText(null);
+                } else {
+                    setText(getLanguageDisplayName(language));
+                }
+            }
+        });
+
+        // Configure the selected language display.
+        languageComboBox.setButtonCell(new ListCell<>() {
+
+            @Override
+            protected void updateItem(Language language, boolean empty) {
+                super.updateItem(language, empty);
+
+                if (empty || language == null) {
+                    setText(null);
+                } else {
+                    setText(getLanguageDisplayName(language));
+                }
+            }
+        });
+
+        // Display the language currently configured in the application.
+        languageComboBox.setValue(
+                languageManager.getCurrentLanguage()
+        );
+
+        // Listen for changes made by the user.
+        languageComboBox.valueProperty().addListener(
+                (observable, oldLanguage, newLanguage) -> {
+
+                    if (newLanguage == null) {
+                        return;
+                    }
+
+                    // Update the shared application language.
+                    languageManager.setLanguage(newLanguage);
+                }
+        );
+    }
+
+    /**
+     * Returns the display name associated with a language.
+     *
+     * @param language the language to display
+     * @return the readable language name
+     */
+    private String getLanguageDisplayName(Language language) {
+
+        return switch (language) {
+            case ENGLISH -> "English";
+            case SPANISH -> "Español";
+        };
+    }
+
+    /**
+     * Updates all static texts displayed on the main screen.
+     *
+     * <p>Each text is retrieved using its corresponding localization key.</p>
+     */
+    private void updateLocalizedTexts() {
+
+        if (messageProvider == null) {
+            return;
+        }
+
+        if (applicationTitleLabel != null) {
+            applicationTitleLabel.setText(
+                    getMessage("main.title")
             );
         }
 
-        this.createVaultNavigation = createVaultNavigation;
+        if (applicationSubtitleLabel != null) {
+            applicationSubtitleLabel.setText(
+                    getMessage("main.subtitle")
+            );
+        }
+
+        if (welcomeLabel != null) {
+            welcomeLabel.setText(
+                    getMessage("main.welcome")
+            );
+        }
+
+        if (createVaultButton != null) {
+            createVaultButton.setText(
+                    getMessage("main.create_button")
+            );
+        }
+
+        if (unlockVaultButton != null) {
+            unlockVaultButton.setText(
+                    getMessage("main.unlock_button")
+            );
+        }
+
+        if (languageComboBox != null) {
+            languageComboBox.setPromptText(
+                    getMessage("main.language_prompt")
+            );
+        }
+    }
+
+    /**
+     * Injects the navigation action used to open the password space creation screen.
+     *
+     * @param createVaultNavigation the navigation action
+     * @throws NullPointerException if the action is null
+     */
+    public void setCreateVaultNavigation(Runnable createVaultNavigation) {
+
+        this.createVaultNavigation = Objects.requireNonNull(
+                createVaultNavigation,
+                "Create password space navigation action must not be null."
+        );
     }
 
     /**
      * Updates the status label and button visibility according
-     * to the vault's existence.
-     *
-     * <p>The controller delegates the existence check to VaultService.
-     * It does not access files or persistence components directly.</p>
+     * to the password space's existence.
      */
     private void updateVaultStatus() {
 
-        // Check whether both the vault file and its metadata exist.
         boolean vaultExists = vaultService.vaultExists();
 
-        // Display the appropriate message and action.
         if (vaultExists) {
 
-            // Display the message for an existing vault.
             if (statusLabel != null) {
-                statusLabel.setText(
-                        "An existing password vault was found. Unlock it to continue."
-                );
+                statusLabel.setText(getMessage("main.vault_found"));
             }
 
-            // Show the unlock button and hide the creation button.
             setButtonVisibility(false, true);
 
         } else {
 
-            // Display the message when no complete vault exists.
             if (statusLabel != null) {
-                statusLabel.setText(
-                        "No password vault found. Create a new vault to get started."
-                );
+                statusLabel.setText(getMessage("main.vault_not_found"));
             }
 
-            // Show the creation button and hide the unlock button.
             setButtonVisibility(true, false);
         }
     }
 
     /**
-     * Handles the action triggered by the vault creation button.
+     * Retrieves a translated message.
      *
-     * <p>The controller executes the navigation action injected by
-     * the application class.</p>
+     * <p>If localization has not yet been initialized, the corresponding
+     * English fallback message is returned.</p>
      *
-     * <p>If the navigation action has not been initialized,
-     * an exception is thrown to indicate an invalid configuration.</p>
+     * @param key the message resource key
+     * @return the translated message or a fallback message
+     */
+    private String getMessage(String key) {
+
+        if (messageProvider == null) {
+
+            return switch (key) {
+                case "main.title" ->
+                        "Password Manager";
+                case "main.subtitle" ->
+                        "Securely manage your passwords and credentials.";
+                case "main.welcome" ->
+                        "Welcome to Password Manager";
+                case "main.create_button" ->
+                        "Create Password Space";
+                case "main.unlock_button" ->
+                        "Unlock Password Space";
+                case "main.language_prompt" ->
+                        "Language";
+                case "main.vault_found" ->
+                        "An existing password vault was found. Unlock it to continue.";
+                case "main.vault_not_found" ->
+                        "No password vault found. Create a new vault to get started.";
+                default -> throw new IllegalArgumentException(
+                        "Unknown message key: " + key
+                );
+            };
+        }
+
+        return messageProvider.getMessage(key);
+    }
+
+    /**
+     * Handles the action triggered by the password space creation button.
      *
      * @throws IllegalStateException if the navigation action is not initialized
      */
@@ -182,7 +410,7 @@ public class MainController {
 
         if (createVaultNavigation == null) {
             throw new IllegalStateException(
-                    "Create vault navigation has not been initialized."
+                    "Password space navigation has not been initialized."
             );
         }
 
@@ -192,9 +420,6 @@ public class MainController {
     /**
      * Updates the visibility and layout management of both action buttons.
      *
-     * <p>When a button is not visible, it is also removed from the layout
-     * calculation to prevent it from occupying empty space.</p>
-     *
      * @param showCreateButton whether the creation button should be displayed
      * @param showUnlockButton whether the unlock button should be displayed
      */
@@ -203,13 +428,11 @@ public class MainController {
             boolean showUnlockButton
     ) {
 
-        // Update the creation button when it has been injected by FXML.
         if (createVaultButton != null) {
             createVaultButton.setVisible(showCreateButton);
             createVaultButton.setManaged(showCreateButton);
         }
 
-        // Update the unlock button when it has been injected by FXML.
         if (unlockVaultButton != null) {
             unlockVaultButton.setVisible(showUnlockButton);
             unlockVaultButton.setManaged(showUnlockButton);
@@ -218,9 +441,6 @@ public class MainController {
 
     /**
      * Returns the configured application service.
-     *
-     * <p>This method is useful when verifying that dependency injection
-     * has been performed correctly.</p>
      *
      * @return the configured VaultService
      * @throws IllegalStateException if the service has not been injected
@@ -234,5 +454,39 @@ public class MainController {
         }
 
         return vaultService;
+    }
+
+    /**
+     * Returns the configured message provider.
+     *
+     * @return the configured MessageProvider
+     * @throws IllegalStateException if the provider has not been injected
+     */
+    public MessageProvider getMessageProvider() {
+
+        if (messageProvider == null) {
+            throw new IllegalStateException(
+                    "MessageProvider has not been initialized."
+            );
+        }
+
+        return messageProvider;
+    }
+
+    /**
+     * Returns the configured language manager.
+     *
+     * @return the configured LanguageManager
+     * @throws IllegalStateException if the manager has not been injected
+     */
+    public LanguageManager getLanguageManager() {
+
+        if (languageManager == null) {
+            throw new IllegalStateException(
+                    "LanguageManager has not been initialized."
+            );
+        }
+
+        return languageManager;
     }
 }

@@ -2,29 +2,46 @@
 package com.passwordmanager.presentation.javafx.controller;
 
 import com.passwordmanager.application.service.VaultService;
+import com.passwordmanager.presentation.localization.LanguageManager;
+import com.passwordmanager.presentation.localization.MessageProvider;
+
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
+import javafx.scene.control.Tooltip;
 
 import java.io.UncheckedIOException;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 
 /**
- * Controller responsible for managing the password vault creation screen.
+ * Controller responsible for managing the password space creation screen.
  *
  * <p>This controller coordinates the user interface interactions required
- * to create a password vault. It manages password input, confirmation,
+ * to create a password space. It manages password input, confirmation,
  * visibility toggles, password requirement indicators and validation
  * feedback.</p>
  *
  * <p>Business validation rules are delegated to {@link VaultService},
  * keeping the presentation layer independent of the validation
  * implementation.</p>
+ *
+ * <p>User-facing messages are retrieved through {@link MessageProvider}
+ * so that the screen can display the currently selected language.</p>
  */
 public class CreateVaultController {
+
+    @FXML
+    private Label titleLabel;
+
+    @FXML
+    private Label descriptionLabel;
+
+    @FXML
+    private Label requirementsTitleLabel;
 
     @FXML
     private PasswordField masterPasswordField;
@@ -71,11 +88,28 @@ public class CreateVaultController {
     @FXML
     private Button toggleConfirmPasswordButton;
 
+    @FXML
+    private Tooltip masterPasswordTooltip;
+
+    @FXML
+    private Tooltip confirmPasswordTooltip;
+
     /**
-     * Application service responsible for vault creation and password
-     * validation.
+     * Application service responsible for password space operations
+     * and master password validation.
      */
     private VaultService vaultService;
+
+    /**
+     * Provides localized messages according to the selected language.
+     */
+    private MessageProvider messageProvider;
+
+    /**
+     * Shared language manager responsible for notifying this controller
+     * whenever the selected application language changes.
+     */
+    private LanguageManager languageManager;
 
     /**
      * Navigation callback used to return to the main application screen.
@@ -108,8 +142,6 @@ public class CreateVaultController {
      * <p>Registers listeners on both master password input controls so that
      * password requirements are updated whenever the user changes the
      * password.</p>
-     *
-     * <p>Also initializes the requirement indicators and visibility icons.</p>
      */
     @FXML
     private void initialize() {
@@ -126,7 +158,7 @@ public class CreateVaultController {
                         updatePasswordRequirements()
         );
 
-        // Initialize the requirement indicators before user interaction.
+        // Initialize the requirement indicators.
         resetPasswordRequirements();
 
         // Display the initial eye icons.
@@ -136,25 +168,66 @@ public class CreateVaultController {
     /**
      * Configures the application service used by this controller.
      *
-     * <p>The service is injected by the application when the creation
-     * screen is initialized.</p>
-     *
-     * @param vaultService service responsible for vault operations
+     * @param vaultService service responsible for password space operations
      * @throws IllegalArgumentException if the supplied service is null
      */
     public void setVaultService(VaultService vaultService) {
 
+        // Reject null dependencies to prevent an invalid controller state.
         if (vaultService == null) {
             throw new IllegalArgumentException(
                     "Vault service must not be null."
             );
         }
 
-        // Store the application service for subsequent operations.
         this.vaultService = vaultService;
 
         // Refresh the indicators after the service becomes available.
         updatePasswordRequirements();
+    }
+
+    /**
+     * Configures the message provider used by this controller.
+     *
+     * @param messageProvider provider responsible for retrieving translations
+     * @throws NullPointerException if the supplied provider is null
+     */
+    public void setMessageProvider(MessageProvider messageProvider) {
+
+        // Store the shared localization component.
+        this.messageProvider = Objects.requireNonNull(
+                messageProvider,
+                "Message provider must not be null."
+        );
+
+        // Refresh all localized texts.
+        updateLocalizedTexts();
+    }
+
+    /**
+     * Configures the shared language manager.
+     *
+     * <p>A listener is registered so that all visible texts are refreshed
+     * whenever the selected language changes.</p>
+     *
+     * @param languageManager shared application language manager
+     * @throws NullPointerException if the supplied manager is null
+     */
+    public void setLanguageManager(LanguageManager languageManager) {
+
+        this.languageManager = Objects.requireNonNull(
+                languageManager,
+                "Language manager must not be null."
+        );
+
+        // Refresh the screen using the currently selected language.
+        updateLocalizedTexts();
+
+        // Observe future language changes.
+        this.languageManager.currentLanguageProperty().addListener(
+                (observable, oldLanguage, newLanguage) ->
+                        updateLocalizedTexts()
+        );
     }
 
     /**
@@ -165,15 +238,96 @@ public class CreateVaultController {
      */
     public void setCancelNavigation(Runnable cancelNavigation) {
 
+        // Validate the callback before storing it.
         if (cancelNavigation == null) {
             throw new IllegalArgumentException(
                     "Cancel navigation must not be null."
             );
         }
 
-        // Store the callback without coupling this controller
-        // to the application's navigation implementation.
         this.cancelNavigation = cancelNavigation;
+    }
+
+    /**
+     * Updates all visible screen texts using the currently selected language.
+     *
+     * <p>Password requirement indicators retain their current validation
+     * state and colors while their descriptions are translated.</p>
+     */
+    private void updateLocalizedTexts() {
+
+        // Update the screen title and description.
+        if (titleLabel != null) {
+            titleLabel.setText(getMessage("create_vault.title"));
+        }
+
+        if (descriptionLabel != null) {
+            descriptionLabel.setText(
+                    getMessage("create_vault.description")
+            );
+        }
+
+        // Update the password requirements section title.
+        if (requirementsTitleLabel != null) {
+            requirementsTitleLabel.setText(
+                    getMessage("create_vault.requirements_title")
+            );
+        }
+
+        // Update password input placeholders when the controls are available.
+        String masterPasswordPrompt =
+                getMessage("create_vault.master_password");
+
+        if (masterPasswordField != null) {
+            masterPasswordField.setPromptText(masterPasswordPrompt);
+        }
+
+        if (masterPasswordVisibleField != null) {
+            masterPasswordVisibleField.setPromptText(masterPasswordPrompt);
+        }
+
+        String confirmPasswordPrompt =
+                getMessage("create_vault.confirm_password");
+
+        if (confirmPasswordField != null) {
+            confirmPasswordField.setPromptText(confirmPasswordPrompt);
+        }
+
+        if (confirmPasswordVisibleField != null) {
+            confirmPasswordVisibleField.setPromptText(confirmPasswordPrompt);
+        }
+
+        // Update the password visibility tooltips.
+        if (masterPasswordTooltip != null) {
+            masterPasswordTooltip.setText(
+                    getMessage("create_vault.master_password_tooltip")
+            );
+        }
+
+        if (confirmPasswordTooltip != null) {
+            confirmPasswordTooltip.setText(
+                    getMessage("create_vault.confirm_password_tooltip")
+            );
+        }
+
+        // Update the action buttons.
+        if (createButton != null) {
+            createButton.setText(
+                    getMessage("create_vault.create_button")
+            );
+        }
+
+        if (cancelButton != null) {
+            cancelButton.setText(
+                    getMessage("create_vault.cancel_button")
+            );
+        }
+
+        // Refresh requirement descriptions only when the application service
+        // is available. Otherwise, preserve the current indicator state.
+        if (vaultService != null) {
+            updatePasswordRequirements();
+        }
     }
 
     /**
@@ -181,22 +335,17 @@ public class CreateVaultController {
      *
      * <p>The password is transferred between the masked and visible
      * controls without changing its value.</p>
-     *
-     * <p>The requirement indicators are refreshed after the transition
-     * to ensure they always reflect the current password.</p>
      */
     @FXML
     private void handleToggleMasterPasswordVisibility() {
 
         if (masterPasswordVisible) {
 
-            // Copy the readable value back into the masked field.
+            // Restore the masked field with the current password value.
             masterPasswordField.setText(
                     masterPasswordVisibleField.getText()
             );
 
-            // Display the masked field and remove the visible field
-            // from the layout.
             masterPasswordField.setVisible(true);
             masterPasswordField.setManaged(true);
 
@@ -207,13 +356,11 @@ public class CreateVaultController {
 
         } else {
 
-            // Copy the masked field value into the readable field.
+            // Copy the password into the visible text field.
             masterPasswordVisibleField.setText(
                     masterPasswordField.getText()
             );
 
-            // Display the readable field and remove the masked field
-            // from the layout.
             masterPasswordVisibleField.setVisible(true);
             masterPasswordVisibleField.setManaged(true);
 
@@ -223,34 +370,27 @@ public class CreateVaultController {
             masterPasswordVisible = true;
         }
 
-        // Synchronize the eye icon with the current visibility state.
+        // Refresh the icons and password requirement indicators.
         updateVisibilityIcons();
-
-        // Refresh the requirements using the active password field.
         updatePasswordRequirements();
     }
 
     /**
      * Toggles the visibility of the password confirmation.
-     *
-     * <p>The entered value is preserved when switching between
-     * the masked and visible controls.</p>
      */
     @FXML
     private void handleToggleConfirmPasswordVisibility() {
 
         if (confirmPasswordVisible) {
 
-            // Restore the confirmation value to the masked field.
+            // Restore the masked confirmation field.
             confirmPasswordField.setText(
                     confirmPasswordVisibleField.getText()
             );
 
-            // Show the masked field.
             confirmPasswordField.setVisible(true);
             confirmPasswordField.setManaged(true);
 
-            // Hide the readable field.
             confirmPasswordVisibleField.setVisible(false);
             confirmPasswordVisibleField.setManaged(false);
 
@@ -258,33 +398,27 @@ public class CreateVaultController {
 
         } else {
 
-            // Copy the confirmation value into the readable field.
+            // Copy the confirmation value into the visible text field.
             confirmPasswordVisibleField.setText(
                     confirmPasswordField.getText()
             );
 
-            // Show the readable field.
             confirmPasswordVisibleField.setVisible(true);
             confirmPasswordVisibleField.setManaged(true);
 
-            // Hide the masked field.
             confirmPasswordField.setVisible(false);
             confirmPasswordField.setManaged(false);
 
             confirmPasswordVisible = true;
         }
 
-        // Update both visibility icons after the transition.
+        // Update the confirmation visibility icon.
         updateVisibilityIcons();
     }
 
     /**
      * Updates the visibility icons according to the current password
      * visibility states.
-     *
-     * <p>The button text is used as a temporary visual indicator.
-     * It can be replaced by graphical eye icons through the FXML
-     * configuration without changing the visibility logic.</p>
      */
     private void updateVisibilityIcons() {
 
@@ -303,9 +437,6 @@ public class CreateVaultController {
 
     /**
      * Returns the master password currently entered by the user.
-     *
-     * <p>Only the active input control is read, avoiding the use of
-     * an outdated value from the inactive control.</p>
      *
      * @return current master password text
      */
@@ -332,74 +463,76 @@ public class CreateVaultController {
      * Updates all password requirement indicators.
      *
      * <p>Validation is delegated to the application service. The controller
-     * only translates the returned validation errors into visual feedback.</p>
-     *
-     * <p>A temporary character array is used for validation and cleared
-     * afterwards to reduce the time that an additional password copy
-     * remains in memory.</p>
+     * compares the original validation messages, independently of the
+     * language displayed to the user.</p>
      */
     private void updatePasswordRequirements() {
 
-        // The controller cannot validate the password before service
-        // initialization.
+        // Do not validate until the application service is available.
         if (vaultService == null) {
             return;
         }
 
-        // Convert the active password value into a temporary character array.
+        // Use a temporary character array instead of retaining password data.
         char[] password = getMasterPasswordText().toCharArray();
 
         try {
 
-            // Retrieve all validation errors from the application service.
+            // Retrieve validation errors from the application layer.
             List<String> errors =
                     vaultService.getMasterPasswordValidationErrors(password);
 
-            // Update the minimum password length requirement.
+            // Update the minimum length requirement.
             updateRequirement(
                     lengthRequirementLabel,
                     errors,
-                    "Master password must contain at least 16 characters."
+                    "Master password must contain at least 16 characters.",
+                    "create_vault.requirement_length"
             );
 
-            // Update the uppercase character requirement.
+            // Update the uppercase letter requirement.
             updateRequirement(
                     uppercaseRequirementLabel,
                     errors,
-                    "Master password must contain at least one uppercase letter (A-Z)."
+                    "Master password must contain at least one uppercase letter (A-Z).",
+                    "create_vault.requirement_uppercase"
             );
 
-            // Update the lowercase character requirement.
+            // Update the lowercase letter requirement.
             updateRequirement(
                     lowercaseRequirementLabel,
                     errors,
-                    "Master password must contain at least one lowercase letter (a-z)."
+                    "Master password must contain at least one lowercase letter (a-z).",
+                    "create_vault.requirement_lowercase"
             );
 
             // Update the numeric character requirement.
             updateRequirement(
                     digitRequirementLabel,
                     errors,
-                    "Master password must contain at least one digit (0-9)."
+                    "Master password must contain at least one digit (0-9).",
+                    "create_vault.requirement_digit"
             );
 
-            // Update the special character requirement.
+            // Update the symbol requirement.
             updateRequirement(
                     symbolRequirementLabel,
                     errors,
-                    "Master password must contain at least one symbol (e.g. @, _, !, #, $, %, &, *)."
+                    "Master password must contain at least one symbol (e.g. @, _, !, #, $, %, &, *).",
+                    "create_vault.requirement_symbol"
             );
 
-            // Update the leading and trailing whitespace requirement.
+            // Update the whitespace requirement.
             updateRequirement(
                     whitespaceRequirementLabel,
                     errors,
-                    "Master password must not start or end with whitespace."
+                    "Master password must not start or end with whitespace.",
+                    "create_vault.requirement_whitespace"
             );
 
         } finally {
 
-            // Clear the temporary password array even if validation fails.
+            // Clear the temporary password array after validation.
             Arrays.fill(password, '\0');
         }
     }
@@ -407,21 +540,19 @@ public class CreateVaultController {
     /**
      * Updates the visual state of an individual password requirement.
      *
-     * <p>Fulfilled requirements are always green. Unmet requirements
-     * remain grey before the first creation attempt and become red
-     * afterwards.</p>
-     *
      * @param label label associated with the requirement
      * @param errors validation errors returned by the application service
-     * @param errorMessage exact validation message associated with the label
+     * @param errorMessage original validation message
+     * @param translationKey key used to retrieve the translated description
      */
     private void updateRequirement(
             Label label,
             List<String> errors,
-            String errorMessage
+            String errorMessage,
+            String translationKey
     ) {
 
-        // Ignore missing FXML components.
+        // Ignore components that have not been injected.
         if (label == null) {
             return;
         }
@@ -429,86 +560,74 @@ public class CreateVaultController {
         // A requirement is fulfilled when its error is absent.
         boolean fulfilled = !errors.contains(errorMessage);
 
+        // Retrieve the translated description or its English fallback.
+        String description = getMessage(translationKey);
+
         if (fulfilled) {
 
-            // Display a green check mark for fulfilled requirements.
-            label.setText("✓ " + getRequirementText(label));
+            // Display fulfilled requirements in green.
+            label.setText("✓ " + description);
             label.setStyle("-fx-text-fill: green;");
 
         } else if (failedPasswordValidationAttempts >= 1) {
 
-            // Display a red cross after the first creation attempt.
-            label.setText("✗ " + getRequirementText(label));
+            // Display unmet requirements in red after the first attempt.
+            label.setText("✗ " + description);
             label.setStyle("-fx-text-fill: red;");
 
         } else {
 
             // Keep unmet requirements neutral before the first attempt.
-            label.setText("○ " + getRequirementText(label));
+            label.setText("○ " + description);
             label.setStyle("-fx-text-fill: grey;");
         }
     }
 
     /**
-     * Extracts the descriptive text from a requirement label.
-     *
-     * <p>The current status symbol is removed to prevent multiple
-     * symbols from accumulating when the indicator is refreshed.</p>
-     *
-     * @param label requirement label
-     * @return requirement description without its status symbol
-     */
-    private String getRequirementText(Label label) {
-
-        String text = label.getText();
-
-        // Remove the existing two-character status prefix.
-        if (text.startsWith("✓ ")
-                || text.startsWith("✗ ")
-                || text.startsWith("○ ")) {
-
-            return text.substring(2);
-        }
-
-        return text;
-    }
-
-    /**
      * Resets all password requirement indicators to their neutral state.
-     *
-     * <p>This method is used when the screen is initialized and after
-     * a vault has been created successfully.</p>
      */
     private void resetPasswordRequirements() {
 
+        // Reset the minimum length requirement.
         resetRequirement(
                 lengthRequirementLabel,
+                "create_vault.requirement_length",
                 "At least 16 characters."
         );
 
+        // Reset the uppercase requirement.
         resetRequirement(
                 uppercaseRequirementLabel,
+                "create_vault.requirement_uppercase",
                 "At least one uppercase letter (A-Z)."
         );
 
+        // Reset the lowercase requirement.
         resetRequirement(
                 lowercaseRequirementLabel,
+                "create_vault.requirement_lowercase",
                 "At least one lowercase letter (a-z)."
         );
 
+        // Reset the numeric character requirement.
         resetRequirement(
                 digitRequirementLabel,
+                "create_vault.requirement_digit",
                 "At least one digit (0-9)."
         );
 
+        // Reset the symbol requirement.
         resetRequirement(
                 symbolRequirementLabel,
+                "create_vault.requirement_symbol",
                 "At least one symbol."
         );
 
+        // Reset the whitespace requirement.
         resetRequirement(
                 whitespaceRequirementLabel,
-                "Must not start or end with whitespace."
+                "create_vault.requirement_whitespace",
+                "No whitespace at the beginning or end."
         );
     }
 
@@ -516,122 +635,122 @@ public class CreateVaultController {
      * Resets an individual requirement label.
      *
      * @param label requirement label to reset
-     * @param description original requirement description
+     * @param translationKey translation key for the requirement
+     * @param fallbackDescription English description used before injection
      */
-    private void resetRequirement(Label label, String description) {
+    private void resetRequirement(
+            Label label,
+            String translationKey,
+            String fallbackDescription
+    ) {
 
-        // Ignore labels that have not been injected by FXML.
+        // Ignore components that have not been injected.
         if (label == null) {
             return;
         }
 
-        // Restore the neutral status symbol and grey text.
+        // Use the fallback description until localization is available.
+        String description = messageProvider == null
+                ? fallbackDescription
+                : getMessage(translationKey);
+
+        // Restore the neutral indicator state.
         label.setText("○ " + description);
         label.setStyle("-fx-text-fill: grey;");
     }
 
     /**
-     * Handles the vault creation action.
-     *
-     * <p>The method checks that both password fields are completed,
-     * verifies that their values match and delegates password validation
-     * and vault creation to the application service.</p>
-     *
-     * <p>Validation indicators become active from the first creation
-     * attempt. Password fields are preserved when validation fails.</p>
+     * Handles the password space creation action.
      */
     @FXML
     private void handleCreateVault() {
 
-        // Prevent operations when the application service is unavailable.
+        // Verify that the application service has been initialized.
         if (vaultService == null) {
 
-            showStatus("Application service is not initialized.");
+            showStatus(getMessage("create_vault.service_error"));
             return;
         }
 
-        // Activate red indicators from the first creation attempt.
+        // Activate validation feedback from the first creation attempt.
         failedPasswordValidationAttempts++;
 
-        // Refresh the indicators before checking the other form fields.
         updatePasswordRequirements();
 
         // Retrieve the values from the currently active input controls.
         String masterPasswordText = getMasterPasswordText();
         String confirmationPasswordText = getConfirmPasswordText();
 
-        // Both password fields must contain a value.
+        // Reject empty password fields.
         if (masterPasswordText.isEmpty()
                 || confirmationPasswordText.isEmpty()) {
 
-            showStatus("Please complete both password fields.");
+            showStatus(getMessage("create_vault.empty_fields"));
             return;
         }
 
-        // The confirmation must match the master password exactly.
+        // Ensure that both password values match.
         if (!masterPasswordText.equals(confirmationPasswordText)) {
 
-            showStatus("The passwords do not match.");
+            showStatus(getMessage("create_vault.password_mismatch"));
             return;
         }
 
-        // Create a temporary character array for the application service.
+        // Convert the master password into a temporary character array.
         char[] masterPassword = masterPasswordText.toCharArray();
 
         try {
 
-            // Retrieve validation errors before attempting vault creation.
+            // Retrieve password validation errors.
             List<String> errors =
                     vaultService.getMasterPasswordValidationErrors(
                             masterPassword
                     );
 
-            // Stop the operation if any password requirement is unmet.
             if (!errors.isEmpty()) {
 
+                // Refresh the requirement indicators after validation fails.
                 updatePasswordRequirements();
 
+                // Preserve the original validation messages for diagnosis.
                 showStatus(String.join(" ", errors));
 
                 return;
             }
 
-            // Delegate vault creation to the application service.
+            // Delegate password space creation to the application service.
             vaultService.createVault(masterPassword);
 
-            // Inform the user that the operation completed successfully.
-            showStatus("Vault created successfully.");
+            // Display the localized success message.
+            showStatus(getMessage("create_vault.success"));
 
-            // Prevent repeated submissions after successful creation.
+            // Prevent additional creation attempts after success.
             if (createButton != null) {
                 createButton.setDisable(true);
             }
 
-            // Clear the input controls and restore their initial state.
+            // Clear password inputs and restore their initial visibility.
             clearPasswordFields();
 
         } catch (UncheckedIOException exception) {
 
-            // Display a safe message when a persistence operation fails.
-            showStatus("Unable to create the vault. Please try again.");
+            // Display a user-friendly persistence error.
+            showStatus(getMessage("create_vault.persistence_error"));
 
         } catch (IllegalArgumentException | IllegalStateException exception) {
 
-            // Display application validation or state-related errors.
+            // Display the application validation or state error.
             showStatus(exception.getMessage());
 
         } finally {
 
-            // Clear the temporary password array regardless of the outcome.
+            // Clear the temporary password array from memory.
             Arrays.fill(masterPassword, '\0');
         }
     }
 
     /**
      * Clears all password fields and restores their initial visibility state.
-     *
-     * <p>Also resets the creation attempt counter and password requirement
-     * indicators.</p>
      */
     private void clearPasswordFields() {
 
@@ -643,7 +762,7 @@ public class CreateVaultController {
         confirmPasswordField.clear();
         confirmPasswordVisibleField.clear();
 
-        // Restore the default masked visibility state.
+        // Restore the initial visibility states.
         masterPasswordVisible = false;
         confirmPasswordVisible = false;
 
@@ -659,7 +778,7 @@ public class CreateVaultController {
         confirmPasswordVisibleField.setVisible(false);
         confirmPasswordVisibleField.setManaged(false);
 
-        // Restore the initial eye icon states.
+        // Restore the initial visibility icons.
         updateVisibilityIcons();
 
         // Reset the validation attempt counter.
@@ -676,17 +795,105 @@ public class CreateVaultController {
      */
     private void showStatus(String message) {
 
-        // Update the label only when it is available.
+        // Update the label only when the FXML component is available.
         if (statusLabel != null) {
             statusLabel.setText(message);
         }
     }
 
     /**
-     * Handles cancellation and returns to the main application screen.
+     * Retrieves a translated message or an English fallback.
      *
-     * <p>Navigation is delegated to the callback configured by the
-     * application.</p>
+     * <p>When the message provider has not yet been injected, this method
+     * returns the corresponding English message. This also allows the
+     * controller to operate correctly in isolated unit tests.</p>
+     *
+     * @param key translation key
+     * @return translated message or English fallback
+     */
+    private String getMessage(String key) {
+
+        // Use English fallback messages when localization is unavailable.
+        if (messageProvider == null) {
+
+            return switch (key) {
+
+                // Screen texts.
+                case "create_vault.title" ->
+                        "Password Space Creation";
+
+                case "create_vault.description" ->
+                        "Choose a master password to protect your password space.";
+
+                case "create_vault.requirements_title" ->
+                        "PASSWORD REQUIREMENTS";
+
+                case "create_vault.master_password" ->
+                        "Master Password";
+
+                case "create_vault.confirm_password" ->
+                        "Confirm Master Password";
+
+                case "create_vault.master_password_tooltip" ->
+                        "Show or hide master password.";
+
+                case "create_vault.confirm_password_tooltip" ->
+                        "Show or hide confirmation password.";
+
+                case "create_vault.create_button" ->
+                        "Create Password Space";
+
+                case "create_vault.cancel_button" ->
+                        "Cancel";
+
+                // Password requirement descriptions.
+                case "create_vault.requirement_length" ->
+                        "At least 16 characters";
+
+                case "create_vault.requirement_uppercase" ->
+                        "At least one uppercase letter (A-Z)";
+
+                case "create_vault.requirement_lowercase" ->
+                        "At least one lowercase letter (a-z)";
+
+                case "create_vault.requirement_digit" ->
+                        "At least one digit (0-9)";
+
+                case "create_vault.requirement_symbol" ->
+                        "At least one symbol";
+
+                case "create_vault.requirement_whitespace" ->
+                        "No whitespace at the beginning or end";
+
+                // Password space creation messages.
+                case "create_vault.empty_fields" ->
+                        "Please complete both password fields.";
+
+                case "create_vault.password_mismatch" ->
+                        "The passwords do not match.";
+
+                case "create_vault.success" ->
+                        "Vault created successfully.";
+
+                case "create_vault.service_error" ->
+                        "Application service is not initialized.";
+
+                case "create_vault.persistence_error" ->
+                        "Unable to create the vault. Please try again.";
+
+                // Unknown keys must not silently return incorrect messages.
+                default -> throw new IllegalArgumentException(
+                        "Unknown message key: " + key
+                );
+            };
+        }
+
+        // Delegate translation to the shared localization component.
+        return messageProvider.getMessage(key);
+    }
+
+    /**
+     * Handles cancellation and returns to the main application screen.
      */
     @FXML
     private void handleCancel() {

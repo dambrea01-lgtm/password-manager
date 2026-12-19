@@ -4,6 +4,7 @@ package com.passwordmanager.presentation.console;
 import com.passwordmanager.application.service.MasterPasswordService;
 
 // Imports the concrete master password validator.
+import com.passwordmanager.domain.model.Language;
 import com.passwordmanager.infrastructure.security.MasterPasswordValidator;
 
 // Imports Java utilities for simulating console input and capturing output.

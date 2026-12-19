@@ -1,6 +1,8 @@
 
 package com.passwordmanager.presentation.console;
 
+import com.passwordmanager.domain.model.Language;
+
 /**
  * Provides translated messages for the console application.
  *

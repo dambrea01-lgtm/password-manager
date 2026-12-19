@@ -15,10 +15,10 @@
 <?import javafx.scene.layout.VBox?>
 
 <!--
-    Root container for the vault creation screen.
+    Root container for the password space creation screen.
 
     The controller handles user interactions and delegates
-    vault creation to the application layer.
+    password space creation to the application layer.
 -->
 <VBox xmlns="http://javafx.com/javafx/21"
       xmlns:fx="http://javafx.com/fxml/1"
@@ -34,18 +34,21 @@
     </padding>
 
     <!-- Screen title. -->
-    <Label text="Create Password Vault"
+    <Label fx:id="titleLabel"
+           text="Password Space Creation"
            style="-fx-font-size: 22px; -fx-font-weight: bold;"/>
 
     <!-- Brief explanation of the master password. -->
-    <Label text="Choose a master password to protect your vault."/>
+    <Label fx:id="descriptionLabel"
+           text="Choose a master password to protect your password space."/>
 
     <!-- Password requirements section. -->
     <VBox alignment="CENTER_LEFT"
           spacing="6.0"
           maxWidth="380.0">
 
-        <Label text="PASSWORD REQUIREMENTS"
+        <Label fx:id="requirementsTitleLabel"
+               text="PASSWORD REQUIREMENTS"
                style="-fx-font-weight: bold;"/>
 
         <Label fx:id="lengthRequirementLabel"
@@ -64,7 +67,7 @@
                text="○ At least one symbol."/>
 
         <Label fx:id="whitespaceRequirementLabel"
-               text="○ Must not start or end with whitespace."/>
+               text="○ No whitespace at the beginning or end."/>
 
     </VBox>
 
@@ -87,7 +90,8 @@
                 focusTraversable="false">
 
             <tooltip>
-                <Tooltip text="Show or hide master password"/>
+                <Tooltip fx:id="masterPasswordTooltip"
+                         text="Show or hide master password"/>
             </tooltip>
 
         </Button>
@@ -113,7 +117,8 @@
                 focusTraversable="false">
 
             <tooltip>
-                <Tooltip text="Show or hide confirmation password"/>
+                <Tooltip fx:id="confirmPasswordTooltip"
+                         text="Show or hide confirmation password"/>
             </tooltip>
 
         </Button>
@@ -126,9 +131,9 @@
            wrapText="true"
            maxWidth="380.0"/>
 
-    <!-- Start the vault creation process. -->
+    <!-- Start the password space creation process. -->
     <Button fx:id="createButton"
-            text="Create Vault"
+            text="Create Password Space"
             prefWidth="180.0"
             onAction="#handleCreateVault"/>
 

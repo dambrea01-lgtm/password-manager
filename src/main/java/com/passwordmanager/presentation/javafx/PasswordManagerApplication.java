@@ -30,11 +30,20 @@ import com.passwordmanager.config.ApplicationFactory;
 // Import the application service used by the presentation layer.
 import com.passwordmanager.application.service.VaultService;
 
+// Import the language enumeration shared across the application.
+import com.passwordmanager.domain.model.Language;
+
 // Import the controller responsible for managing the main interface.
 import com.passwordmanager.presentation.javafx.controller.MainController;
 
 // Import the controller responsible for managing vault creation.
 import com.passwordmanager.presentation.javafx.controller.CreateVaultController;
+
+// Import the language manager shared by JavaFX screens.
+import com.passwordmanager.presentation.localization.LanguageManager;
+
+// Import the message provider used to retrieve translated messages.
+import com.passwordmanager.presentation.localization.MessageProvider;
 
 /**
  * Main entry point of the JavaFX desktop application.
@@ -46,6 +55,9 @@ import com.passwordmanager.presentation.javafx.controller.CreateVaultController;
  * <p>Application dependencies are created through
  * {@link ApplicationFactory}. This keeps infrastructure construction
  * outside the presentation layer.</p>
+ *
+ * <p>The class also initializes and shares the language management
+ * components used by the JavaFX presentation layer.</p>
  *
  * <p>This class must not contain business rules or persistence logic.
  * Those responsibilities belong to the application and infrastructure
@@ -80,10 +92,27 @@ public class PasswordManagerApplication extends Application {
     private Scene mainScene;
 
     /**
+     * Manages the language currently selected in the application.
+     *
+     * <p>This instance is shared across JavaFX screens so that
+     * every presentation component uses the same language.</p>
+     */
+    private LanguageManager languageManager;
+
+    /**
+     * Provides translated messages to the JavaFX presentation layer.
+     *
+     * <p>The provider uses the shared LanguageManager to retrieve
+     * messages in the currently selected language.</p>
+     */
+    private MessageProvider messageProvider;
+
+    /**
      * Initializes the application before the main window is displayed.
      *
      * <p>JavaFX calls this method once during application startup.
-     * It is a suitable place to create application-level dependencies.</p>
+     * It creates the application services and initializes the
+     * language management components.</p>
      */
     @Override
     public void init() {
@@ -91,6 +120,12 @@ public class PasswordManagerApplication extends Application {
         // Create the application service and all its dependencies.
         // The factory centralizes this construction process.
         vaultService = createVaultService();
+
+        // Set English as the initial application language.
+        languageManager = new LanguageManager(Language.ENGLISH);
+
+        // Create the message provider using the shared language manager.
+        messageProvider = new MessageProvider(languageManager);
     }
 
     /**
@@ -148,6 +183,13 @@ public class PasswordManagerApplication extends Application {
         // without creating infrastructure dependencies itself.
         controller.setVaultService(vaultService);
 
+        // Inject the shared message provider into the controller.
+        controller.setMessageProvider(messageProvider);
+
+        // Inject the shared language manager to keep this screen synchronized
+        // with the language selected in the main application screen.
+        controller.setLanguageManager(languageManager);
+
         // Inject the navigation action used to open the vault creation screen.
         // The lambda delegates navigation to this application class.
         controller.setCreateVaultNavigation(
@@ -196,6 +238,24 @@ public class PasswordManagerApplication extends Application {
     }
 
     /**
+     * Returns the language manager shared by the application.
+     *
+     * @return the application language manager
+     */
+    public LanguageManager getLanguageManager() {
+        return languageManager;
+    }
+
+    /**
+     * Returns the message provider used by the JavaFX interface.
+     *
+     * @return the application message provider
+     */
+    public MessageProvider getMessageProvider() {
+        return messageProvider;
+    }
+
+    /**
      * Standard Java application entry point.
      *
      * <p>The launch() method initializes the JavaFX runtime and
@@ -239,6 +299,14 @@ public class PasswordManagerApplication extends Application {
 
         // Inject the existing application service.
         controller.setVaultService(vaultService);
+
+        // Inject the shared message provider.
+        controller.setMessageProvider(messageProvider);
+
+        // Inject the shared language manager.
+        // This keeps the creation screen synchronized with the
+        // language selected on the main application screen.
+        controller.setLanguageManager(languageManager);
 
         // Configure the action used by the Cancel button.
         // It restores the previously stored main scene.
