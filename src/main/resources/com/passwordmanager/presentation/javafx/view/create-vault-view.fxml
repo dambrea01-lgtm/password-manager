@@ -31,6 +31,12 @@
     <!-- Brief explanation for the user. -->
     <Label text="Choose a master password to protect your vault."/>
 
+    <!-- Displays the master password requirements. -->
+    <Label text="PASSWORD REQUIREMENTS&#10;&#10;• At least 16 characters.&#10;• At least one uppercase letter (A-Z).&#10;• At least one lowercase letter (a-z).&#10;• At least one number (0-9).&#10;• At least one special character.&#10;&#10;Examples: ! @ # $ % ^ &amp; * ( ) - _ + = [ ] { } ; : , . ? / \ ~&#10;The password must not start or end with whitespace."
+           wrapText="true"
+           maxWidth="380.0"
+           style="-fx-font-size: 12px;"/>
+
     <!-- Input field for the new master password. -->
     <PasswordField fx:id="masterPasswordField"
                    promptText="Enter master password"
@@ -54,6 +60,6 @@
     <!-- Button that allows the user to return to the main screen. -->
     <Button fx:id="cancelButton"
             text="Cancel"
-            prefWidth="180.0"/>
+            onAction="#handleCancel"/>
 
 </VBox>

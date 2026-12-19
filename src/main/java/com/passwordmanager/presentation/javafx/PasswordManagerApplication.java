@@ -21,6 +21,9 @@ import javafx.stage.Stage;
 // Import URL to locate the FXML resource.
 import java.net.URL;
 
+// Import IOException to handle errors when loading FXML resources.
+import java.io.IOException;
+
 // Import the application factory.
 import com.passwordmanager.config.ApplicationFactory;
 
@@ -30,9 +33,8 @@ import com.passwordmanager.application.service.VaultService;
 // Import the controller responsible for managing the main interface.
 import com.passwordmanager.presentation.javafx.controller.MainController;
 
-import java.io.IOException;
+// Import the controller responsible for managing vault creation.
 import com.passwordmanager.presentation.javafx.controller.CreateVaultController;
-
 
 /**
  * Main entry point of the JavaFX desktop application.
@@ -68,6 +70,14 @@ public class PasswordManagerApplication extends Application {
      * this service to interact with the application's functionality.</p>
      */
     private VaultService vaultService;
+
+    /**
+     * Stores the main application scene for navigation.
+     *
+     * <p>This allows the application to return to the main screen
+     * without loading the FXML file again.</p>
+     */
+    private Scene mainScene;
 
     /**
      * Initializes the application before the main window is displayed.
@@ -126,7 +136,7 @@ public class PasswordManagerApplication extends Application {
         controller.setVaultService(vaultService);
 
         // Inject the navigation action used to open the vault creation screen.
-// The lambda delegates navigation to this application class.
+        // The lambda delegates navigation to this application class.
         controller.setCreateVaultNavigation(
                 () -> {
                     try {
@@ -140,12 +150,13 @@ public class PasswordManagerApplication extends Application {
                 }
         );
 
-        // Create the Scene using the loaded interface as its root node.
-        Scene scene = new Scene(root);
+        // Create and store the main scene.
+        // It will be reused when the user cancels vault creation.
+        mainScene = new Scene(root);
 
         // Configure the main application window.
         primaryStage.setTitle("Password Manager");
-        primaryStage.setScene(scene);
+        primaryStage.setScene(mainScene);
 
         // Set the initial window dimensions.
         primaryStage.setWidth(WINDOW_WIDTH);
@@ -183,7 +194,6 @@ public class PasswordManagerApplication extends Application {
         launch(args);
     }
 
-
     /**
      * Opens the vault creation screen.
      *
@@ -195,26 +205,40 @@ public class PasswordManagerApplication extends Application {
      */
     public void showCreateVaultScreen(Stage primaryStage) throws IOException {
 
+        // Locate the vault creation FXML resource.
         URL fxmlResource = getClass().getResource(
                 "/com/passwordmanager/presentation/javafx/view/create-vault-view.fxml"
         );
 
+        // Stop navigation with a clear error if the FXML file cannot be found.
         if (fxmlResource == null) {
             throw new IllegalStateException(
                     "Create vault FXML view could not be found."
             );
         }
 
+        // Load the vault creation interface.
         FXMLLoader loader = new FXMLLoader(fxmlResource);
         Parent root = loader.load();
 
+        // Retrieve the controller associated with the FXML view.
         CreateVaultController controller = loader.getController();
+
+        // Inject the existing application service.
         controller.setVaultService(vaultService);
 
+        // Configure the action used by the Cancel button.
+        // It restores the previously stored main scene.
+        controller.setCancelNavigation(() -> {
+            primaryStage.setTitle("Password Manager");
+            primaryStage.setScene(mainScene);
+        });
+
+        // Create the scene for the vault creation interface.
         Scene scene = new Scene(root);
 
+        // Display the vault creation screen.
         primaryStage.setTitle("Create Password Vault");
         primaryStage.setScene(scene);
     }
-
 }

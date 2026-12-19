@@ -59,6 +59,11 @@ public class CreateVaultController {
     private Button cancelButton;
 
     /**
+     * Stores the action used to return to the main screen.
+     */
+    private Runnable cancelNavigation;
+
+    /**
      * Application service responsible for vault operations.
      */
     private VaultService vaultService;
@@ -176,5 +181,39 @@ public class CreateVaultController {
         }
 
         return vaultService;
+    }
+
+    /**
+     * Sets the navigation action used to return to the main screen.
+     *
+     * @param cancelNavigation the action executed when cancellation is requested
+     * @throws IllegalArgumentException if the navigation action is null
+     */
+    public void setCancelNavigation(Runnable cancelNavigation) {
+        if (cancelNavigation == null) {
+            throw new IllegalArgumentException(
+                    "Cancel navigation must not be null."
+            );
+        }
+
+        this.cancelNavigation = cancelNavigation;
+    }
+
+    /**
+     * Handles the cancellation of vault creation.
+     *
+     * <p>Returns the user to the main screen without creating a vault.</p>
+     *
+     * @throws IllegalStateException if the navigation action has not been configured
+     */
+    @FXML
+    private void handleCancel() {
+        if (cancelNavigation == null) {
+            throw new IllegalStateException(
+                    "Cancel navigation has not been configured."
+            );
+        }
+
+        cancelNavigation.run();
     }
 }
