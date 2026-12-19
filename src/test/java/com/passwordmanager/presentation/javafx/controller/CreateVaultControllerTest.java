@@ -30,6 +30,8 @@ import org.junit.jupiter.api.Test;
 import java.io.IOException;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
@@ -38,12 +40,13 @@ import java.util.concurrent.atomic.AtomicReference;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Unit tests for CreateVaultController.
+ * Unit tests for {@link CreateVaultController}.
  *
  * <p>These tests verify password validation, vault creation,
- * error handling and JavaFX interface updates.</p>
+ * error handling, password visibility and JavaFX interface updates.</p>
  *
- * <p>Fake implementations are used instead of Mockito.</p>
+ * <p>Fake implementations are used instead of Mockito to keep
+ * the tests independent of additional mocking libraries.</p>
  */
 class CreateVaultControllerTest {
 
@@ -59,11 +62,21 @@ class CreateVaultControllerTest {
     private Button toggleConfirmPasswordButton;
 
     private Label statusLabel;
+
+    private Label lengthRequirementLabel;
+    private Label uppercaseRequirementLabel;
+    private Label lowercaseRequirementLabel;
+    private Label digitRequirementLabel;
+    private Label symbolRequirementLabel;
+    private Label whitespaceRequirementLabel;
+
     private Button createButton;
     private Button cancelButton;
 
     /**
      * Initializes the JavaFX toolkit before executing the tests.
+     *
+     * @throws InterruptedException if toolkit initialization is interrupted
      */
     @BeforeAll
     static void initializeJavaFXToolkit() throws InterruptedException {
@@ -73,6 +86,7 @@ class CreateVaultControllerTest {
         try {
             Platform.startup(latch::countDown);
         } catch (IllegalStateException exception) {
+
             // The JavaFX toolkit is already initialized.
             latch.countDown();
         }
@@ -85,48 +99,60 @@ class CreateVaultControllerTest {
 
     /**
      * Creates a new controller and its JavaFX components before each test.
+     *
+     * <p>All JavaFX components are injected before the controller is
+     * initialized, reproducing the initialization sequence performed
+     * when JavaFX loads the FXML file.</p>
+     *
+     * @throws Exception if JavaFX component initialization fails
      */
     @BeforeEach
     void setUp() throws Exception {
 
         runOnJavaFXThread(() -> {
 
+            // Create a fresh controller for the current test.
             controller = new CreateVaultController();
 
+            // Create the masked and visible master password controls.
             masterPasswordField = new PasswordField();
-            confirmPasswordField = new PasswordField();
-
             masterPasswordVisibleField = new TextField();
+
+            // Create the masked and visible confirmation controls.
+            confirmPasswordField = new PasswordField();
             confirmPasswordVisibleField = new TextField();
 
-            // Arrange the visible password fields in their initial hidden state.
-            // This reproduces the initial configuration defined in the FXML file.
+            // Configure visible fields as initially hidden.
             masterPasswordVisibleField.setVisible(false);
             masterPasswordVisibleField.setManaged(false);
 
             confirmPasswordVisibleField.setVisible(false);
             confirmPasswordVisibleField.setManaged(false);
 
+            // Create password visibility buttons.
             toggleMasterPasswordButton = new Button();
             toggleConfirmPasswordButton = new Button();
 
+            // Create status and action controls.
             statusLabel = new Label();
             createButton = new Button();
             cancelButton = new Button();
 
+            // Create password requirement indicator labels.
+            lengthRequirementLabel = new Label();
+            uppercaseRequirementLabel = new Label();
+            lowercaseRequirementLabel = new Label();
+            digitRequirementLabel = new Label();
+            symbolRequirementLabel = new Label();
+            whitespaceRequirementLabel = new Label();
+
+            // Inject password input controls.
             injectField("masterPasswordField", masterPasswordField);
+            injectField("masterPasswordVisibleField", masterPasswordVisibleField);
             injectField("confirmPasswordField", confirmPasswordField);
+            injectField("confirmPasswordVisibleField", confirmPasswordVisibleField);
 
-            injectField(
-                    "masterPasswordVisibleField",
-                    masterPasswordVisibleField
-            );
-
-            injectField(
-                    "confirmPasswordVisibleField",
-                    confirmPasswordVisibleField
-            );
-
+            // Inject password visibility buttons.
             injectField(
                     "toggleMasterPasswordButton",
                     toggleMasterPasswordButton
@@ -137,12 +163,28 @@ class CreateVaultControllerTest {
                     toggleConfirmPasswordButton
             );
 
+            // Inject status and action controls.
             injectField("statusLabel", statusLabel);
             injectField("createButton", createButton);
             injectField("cancelButton", cancelButton);
+
+            // Inject password requirement labels.
+            injectField("lengthRequirementLabel", lengthRequirementLabel);
+            injectField("uppercaseRequirementLabel", uppercaseRequirementLabel);
+            injectField("lowercaseRequirementLabel", lowercaseRequirementLabel);
+            injectField("digitRequirementLabel", digitRequirementLabel);
+            injectField("symbolRequirementLabel", symbolRequirementLabel);
+            injectField("whitespaceRequirementLabel", whitespaceRequirementLabel);
+
+            // Initialize the controller after all FXML components
+            // have been injected.
+            invokeHandler("initialize");
         });
     }
 
+    /**
+     * Verifies that setting a null application service is rejected.
+     */
     @Test
     void setVaultServiceShouldThrowExceptionWhenServiceIsNull() {
 
@@ -152,6 +194,10 @@ class CreateVaultControllerTest {
         );
     }
 
+    /**
+     * Verifies that the application service cannot be retrieved
+     * before it has been initialized.
+     */
     @Test
     void getVaultServiceShouldThrowExceptionWhenServiceIsNotInitialized() {
 
@@ -161,14 +207,22 @@ class CreateVaultControllerTest {
         );
     }
 
+    /**
+     * Verifies that vault creation displays an error when the
+     * application service has not been initialized.
+     *
+     * @throws Exception if the JavaFX operation fails
+     */
     @Test
     void handleCreateVaultShouldDisplayErrorWhenServiceIsNotInitialized()
             throws Exception {
 
         runOnJavaFXThread(() -> {
 
+            // Act
             invokeHandleCreateVault();
 
+            // Assert
             assertEquals(
                     "Application service is not initialized.",
                     statusLabel.getText()
@@ -176,12 +230,18 @@ class CreateVaultControllerTest {
         });
     }
 
+    /**
+     * Verifies that vault creation rejects empty password fields.
+     *
+     * @throws Exception if the JavaFX operation fails
+     */
     @Test
     void handleCreateVaultShouldRejectEmptyPasswordFields()
             throws Exception {
 
         runOnJavaFXThread(() -> {
 
+            // Arrange
             masterPasswordField.clear();
             confirmPasswordField.clear();
 
@@ -189,8 +249,10 @@ class CreateVaultControllerTest {
                     createVaultService(false, false, false, false)
             );
 
+            // Act
             invokeHandleCreateVault();
 
+            // Assert
             assertEquals(
                     "Please complete both password fields.",
                     statusLabel.getText()
@@ -198,12 +260,18 @@ class CreateVaultControllerTest {
         });
     }
 
+    /**
+     * Verifies that vault creation rejects different password values.
+     *
+     * @throws Exception if the JavaFX operation fails
+     */
     @Test
     void handleCreateVaultShouldRejectDifferentPasswords()
             throws Exception {
 
         runOnJavaFXThread(() -> {
 
+            // Arrange
             masterPasswordField.setText("TestPassword123!");
             confirmPasswordField.setText("DifferentPassword123!");
 
@@ -211,8 +279,10 @@ class CreateVaultControllerTest {
                     createVaultService(false, false, false, false)
             );
 
+            // Act
             invokeHandleCreateVault();
 
+            // Assert
             assertEquals(
                     "The passwords do not match.",
                     statusLabel.getText()
@@ -220,12 +290,19 @@ class CreateVaultControllerTest {
         });
     }
 
+    /**
+     * Verifies that a vault is created successfully when both
+     * password fields contain a valid matching password.
+     *
+     * @throws Exception if the JavaFX operation fails
+     */
     @Test
     void handleCreateVaultShouldCreateVaultWhenPasswordsAreValid()
             throws Exception {
 
         runOnJavaFXThread(() -> {
 
+            // Arrange
             masterPasswordField.setText("TestPassword123!");
             confirmPasswordField.setText("TestPassword123!");
 
@@ -233,8 +310,10 @@ class CreateVaultControllerTest {
                     createVaultService(false, false, false, false)
             );
 
+            // Act
             invokeHandleCreateVault();
 
+            // Assert
             assertEquals(
                     "Vault created successfully.",
                     statusLabel.getText()
@@ -242,20 +321,37 @@ class CreateVaultControllerTest {
 
             assertTrue(createButton.isDisabled());
 
+            // Verify that all password controls are cleared.
             assertEquals("", masterPasswordField.getText());
             assertEquals("", confirmPasswordField.getText());
-
             assertEquals("", masterPasswordVisibleField.getText());
             assertEquals("", confirmPasswordVisibleField.getText());
+
+            // Verify that password visibility returns to its initial state.
+            assertTrue(masterPasswordField.isVisible());
+            assertTrue(confirmPasswordField.isVisible());
+
+            assertFalse(masterPasswordVisibleField.isVisible());
+            assertFalse(confirmPasswordVisibleField.isVisible());
         });
     }
 
+    /**
+     * Verifies that a password validation error is displayed when
+     * the master password does not meet the security requirements.
+     *
+     * <p>The entered passwords must remain in their respective fields
+     * after validation fails, allowing the user to correct them.</p>
+     *
+     * @throws Exception if the JavaFX operation fails
+     */
     @Test
     void handleCreateVaultShouldDisplayValidationError()
             throws Exception {
 
         runOnJavaFXThread(() -> {
 
+            // Arrange
             masterPasswordField.setText("WeakPassword");
             confirmPasswordField.setText("WeakPassword");
 
@@ -263,27 +359,38 @@ class CreateVaultControllerTest {
                     createVaultService(false, false, false, true)
             );
 
+            // Act
             invokeHandleCreateVault();
 
+            // Assert
             assertEquals(
                     "Password does not meet security requirements.",
                     statusLabel.getText()
             );
 
-            assertEquals("", masterPasswordField.getText());
-            assertEquals("", confirmPasswordField.getText());
+            // Verify that the entered passwords are preserved.
+            assertEquals("WeakPassword", masterPasswordField.getText());
+            assertEquals("WeakPassword", confirmPasswordField.getText());
 
+            // Verify that the visible fields remain empty.
             assertEquals("", masterPasswordVisibleField.getText());
             assertEquals("", confirmPasswordVisibleField.getText());
         });
     }
 
+    /**
+     * Verifies that vault creation displays an error when a vault
+     * already exists.
+     *
+     * @throws Exception if the JavaFX operation fails
+     */
     @Test
     void handleCreateVaultShouldDisplayExistingVaultError()
             throws Exception {
 
         runOnJavaFXThread(() -> {
 
+            // Arrange
             masterPasswordField.setText("TestPassword123!");
             confirmPasswordField.setText("TestPassword123!");
 
@@ -291,8 +398,10 @@ class CreateVaultControllerTest {
                     createVaultService(true, false, false, false)
             );
 
+            // Act
             invokeHandleCreateVault();
 
+            // Assert
             assertEquals(
                     "A vault already exists.",
                     statusLabel.getText()
@@ -300,12 +409,19 @@ class CreateVaultControllerTest {
         });
     }
 
+    /**
+     * Verifies that a persistence error is displayed when metadata
+     * cannot be saved.
+     *
+     * @throws Exception if the JavaFX operation fails
+     */
     @Test
     void handleCreateVaultShouldDisplayPersistenceError()
             throws Exception {
 
         runOnJavaFXThread(() -> {
 
+            // Arrange
             masterPasswordField.setText("TestPassword123!");
             confirmPasswordField.setText("TestPassword123!");
 
@@ -313,8 +429,10 @@ class CreateVaultControllerTest {
                     createVaultService(false, false, true, false)
             );
 
+            // Act
             invokeHandleCreateVault();
 
+            // Assert
             assertEquals(
                     "Unable to create the vault. Please try again.",
                     statusLabel.getText()
@@ -323,7 +441,117 @@ class CreateVaultControllerTest {
     }
 
     /**
+     * Verifies that fulfilled password requirements are green and
+     * unmet requirements remain grey before the first creation attempt.
+     *
+     * @throws Exception if the JavaFX operation fails
+     */
+    @Test
+    void updatePasswordRequirementsShouldDisplayInitialIndicatorStates()
+            throws Exception {
+
+        runOnJavaFXThread(() -> {
+
+            // Arrange
+            masterPasswordField.setText("weakpassword123!");
+
+            controller.setVaultService(
+                    createVaultService(false, false, false, false)
+            );
+
+            // Assert: Fulfilled requirements must be green.
+            assertTrue(lengthRequirementLabel.getText().startsWith("✓ "));
+            assertTrue(lowercaseRequirementLabel.getText().startsWith("✓ "));
+            assertTrue(digitRequirementLabel.getText().startsWith("✓ "));
+            assertTrue(symbolRequirementLabel.getText().startsWith("✓ "));
+            assertTrue(whitespaceRequirementLabel.getText().startsWith("✓ "));
+
+            // Assert: The unmet uppercase requirement must remain neutral.
+            assertTrue(uppercaseRequirementLabel.getText().startsWith("○ "));
+            assertTrue(uppercaseRequirementLabel.getStyle().contains("grey"));
+        });
+    }
+
+    /**
+     * Verifies that unmet password requirements become red after the
+     * first attempt to create a vault.
+     *
+     * @throws Exception if the JavaFX operation fails
+     */
+    @Test
+    void handleCreateVaultShouldDisplayUnmetRequirementsInRed()
+            throws Exception {
+
+        runOnJavaFXThread(() -> {
+
+            // Arrange
+            masterPasswordField.setText("weakpassword123!");
+
+            controller.setVaultService(
+                    createVaultService(false, false, false, false)
+            );
+
+            // Act: The empty confirmation prevents creation,
+            // but the first attempt activates validation feedback.
+            invokeHandleCreateVault();
+
+            // Assert: Fulfilled requirements remain green.
+            assertTrue(lengthRequirementLabel.getText().startsWith("✓ "));
+            assertTrue(lowercaseRequirementLabel.getText().startsWith("✓ "));
+            assertTrue(digitRequirementLabel.getText().startsWith("✓ "));
+            assertTrue(symbolRequirementLabel.getText().startsWith("✓ "));
+            assertTrue(whitespaceRequirementLabel.getText().startsWith("✓ "));
+
+            // Assert: The unmet uppercase requirement becomes red.
+            assertTrue(uppercaseRequirementLabel.getText().startsWith("✗ "));
+            assertTrue(uppercaseRequirementLabel.getStyle().contains("red"));
+        });
+    }
+
+    /**
+     * Verifies that password requirement indicators update immediately
+     * when the master password changes after the first creation attempt.
+     *
+     * @throws Exception if the JavaFX operation fails
+     */
+    @Test
+    void updatePasswordRequirementsShouldRefreshIndicatorsAfterFirstAttempt()
+            throws Exception {
+
+        runOnJavaFXThread(() -> {
+
+            // Arrange
+            masterPasswordField.setText("weakpassword123!");
+
+            controller.setVaultService(
+                    createVaultService(false, false, false, false)
+            );
+
+            // Activate validation feedback through the first creation attempt.
+            invokeHandleCreateVault();
+
+            // Act: Add an uppercase character to satisfy the requirement.
+            masterPasswordField.setText("Weakpassword123!");
+
+            // Assert: The uppercase requirement becomes green immediately.
+            assertTrue(uppercaseRequirementLabel.getText().startsWith("✓ "));
+            assertTrue(uppercaseRequirementLabel.getStyle().contains("green"));
+
+            // Act: Remove the uppercase character again.
+            masterPasswordField.setText("weakpassword123!");
+
+            // Assert: The uppercase requirement becomes red immediately.
+            assertTrue(uppercaseRequirementLabel.getText().startsWith("✗ "));
+            assertTrue(uppercaseRequirementLabel.getStyle().contains("red"));
+        });
+    }
+
+    /**
      * Creates a VaultService using fake implementations of its dependencies.
+     *
+     * <p>The fake password validator reproduces the password requirements
+     * used by the application, allowing the controller indicators to be
+     * tested independently.</p>
      *
      * @param vaultExists indicates whether a vault already exists
      * @param metadataExists indicates whether metadata already exists
@@ -338,6 +566,7 @@ class CreateVaultControllerTest {
             boolean rejectPassword
     ) {
 
+        // Create a fake vault storage without physical file operations.
         VaultStorage vaultStorage = new VaultStorage() {
 
             @Override
@@ -356,8 +585,10 @@ class CreateVaultControllerTest {
             }
         };
 
+        // Return a deterministic salt for predictable test execution.
         SaltGenerator saltGenerator = () -> new byte[16];
 
+        // Create a fake metadata storage.
         VaultMetadataStorage metadataStorage = new VaultMetadataStorage() {
 
             @Override
@@ -384,18 +615,90 @@ class CreateVaultControllerTest {
             }
         };
 
+        // Generate a deterministic fake password verifier.
         PasswordVerifierGenerator verifierGenerator =
                 (password, salt) -> new byte[32];
 
-        MasterPasswordValidation passwordValidation = password -> {
+        // Create a fake validator that exposes individual requirement errors.
+        MasterPasswordValidation passwordValidation =
+                new MasterPasswordValidation() {
 
-            if (rejectPassword) {
-                throw new IllegalArgumentException(
-                        "Password does not meet security requirements."
-                );
-            }
-        };
+                    @Override
+                    public void validate(char[] password) {
 
+                        List<String> errors = getValidationErrors(password);
+
+                        if (!errors.isEmpty()) {
+                            throw new IllegalArgumentException(
+                                    String.join(" ", errors)
+                            );
+                        }
+                    }
+
+                    @Override
+                    public List<String> getValidationErrors(char[] password) {
+
+                        // Preserve the generic rejection scenario
+                        // used by the existing validation error test.
+                        if (rejectPassword) {
+                            return List.of(
+                                    "Password does not meet security requirements."
+                            );
+                        }
+
+                        // Convert the supplied test password into a string
+                        // to evaluate the individual validation rules.
+                        String value = new String(password);
+
+                        List<String> errors = new ArrayList<>();
+
+                        // Check the minimum password length.
+                        if (value.length() < 16) {
+                            errors.add(
+                                    "Master password must contain at least 16 characters."
+                            );
+                        }
+
+                        // Check leading and trailing whitespace.
+                        if (value.startsWith(" ") || value.endsWith(" ")) {
+                            errors.add(
+                                    "Master password must not start or end with whitespace."
+                            );
+                        }
+
+                        // Check for at least one uppercase letter.
+                        if (!value.matches(".*[A-Z].*")) {
+                            errors.add(
+                                    "Master password must contain at least one uppercase letter (A-Z)."
+                            );
+                        }
+
+                        // Check for at least one lowercase letter.
+                        if (!value.matches(".*[a-z].*")) {
+                            errors.add(
+                                    "Master password must contain at least one lowercase letter (a-z)."
+                            );
+                        }
+
+                        // Check for at least one numeric character.
+                        if (!value.matches(".*[0-9].*")) {
+                            errors.add(
+                                    "Master password must contain at least one digit (0-9)."
+                            );
+                        }
+
+                        // Check for at least one non-alphanumeric symbol.
+                        if (!value.matches(".*[^a-zA-Z0-9\\s].*")) {
+                            errors.add(
+                                    "Master password must contain at least one symbol (e.g. @, _, !, #, $, %, &, *)."
+                            );
+                        }
+
+                        return errors;
+                    }
+                };
+
+        // Inject all fake dependencies into the application service.
         return new VaultService(
                 vaultStorage,
                 saltGenerator,
@@ -412,34 +715,23 @@ class CreateVaultControllerTest {
      */
     private void invokeHandleCreateVault() {
 
-        try {
-            Method method = CreateVaultController.class
-                    .getDeclaredMethod("handleCreateVault");
-
-            method.setAccessible(true);
-            method.invoke(controller);
-
-        } catch (ReflectiveOperationException exception) {
-            throw new IllegalStateException(
-                    "Unable to invoke vault creation handler.",
-                    exception
-            );
-        }
+        invokeHandler("handleCreateVault");
     }
 
     /**
      * Invokes a private controller handler using reflection.
      *
-     * This helper allows the tests to execute JavaFX event handler methods
-     * directly without requiring a user interaction with the graphical interface.
+     * <p>This helper allows the tests to execute JavaFX event handler
+     * methods directly without requiring graphical user interaction.</p>
      *
-     * @param methodName the exact name of the private handler method to invoke
+     * @param methodName exact name of the private handler method
      * @throws IllegalStateException if the handler cannot be found or invoked
      */
     private void invokeHandler(String methodName) {
 
         try {
-            // Locate the handler method using its name and its parameter signature.
+
+            // Locate the handler method by its name.
             Method method = CreateVaultController.class
                     .getDeclaredMethod(methodName);
 
@@ -451,7 +743,7 @@ class CreateVaultControllerTest {
 
         } catch (ReflectiveOperationException exception) {
 
-            // Convert reflection errors into an unchecked exception for the test.
+            // Convert reflection errors into an unchecked exception.
             throw new IllegalStateException(
                     "Unable to invoke controller handler: " + methodName,
                     exception
@@ -468,13 +760,19 @@ class CreateVaultControllerTest {
     private void injectField(String fieldName, Object value) {
 
         try {
+
+            // Locate the private field using reflection.
             Field field = CreateVaultController.class
                     .getDeclaredField(fieldName);
 
+            // Allow access to the private field.
             field.setAccessible(true);
+
+            // Inject the JavaFX component into the controller.
             field.set(controller, value);
 
         } catch (ReflectiveOperationException exception) {
+
             throw new IllegalStateException(
                     "Unable to inject controller field: " + fieldName,
                     exception
@@ -487,9 +785,11 @@ class CreateVaultControllerTest {
      * and waits for its completion.
      *
      * @param operation operation to execute
+     * @throws Exception if the operation fails or times out
      */
     private void runOnJavaFXThread(Runnable operation) throws Exception {
 
+        // Execute directly when the current thread is already the JavaFX thread.
         if (Platform.isFxApplicationThread()) {
             operation.run();
             return;
@@ -498,24 +798,31 @@ class CreateVaultControllerTest {
         CountDownLatch latch = new CountDownLatch(1);
         AtomicReference<Throwable> error = new AtomicReference<>();
 
+        // Schedule the operation on the JavaFX application thread.
         Platform.runLater(() -> {
 
             try {
+
                 operation.run();
 
             } catch (Throwable exception) {
+
                 error.set(exception);
 
             } finally {
+
+                // Signal that the JavaFX operation has completed.
                 latch.countDown();
             }
         });
 
+        // Wait until the scheduled operation has finished.
         assertTrue(
                 latch.await(10, TimeUnit.SECONDS),
                 "JavaFX operation timed out."
         );
 
+        // Propagate any exception raised by the JavaFX operation.
         if (error.get() != null) {
             throw new AssertionError(
                     "JavaFX operation failed.",
@@ -525,113 +832,119 @@ class CreateVaultControllerTest {
     }
 
     /**
-     * Verifies that the master password visibility handler displays the password
-     * in a regular text field when the visibility toggle is activated.
+     * Verifies that the master password visibility handler displays
+     * the password in a regular text field when activated.
      *
-     * The test also checks that the original PasswordField is hidden and that
-     * the password value is preserved during the transition.
+     * @throws Exception if the JavaFX operation fails
      */
     @Test
-    void handleToggleMasterPasswordVisibilityShouldShowPassword() throws Exception {
+    void handleToggleMasterPasswordVisibilityShouldShowPassword()
+            throws Exception {
 
         runOnJavaFXThread(() -> {
 
-            // Arrange: Set a sample password in the masked password field.
+            // Arrange
             masterPasswordField.setText("TestPassword123!");
 
-            // Act: Activate the master password visibility toggle.
+            // Act
             invokeHandler("handleToggleMasterPasswordVisibility");
 
-            // Assert: The masked field is hidden and the visible field is displayed.
+            // Assert
             assertFalse(masterPasswordField.isVisible());
             assertTrue(masterPasswordVisibleField.isVisible());
 
-            // Assert: The password value is preserved after changing visibility.
             assertEquals(
                     "TestPassword123!",
                     masterPasswordVisibleField.getText()
             );
+
+            // Verify that the visibility icon reflects the visible state.
+            assertEquals("◉", toggleMasterPasswordButton.getText());
         });
     }
 
     /**
-     * Verifies that activating the master password visibility handler a second
-     * time hides the regular text field and restores the masked password field.
+     * Verifies that activating the master password visibility handler
+     * a second time restores the masked password field.
      *
-     * The test ensures that the password value is preserved when switching
-     * from visible to hidden mode.
+     * @throws Exception if the JavaFX operation fails
      */
     @Test
-    void handleToggleMasterPasswordVisibilityShouldHidePassword() throws Exception {
+    void handleToggleMasterPasswordVisibilityShouldHidePassword()
+            throws Exception {
 
         runOnJavaFXThread(() -> {
 
-            // Arrange: Set a sample password in the masked password field.
+            // Arrange
             masterPasswordField.setText("TestPassword123!");
 
-            // Act: Activate the toggle twice to show and then hide the password.
+            // Act
             invokeHandler("handleToggleMasterPasswordVisibility");
             invokeHandler("handleToggleMasterPasswordVisibility");
 
-            // Assert: The masked field is visible and the regular text field is hidden.
+            // Assert
             assertTrue(masterPasswordField.isVisible());
             assertFalse(masterPasswordVisibleField.isVisible());
 
-            // Assert: The password value remains unchanged after both transitions.
             assertEquals(
                     "TestPassword123!",
                     masterPasswordField.getText()
             );
+
+            // Verify that the visibility icon returns to its initial state.
+            assertEquals("◎", toggleMasterPasswordButton.getText());
         });
     }
 
     /**
-     * Verifies that the confirmation password visibility handler displays
-     * the confirmation password in a regular text field.
+     * Verifies that the confirmation password visibility handler
+     * displays the confirmation password in a regular text field.
      *
-     * The test checks that the masked confirmation field is hidden and that
-     * the password value is preserved.
+     * @throws Exception if the JavaFX operation fails
      */
     @Test
-    void handleToggleConfirmPasswordVisibilityShouldShowPassword() throws Exception {
+    void handleToggleConfirmPasswordVisibilityShouldShowPassword()
+            throws Exception {
 
         runOnJavaFXThread(() -> {
 
-            // Arrange: Set a sample value in the masked confirmation field.
+            // Arrange
             confirmPasswordField.setText("ConfirmPassword123!");
 
-            // Act: Activate the confirmation password visibility toggle.
+            // Act
             invokeHandler("handleToggleConfirmPasswordVisibility");
 
-            // Assert: The masked field is hidden and the visible field is displayed.
+            // Assert
             assertFalse(confirmPasswordField.isVisible());
             assertTrue(confirmPasswordVisibleField.isVisible());
 
-            // Assert: The confirmation password is preserved in the visible field.
             assertEquals(
                     "ConfirmPassword123!",
                     confirmPasswordVisibleField.getText()
             );
+
+            // Verify that the confirmation visibility icon is updated.
+            assertEquals("◉", toggleConfirmPasswordButton.getText());
         });
     }
 
     /**
-     * Verifies that the confirmation password visibility toggle operates
-     * independently from the master password visibility toggle.
+     * Verifies that the confirmation password visibility toggle
+     * operates independently from the master password toggle.
      *
-     * Activating the confirmation toggle must not change the visibility state
-     * or password value of the master password fields.
+     * @throws Exception if the JavaFX operation fails
      */
     @Test
-    void handleToggleConfirmPasswordVisibilityShouldNotAffectMasterPassword() throws Exception {
+    void handleToggleConfirmPasswordVisibilityShouldNotAffectMasterPassword()
+            throws Exception {
 
         runOnJavaFXThread(() -> {
 
-            // Arrange: Set different sample values in both password fields.
+            // Arrange
             masterPasswordField.setText("MasterPassword123!");
             confirmPasswordField.setText("ConfirmPassword123!");
 
-            // Act: Activate only the confirmation password visibility toggle.
+            // Act
             invokeHandler("handleToggleConfirmPasswordVisibility");
 
             // Assert: The master password remains masked and unchanged.
@@ -651,8 +964,10 @@ class CreateVaultControllerTest {
                     "ConfirmPassword123!",
                     confirmPasswordVisibleField.getText()
             );
+
+            // Verify that both icons represent their independent states.
+            assertEquals("◎", toggleMasterPasswordButton.getText());
+            assertEquals("◉", toggleConfirmPasswordButton.getText());
         });
     }
-
-
 }

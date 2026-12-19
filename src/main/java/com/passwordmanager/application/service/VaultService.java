@@ -1,6 +1,8 @@
 
 package com.passwordmanager.application.service;
 
+import java.util.List;
+
 // Application layer port for deriving the master encryption key.
 import com.passwordmanager.application.port.MasterKeyDerivation;
 
@@ -365,6 +367,39 @@ public class VaultService {
             }
         }
     }
+
+
+    /**
+     * Returns the validation errors found in a master password.
+     *
+     * <p>This method allows the presentation layer to inspect each
+     * password requirement without duplicating validation rules.</p>
+     *
+     * <p>The supplied password is not modified.</p>
+     *
+     * @param masterPassword password to inspect
+     * @return a list containing every validation error;
+     *         an empty list means the password is valid
+     * @throws IllegalStateException if password validation is not configured
+     */
+    public List<String> getMasterPasswordValidationErrors(
+            char[] masterPassword
+    ) {
+
+        // Ensure that password validation is available.
+        if (masterPasswordValidation == null) {
+            throw new IllegalStateException(
+                    "Master password validation is not configured."
+            );
+        }
+
+        // Delegate validation to the configured application port.
+        return masterPasswordValidation.getValidationErrors(masterPassword);
+    }
+
+
+
+
 
     /**
      * Unlocks an existing vault after verifying the master password.

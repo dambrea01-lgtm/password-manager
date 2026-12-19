@@ -19,14 +19,6 @@
 
     The controller handles user interactions and delegates
     vault creation to the application layer.
-
-    The interface allows users to:
-    - Enter a new master password.
-    - Confirm the master password.
-    - Show or hide each password independently.
-    - Review the master password requirements.
-    - Create a new vault.
-    - Return to the main application screen.
 -->
 <VBox xmlns="http://javafx.com/javafx/21"
       xmlns:fx="http://javafx.com/fxml/1"
@@ -34,7 +26,6 @@
       alignment="CENTER"
       spacing="15.0">
 
-    <!-- Add consistent spacing around the screen content. -->
     <padding>
         <Insets top="30.0"
                 right="40.0"
@@ -42,21 +33,40 @@
                 left="40.0"/>
     </padding>
 
-    <!-- Display the screen title. -->
+    <!-- Screen title. -->
     <Label text="Create Password Vault"
            style="-fx-font-size: 22px; -fx-font-weight: bold;"/>
 
-    <!-- Briefly explain the purpose of the master password. -->
+    <!-- Brief explanation of the master password. -->
     <Label text="Choose a master password to protect your vault."/>
 
-    <!--
-        Display the requirements that the master password
-        must satisfy before a vault can be created.
-    -->
-    <Label text="PASSWORD REQUIREMENTS&#10;&#10;• At least 16 characters.&#10;• At least one uppercase letter (A-Z).&#10;• At least one lowercase letter (a-z).&#10;• At least one number (0-9).&#10;• At least one special character.&#10;&#10;Examples: ! @ # $ % ^ &amp; * ( ) - _ + = [ ] { } ; : , . ? / \ ~&#10;The password must not start or end with whitespace."
-           wrapText="true"
-           maxWidth="380.0"
-           style="-fx-font-size: 12px;"/>
+    <!-- Password requirements section. -->
+    <VBox alignment="CENTER_LEFT"
+          spacing="6.0"
+          maxWidth="380.0">
+
+        <Label text="PASSWORD REQUIREMENTS"
+               style="-fx-font-weight: bold;"/>
+
+        <Label fx:id="lengthRequirementLabel"
+               text="○ At least 16 characters."/>
+
+        <Label fx:id="uppercaseRequirementLabel"
+               text="○ At least one uppercase letter (A-Z)."/>
+
+        <Label fx:id="lowercaseRequirementLabel"
+               text="○ At least one lowercase letter (a-z)."/>
+
+        <Label fx:id="digitRequirementLabel"
+               text="○ At least one digit (0-9)."/>
+
+        <Label fx:id="symbolRequirementLabel"
+               text="○ At least one symbol."/>
+
+        <Label fx:id="whitespaceRequirementLabel"
+               text="○ Must not start or end with whitespace."/>
+
+    </VBox>
 
     <!-- Master password input section. -->
     <HBox alignment="CENTER" spacing="5.0">
