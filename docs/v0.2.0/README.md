@@ -12,7 +12,7 @@
 
 Password Manager v0.2.0 is the next development stage of the project.
 
-While v0.1.0 introduced a functional command-line password manager, v0.2.0 aims to transform it into a desktop application with a graphical user interface built with JavaFX.
+While v0.1.0 introduced a functional command-line password manager, v0.2.0 focuses on transforming it into a desktop application with a graphical user interface built with JavaFX.
 
 The main objectives are to provide a more accessible experience, support multiple independent password spaces, introduce additional password management features and distribute the application as a standalone executable.
 
@@ -20,16 +20,23 @@ The main objectives are to provide a more accessible experience, support multipl
 
 ### Current implementation status
 
-The initial JavaFX integration and main application screen have been implemented.
+The initial JavaFX desktop application and its first interactive screens have been implemented.
 
 Completed work includes:
 
 - JavaFX 21.0.6 integration with Maven.
 - JavaFX application entry point.
-- Initial main window implemented with FXML.
+- Main application window implemented with FXML.
 - Main controller connected to the application service layer.
+- Password space creation screen.
+- Navigation between the main screen and password space creation screen.
+- Master password visibility controls.
+- Password requirement indicators with dynamic visual feedback.
+- Bilingual graphical interface supporting English and Spanish.
+- Dynamic language selection through a language selector.
+- Shared localization components using `LanguageManager` and `MessageProvider`.
 - Application dependency creation through `ApplicationFactory`.
-- Initial controller unit tests using JUnit 5.
+- JavaFX controller unit tests using JUnit 5.
 - Successful execution of the complete Maven verification lifecycle.
 
 Multiple password spaces, credential management screens, additional features and standalone packaging remain under development.
@@ -51,7 +58,11 @@ The planned interface will include:
 - Mouse and keyboard interaction.
 - A consistent visual design across application screens.
 
-The initial main window and its controller have been implemented. Credential management screens and the remaining interface components are still pending.
+The initial main window and password space creation screen have been implemented.
+
+The creation screen includes master password confirmation, visibility controls and visual indicators for password requirements.
+
+Credential management screens and the remaining interface components are still pending.
 
 The presentation layer will remain separate from business rules and application functionality.
 
@@ -121,14 +132,31 @@ The main responsibilities remain:
 - **Domain:** Core models, business rules and repository contracts.
 - **Application:** Use cases, application services and ports.
 - **Infrastructure:** Persistence, cryptography and external technical implementations.
-- **Presentation:** JavaFX views, controllers and user interaction.
+- **Presentation:** JavaFX views, controllers, localization and user interaction.
 - **Configuration:** Application dependency creation and wiring.
 
-The JavaFX application entry point initializes the application dependencies and provides the required application service to the presentation layer.
+The JavaFX application entry point initializes the application dependencies and provides the required application services to the presentation layer.
 
 Existing domain and application functionality should be reused wherever possible.
 
-This separation will also support the project's long-term evolution. Flutter is planned for v0.3.0, but direct reuse of Java classes from Dart will not be assumed. The integration mechanism will be evaluated as part of that future stage.
+### Localization architecture
+
+The graphical interface supports English and Spanish.
+
+Localization is managed through two shared components:
+
+- `LanguageManager`: Maintains the currently selected application language and notifies interested components when it changes.
+- `MessageProvider`: Retrieves translated messages using localization keys.
+
+JavaFX controllers use these components to update visible interface texts dynamically without duplicating translation logic.
+
+The localization mechanism is designed to keep language management separate from the application's business logic.
+
+### Future architecture
+
+This separation will also support the project's long-term evolution.
+
+Flutter is planned for v0.3.0, but direct reuse of Java classes from Dart will not be assumed. The integration mechanism will be evaluated as part of that future stage.
 
 ## 5. Security objectives
 
@@ -154,23 +182,32 @@ The development stages are organized as follows:
 |---|---|---|
 | 1 | Architecture review and JavaFX integration | Completed |
 | 2 | Initial JavaFX application window and controller integration | Completed |
-| 3 | Multiple password spaces and authentication lifecycle | Pending |
-| 4 | Credential management screens and navigation | Pending |
-| 5 | Additional password management features | Pending |
-| 6 | Standalone packaging and distribution | Pending |
-| 7 | Final validation, documentation and release | Pending |
+| 3 | Password space creation interface and navigation | Completed |
+| 4 | Bilingual interface and dynamic language selection | Completed |
+| 5 | Multiple password spaces and authentication lifecycle | Pending |
+| 6 | Credential management screens and navigation | Pending |
+| 7 | Additional password management features | Pending |
+| 8 | Standalone packaging and distribution | Pending |
+| 9 | Final validation, documentation and release | Pending |
 
 ### Completed work
 
-The initial JavaFX integration established the foundation for the desktop application:
+The initial JavaFX implementation established the foundation for the desktop application:
 
 - Configured JavaFX 21.0.6 and FXML support.
 - Created the JavaFX application entry point.
-- Implemented the initial main window using FXML.
-- Created the main controller.
+- Implemented the main window using FXML.
+- Created and integrated the main controller.
 - Connected the controller to `VaultService`.
 - Introduced `ApplicationFactory` for application dependency creation.
-- Added controller unit tests covering initialization and service dependency handling.
+- Implemented the password space creation screen.
+- Added navigation between the main screen and creation screen.
+- Implemented master password visibility toggles.
+- Added dynamic password requirement indicators.
+- Integrated English and Spanish localization.
+- Implemented dynamic language selection.
+- Introduced shared `LanguageManager` and `MessageProvider` components.
+- Added JavaFX controller unit tests.
 - Successfully executed `mvn clean verify`.
 
 ### Next development objectives
@@ -190,18 +227,14 @@ The testing scope includes:
 - Multiple-space isolation.
 - Authentication and session management.
 - JavaFX controller and interaction tests where appropriate.
+- Localization and language selection tests.
 - Integration tests for complete workflows.
 
-The initial `MainController` test suite currently covers:
+The JavaFX controller tests cover important application behavior, including service dependency handling, screen initialization, password creation validation and password requirement indicators.
 
-- Initial status message.
-- Rejection of a null `VaultService`.
-- Rejection of service access before initialization.
-- Successful service injection and retrieval.
+The complete Maven verification lifecycle has been executed successfully after the latest localization integration.
 
-The complete Maven verification lifecycle has been executed successfully after the initial JavaFX implementation.
-
-The packaged application will also be tested manually outside the development environment.
+The application will also be tested manually outside the development environment when standalone packaging becomes available.
 
 Existing tests must continue passing unless a deliberate architectural change requires their adaptation. The release will not be considered complete until the relevant automated and manual validation has been performed.
 
@@ -227,7 +260,7 @@ The integration architecture will be evaluated when development of v0.3.0 begins
 
 ## 9. Project structure
 
-The project structure is evolving as JavaFX and multiple-space functionality are introduced.
+The project structure is evolving as JavaFX, localization and multiple-space functionality are introduced.
 
 The current main architectural areas include:
 
@@ -248,12 +281,12 @@ password-manager/
 │   │   │   │   └── security/
 │   │   │   └── presentation/
 │   │   │       ├── console/
+│   │   │       ├── localization/
 │   │   │       └── javafx/
 │   │   │           ├── controller/
 │   │   │           ├── view/
 │   │   │           └── PasswordManagerApplication.java
 │   │   └── resources/
-│   │       └── com/passwordmanager/presentation/javafx/view/
 │   └── test/
 │       └── java/com/passwordmanager/
 │           └── presentation/javafx/controller/
@@ -268,9 +301,9 @@ password-manager/
 <details>
 <summary>Project structure notes</summary>
 
-This is a representation of the current main architectural areas, not an exhaustive listing of every source file.
+This is a representation of the main architectural areas, not an exhaustive listing of every source file.
 
-Directories and packages may evolve as implementation progresses.
+Directories, packages and resources may evolve as implementation progresses.
 
 </details>
 
@@ -282,6 +315,7 @@ The v0.2.0 release will be considered ready when:
 - Multiple password spaces can be managed securely.
 - Existing password management functionality is available through the graphical interface.
 - The selected additional features are implemented and tested.
+- The bilingual interface works correctly.
 - A standalone executable or supported application package is available.
 - The application has been tested outside the development environment.
 - Documentation and release information are complete.
