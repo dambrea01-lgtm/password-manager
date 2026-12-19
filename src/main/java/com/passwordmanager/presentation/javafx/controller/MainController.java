@@ -57,6 +57,14 @@ public class MainController {
     private VaultService vaultService;
 
     /**
+     * Action used to navigate to the vault creation screen.
+     *
+     * <p>The action is provided externally by the application class,
+     * keeping this controller independent of the JavaFX application lifecycle.</p>
+     */
+    private Runnable createVaultNavigation;
+
+    /**
      * Initializes the controller after its FXML elements are injected.
      *
      * <p>JavaFX automatically invokes this method during FXML loading.
@@ -100,6 +108,26 @@ public class MainController {
     }
 
     /**
+     * Injects the navigation action used to open the vault creation screen.
+     *
+     * <p>The action is provided by PasswordManagerApplication.
+     * This keeps navigation responsibilities outside the controller.</p>
+     *
+     * @param createVaultNavigation the action that opens the vault creation screen
+     * @throws IllegalArgumentException if the action is null
+     */
+    public void setCreateVaultNavigation(Runnable createVaultNavigation) {
+
+        if (createVaultNavigation == null) {
+            throw new IllegalArgumentException(
+                    "Create vault navigation action must not be null."
+            );
+        }
+
+        this.createVaultNavigation = createVaultNavigation;
+    }
+
+    /**
      * Updates the status label and button visibility according
      * to the vault's existence.
      *
@@ -136,6 +164,29 @@ public class MainController {
             // Show the creation button and hide the unlock button.
             setButtonVisibility(true, false);
         }
+    }
+
+    /**
+     * Handles the action triggered by the vault creation button.
+     *
+     * <p>The controller executes the navigation action injected by
+     * the application class.</p>
+     *
+     * <p>If the navigation action has not been initialized,
+     * an exception is thrown to indicate an invalid configuration.</p>
+     *
+     * @throws IllegalStateException if the navigation action is not initialized
+     */
+    @FXML
+    private void handleCreateVault() {
+
+        if (createVaultNavigation == null) {
+            throw new IllegalStateException(
+                    "Create vault navigation has not been initialized."
+            );
+        }
+
+        createVaultNavigation.run();
     }
 
     /**

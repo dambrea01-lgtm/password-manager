@@ -42,31 +42,33 @@ class MainControllerTest {
      */
     private MainController mainController;
 
+
     /**
-     * Initializes the JavaFX Toolkit before executing the test suite.
+     * Initializes the JavaFX toolkit before executing the tests.
      *
-     * <p>JavaFX controls require the JavaFX Toolkit to be initialized
-     * before they can be instantiated.</p>
-     *
-     * @throws InterruptedException if the initialization wait is interrupted
+     * <p>If another test class has already initialized JavaFX,
+     * the existing toolkit is reused.</p>
      */
     @BeforeAll
     static void initializeJavaFXToolkit() throws InterruptedException {
 
-        // Arrange: create a synchronization mechanism.
-        CountDownLatch initializationLatch = new CountDownLatch(1);
+        CountDownLatch latch = new CountDownLatch(1);
 
-        // Act: request JavaFX Toolkit initialization.
-        Platform.startup(initializationLatch::countDown);
+        try {
+            Platform.startup(latch::countDown);
 
-        // Assert: wait until the Toolkit is ready.
-        boolean initialized = initializationLatch.await(10, TimeUnit.SECONDS);
+        } catch (IllegalStateException exception) {
+
+            // JavaFX has already been initialized by another test class.
+            latch.countDown();
+        }
 
         assertTrue(
-                initialized,
-                "JavaFX Toolkit should initialize within the expected time."
+                latch.await(10, TimeUnit.SECONDS),
+                "JavaFX toolkit failed to initialize."
         );
     }
+
 
     /**
      * Initializes a fresh controller before each test.

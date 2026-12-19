@@ -30,6 +30,9 @@ import com.passwordmanager.application.service.VaultService;
 // Import the controller responsible for managing the main interface.
 import com.passwordmanager.presentation.javafx.controller.MainController;
 
+import java.io.IOException;
+import com.passwordmanager.presentation.javafx.controller.CreateVaultController;
+
 
 /**
  * Main entry point of the JavaFX desktop application.
@@ -122,6 +125,21 @@ public class PasswordManagerApplication extends Application {
         // without creating infrastructure dependencies itself.
         controller.setVaultService(vaultService);
 
+        // Inject the navigation action used to open the vault creation screen.
+// The lambda delegates navigation to this application class.
+        controller.setCreateVaultNavigation(
+                () -> {
+                    try {
+                        showCreateVaultScreen(primaryStage);
+                    } catch (IOException exception) {
+                        throw new IllegalStateException(
+                                "Unable to open the vault creation screen.",
+                                exception
+                        );
+                    }
+                }
+        );
+
         // Create the Scene using the loaded interface as its root node.
         Scene scene = new Scene(root);
 
@@ -164,4 +182,39 @@ public class PasswordManagerApplication extends Application {
     public static void main(String[] args) {
         launch(args);
     }
+
+
+    /**
+     * Opens the vault creation screen.
+     *
+     * <p>The existing VaultService instance is injected into the new
+     * controller to preserve the application's dependency configuration.</p>
+     *
+     * @param primaryStage main application window
+     * @throws IOException if the FXML view cannot be loaded
+     */
+    public void showCreateVaultScreen(Stage primaryStage) throws IOException {
+
+        URL fxmlResource = getClass().getResource(
+                "/com/passwordmanager/presentation/javafx/view/create-vault-view.fxml"
+        );
+
+        if (fxmlResource == null) {
+            throw new IllegalStateException(
+                    "Create vault FXML view could not be found."
+            );
+        }
+
+        FXMLLoader loader = new FXMLLoader(fxmlResource);
+        Parent root = loader.load();
+
+        CreateVaultController controller = loader.getController();
+        controller.setVaultService(vaultService);
+
+        Scene scene = new Scene(root);
+
+        primaryStage.setTitle("Create Password Vault");
+        primaryStage.setScene(scene);
+    }
+
 }

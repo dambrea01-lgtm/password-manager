@@ -106,7 +106,8 @@
                     text="Create Vault"
                     prefWidth="180.0"
                     visible="false"
-                    managed="false"/>
+                    managed="false"
+                    onAction="#handleCreateVault"/>
 
             <!--
                 UNLOCK VAULT BUTTON
