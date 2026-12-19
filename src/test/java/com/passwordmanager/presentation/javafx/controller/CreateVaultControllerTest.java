@@ -19,6 +19,7 @@ import javafx.application.Platform;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
+import javafx.scene.control.TextField;
 
 // Import JUnit 5.
 import org.junit.jupiter.api.BeforeAll;
@@ -27,7 +28,6 @@ import org.junit.jupiter.api.Test;
 
 // Import Java utilities.
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.concurrent.CountDownLatch;
@@ -51,6 +51,13 @@ class CreateVaultControllerTest {
 
     private PasswordField masterPasswordField;
     private PasswordField confirmPasswordField;
+
+    private TextField masterPasswordVisibleField;
+    private TextField confirmPasswordVisibleField;
+
+    private Button toggleMasterPasswordButton;
+    private Button toggleConfirmPasswordButton;
+
     private Label statusLabel;
     private Button createButton;
     private Button cancelButton;
@@ -63,7 +70,12 @@ class CreateVaultControllerTest {
 
         CountDownLatch latch = new CountDownLatch(1);
 
-        Platform.startup(latch::countDown);
+        try {
+            Platform.startup(latch::countDown);
+        } catch (IllegalStateException exception) {
+            // The JavaFX toolkit is already initialized.
+            latch.countDown();
+        }
 
         assertTrue(
                 latch.await(10, TimeUnit.SECONDS),
@@ -83,12 +95,48 @@ class CreateVaultControllerTest {
 
             masterPasswordField = new PasswordField();
             confirmPasswordField = new PasswordField();
+
+            masterPasswordVisibleField = new TextField();
+            confirmPasswordVisibleField = new TextField();
+
+            // Arrange the visible password fields in their initial hidden state.
+            // This reproduces the initial configuration defined in the FXML file.
+            masterPasswordVisibleField.setVisible(false);
+            masterPasswordVisibleField.setManaged(false);
+
+            confirmPasswordVisibleField.setVisible(false);
+            confirmPasswordVisibleField.setManaged(false);
+
+            toggleMasterPasswordButton = new Button();
+            toggleConfirmPasswordButton = new Button();
+
             statusLabel = new Label();
             createButton = new Button();
             cancelButton = new Button();
 
             injectField("masterPasswordField", masterPasswordField);
             injectField("confirmPasswordField", confirmPasswordField);
+
+            injectField(
+                    "masterPasswordVisibleField",
+                    masterPasswordVisibleField
+            );
+
+            injectField(
+                    "confirmPasswordVisibleField",
+                    confirmPasswordVisibleField
+            );
+
+            injectField(
+                    "toggleMasterPasswordButton",
+                    toggleMasterPasswordButton
+            );
+
+            injectField(
+                    "toggleConfirmPasswordButton",
+                    toggleConfirmPasswordButton
+            );
+
             injectField("statusLabel", statusLabel);
             injectField("createButton", createButton);
             injectField("cancelButton", cancelButton);
@@ -196,6 +244,9 @@ class CreateVaultControllerTest {
 
             assertEquals("", masterPasswordField.getText());
             assertEquals("", confirmPasswordField.getText());
+
+            assertEquals("", masterPasswordVisibleField.getText());
+            assertEquals("", confirmPasswordVisibleField.getText());
         });
     }
 
@@ -221,6 +272,9 @@ class CreateVaultControllerTest {
 
             assertEquals("", masterPasswordField.getText());
             assertEquals("", confirmPasswordField.getText());
+
+            assertEquals("", masterPasswordVisibleField.getText());
+            assertEquals("", confirmPasswordVisibleField.getText());
         });
     }
 
@@ -374,6 +428,38 @@ class CreateVaultControllerTest {
     }
 
     /**
+     * Invokes a private controller handler using reflection.
+     *
+     * This helper allows the tests to execute JavaFX event handler methods
+     * directly without requiring a user interaction with the graphical interface.
+     *
+     * @param methodName the exact name of the private handler method to invoke
+     * @throws IllegalStateException if the handler cannot be found or invoked
+     */
+    private void invokeHandler(String methodName) {
+
+        try {
+            // Locate the handler method using its name and its parameter signature.
+            Method method = CreateVaultController.class
+                    .getDeclaredMethod(methodName);
+
+            // Allow access to the private method for testing purposes.
+            method.setAccessible(true);
+
+            // Execute the handler on the controller instance.
+            method.invoke(controller);
+
+        } catch (ReflectiveOperationException exception) {
+
+            // Convert reflection errors into an unchecked exception for the test.
+            throw new IllegalStateException(
+                    "Unable to invoke controller handler: " + methodName,
+                    exception
+            );
+        }
+    }
+
+    /**
      * Injects a JavaFX component into a private controller field.
      *
      * @param fieldName name of the controller field
@@ -437,4 +523,136 @@ class CreateVaultControllerTest {
             );
         }
     }
+
+    /**
+     * Verifies that the master password visibility handler displays the password
+     * in a regular text field when the visibility toggle is activated.
+     *
+     * The test also checks that the original PasswordField is hidden and that
+     * the password value is preserved during the transition.
+     */
+    @Test
+    void handleToggleMasterPasswordVisibilityShouldShowPassword() throws Exception {
+
+        runOnJavaFXThread(() -> {
+
+            // Arrange: Set a sample password in the masked password field.
+            masterPasswordField.setText("TestPassword123!");
+
+            // Act: Activate the master password visibility toggle.
+            invokeHandler("handleToggleMasterPasswordVisibility");
+
+            // Assert: The masked field is hidden and the visible field is displayed.
+            assertFalse(masterPasswordField.isVisible());
+            assertTrue(masterPasswordVisibleField.isVisible());
+
+            // Assert: The password value is preserved after changing visibility.
+            assertEquals(
+                    "TestPassword123!",
+                    masterPasswordVisibleField.getText()
+            );
+        });
+    }
+
+    /**
+     * Verifies that activating the master password visibility handler a second
+     * time hides the regular text field and restores the masked password field.
+     *
+     * The test ensures that the password value is preserved when switching
+     * from visible to hidden mode.
+     */
+    @Test
+    void handleToggleMasterPasswordVisibilityShouldHidePassword() throws Exception {
+
+        runOnJavaFXThread(() -> {
+
+            // Arrange: Set a sample password in the masked password field.
+            masterPasswordField.setText("TestPassword123!");
+
+            // Act: Activate the toggle twice to show and then hide the password.
+            invokeHandler("handleToggleMasterPasswordVisibility");
+            invokeHandler("handleToggleMasterPasswordVisibility");
+
+            // Assert: The masked field is visible and the regular text field is hidden.
+            assertTrue(masterPasswordField.isVisible());
+            assertFalse(masterPasswordVisibleField.isVisible());
+
+            // Assert: The password value remains unchanged after both transitions.
+            assertEquals(
+                    "TestPassword123!",
+                    masterPasswordField.getText()
+            );
+        });
+    }
+
+    /**
+     * Verifies that the confirmation password visibility handler displays
+     * the confirmation password in a regular text field.
+     *
+     * The test checks that the masked confirmation field is hidden and that
+     * the password value is preserved.
+     */
+    @Test
+    void handleToggleConfirmPasswordVisibilityShouldShowPassword() throws Exception {
+
+        runOnJavaFXThread(() -> {
+
+            // Arrange: Set a sample value in the masked confirmation field.
+            confirmPasswordField.setText("ConfirmPassword123!");
+
+            // Act: Activate the confirmation password visibility toggle.
+            invokeHandler("handleToggleConfirmPasswordVisibility");
+
+            // Assert: The masked field is hidden and the visible field is displayed.
+            assertFalse(confirmPasswordField.isVisible());
+            assertTrue(confirmPasswordVisibleField.isVisible());
+
+            // Assert: The confirmation password is preserved in the visible field.
+            assertEquals(
+                    "ConfirmPassword123!",
+                    confirmPasswordVisibleField.getText()
+            );
+        });
+    }
+
+    /**
+     * Verifies that the confirmation password visibility toggle operates
+     * independently from the master password visibility toggle.
+     *
+     * Activating the confirmation toggle must not change the visibility state
+     * or password value of the master password fields.
+     */
+    @Test
+    void handleToggleConfirmPasswordVisibilityShouldNotAffectMasterPassword() throws Exception {
+
+        runOnJavaFXThread(() -> {
+
+            // Arrange: Set different sample values in both password fields.
+            masterPasswordField.setText("MasterPassword123!");
+            confirmPasswordField.setText("ConfirmPassword123!");
+
+            // Act: Activate only the confirmation password visibility toggle.
+            invokeHandler("handleToggleConfirmPasswordVisibility");
+
+            // Assert: The master password remains masked and unchanged.
+            assertTrue(masterPasswordField.isVisible());
+            assertFalse(masterPasswordVisibleField.isVisible());
+
+            assertEquals(
+                    "MasterPassword123!",
+                    masterPasswordField.getText()
+            );
+
+            // Assert: Only the confirmation password becomes visible.
+            assertFalse(confirmPasswordField.isVisible());
+            assertTrue(confirmPasswordVisibleField.isVisible());
+
+            assertEquals(
+                    "ConfirmPassword123!",
+                    confirmPasswordVisibleField.getText()
+            );
+        });
+    }
+
+
 }

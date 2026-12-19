@@ -1,17 +1,32 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<!-- Import the JavaFX layout, geometry and control components. -->
+<!-- Import the JavaFX geometry components. -->
 <?import javafx.geometry.Insets?>
+
+<!-- Import the JavaFX controls used by this screen. -->
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.Tooltip?>
+
+<!-- Import the JavaFX layout containers. -->
+<?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
 <!--
     Root container for the vault creation screen.
 
-    The controller will handle user interactions and delegate
+    The controller handles user interactions and delegates
     vault creation to the application layer.
+
+    The interface allows users to:
+    - Enter a new master password.
+    - Confirm the master password.
+    - Show or hide each password independently.
+    - Review the master password requirements.
+    - Create a new vault.
+    - Return to the main application screen.
 -->
 <VBox xmlns="http://javafx.com/javafx/21"
       xmlns:fx="http://javafx.com/fxml/1"
@@ -21,43 +36,93 @@
 
     <!-- Add consistent spacing around the screen content. -->
     <padding>
-        <Insets top="30.0" right="40.0" bottom="30.0" left="40.0"/>
+        <Insets top="30.0"
+                right="40.0"
+                bottom="30.0"
+                left="40.0"/>
     </padding>
 
-    <!-- Screen title. -->
+    <!-- Display the screen title. -->
     <Label text="Create Password Vault"
            style="-fx-font-size: 22px; -fx-font-weight: bold;"/>
 
-    <!-- Brief explanation for the user. -->
+    <!-- Briefly explain the purpose of the master password. -->
     <Label text="Choose a master password to protect your vault."/>
 
-    <!-- Displays the master password requirements. -->
+    <!--
+        Display the requirements that the master password
+        must satisfy before a vault can be created.
+    -->
     <Label text="PASSWORD REQUIREMENTS&#10;&#10;• At least 16 characters.&#10;• At least one uppercase letter (A-Z).&#10;• At least one lowercase letter (a-z).&#10;• At least one number (0-9).&#10;• At least one special character.&#10;&#10;Examples: ! @ # $ % ^ &amp; * ( ) - _ + = [ ] { } ; : , . ? / \ ~&#10;The password must not start or end with whitespace."
            wrapText="true"
            maxWidth="380.0"
            style="-fx-font-size: 12px;"/>
 
-    <!-- Input field for the new master password. -->
-    <PasswordField fx:id="masterPasswordField"
+    <!-- Master password input section. -->
+    <HBox alignment="CENTER" spacing="5.0">
+
+        <PasswordField fx:id="masterPasswordField"
+                       promptText="Enter master password"
+                       prefWidth="250.0"/>
+
+        <TextField fx:id="masterPasswordVisibleField"
                    promptText="Enter master password"
-                   maxWidth="280.0"/>
+                   prefWidth="250.0"
+                   visible="false"
+                   managed="false"/>
 
-    <!-- Input field used to confirm the master password. -->
-    <PasswordField fx:id="confirmPasswordField"
+        <Button fx:id="toggleMasterPasswordButton"
+                text="◉"
+                onAction="#handleToggleMasterPasswordVisibility"
+                focusTraversable="false">
+
+            <tooltip>
+                <Tooltip text="Show or hide master password"/>
+            </tooltip>
+
+        </Button>
+
+    </HBox>
+
+    <!-- Password confirmation input section. -->
+    <HBox alignment="CENTER" spacing="5.0">
+
+        <PasswordField fx:id="confirmPasswordField"
+                       promptText="Confirm master password"
+                       prefWidth="250.0"/>
+
+        <TextField fx:id="confirmPasswordVisibleField"
                    promptText="Confirm master password"
-                   maxWidth="280.0"/>
+                   prefWidth="250.0"
+                   visible="false"
+                   managed="false"/>
 
-    <!-- Displays validation messages and operation results. -->
+        <Button fx:id="toggleConfirmPasswordButton"
+                text="◉"
+                onAction="#handleToggleConfirmPasswordVisibility"
+                focusTraversable="false">
+
+            <tooltip>
+                <Tooltip text="Show or hide confirmation password"/>
+            </tooltip>
+
+        </Button>
+
+    </HBox>
+
+    <!-- Display validation messages and operation results. -->
     <Label fx:id="statusLabel"
-           text=""/>
+           text=""
+           wrapText="true"
+           maxWidth="380.0"/>
 
-    <!-- Button that starts the vault creation process. -->
+    <!-- Start the vault creation process. -->
     <Button fx:id="createButton"
             text="Create Vault"
             prefWidth="180.0"
             onAction="#handleCreateVault"/>
 
-    <!-- Button that allows the user to return to the main screen. -->
+    <!-- Return to the main application screen. -->
     <Button fx:id="cancelButton"
             text="Cancel"
             onAction="#handleCancel"/>
