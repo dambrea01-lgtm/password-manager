@@ -73,6 +73,12 @@ public class MainController {
     private Button unlockVaultButton;
 
     /**
+     * Button used to start the password space deletion process.
+     */
+    @FXML
+    private Button deleteVaultButton;
+
+    /**
      * ComboBox used to select the application language.
      */
     @FXML
@@ -104,6 +110,11 @@ public class MainController {
     private Runnable unlockVaultNavigation;
 
     /**
+     * Action used to navigate to the password space deletion screen.
+     */
+    private Runnable deleteVaultNavigation;
+
+    /**
      * Initializes the controller after its FXML elements are injected.
      *
      * <p>JavaFX automatically invokes this method during FXML loading.</p>
@@ -116,8 +127,8 @@ public class MainController {
             statusLabel.setText("Initializing application...");
         }
 
-        // Hide both buttons until the password space status has been checked.
-        setButtonVisibility(false, false);
+        // Hide all action buttons until the password space status is checked.
+        setButtonVisibility(false, false, false);
     }
 
     /**
@@ -319,6 +330,12 @@ public class MainController {
             );
         }
 
+        if (deleteVaultButton != null) {
+            deleteVaultButton.setText(
+                    getMessage("main.delete_button")
+            );
+        }
+
         if (languageComboBox != null) {
             languageComboBox.setPromptText(
                     getMessage("main.language_prompt")
@@ -355,6 +372,20 @@ public class MainController {
     }
 
     /**
+     * Injects the navigation action used to open the password space deletion screen.
+     *
+     * @param deleteVaultNavigation the navigation action
+     * @throws NullPointerException if the action is null
+     */
+    public void setDeleteVaultNavigation(Runnable deleteVaultNavigation) {
+
+        this.deleteVaultNavigation = Objects.requireNonNull(
+                deleteVaultNavigation,
+                "Delete password space navigation action must not be null."
+        );
+    }
+
+    /**
      * Updates the status label and button visibility according
      * to the password space's existence.
      */
@@ -368,7 +399,8 @@ public class MainController {
                 statusLabel.setText(getMessage("main.vault_found"));
             }
 
-            setButtonVisibility(false, true);
+            // Show the unlock and delete buttons when a vault exists.
+            setButtonVisibility(false, true, true);
 
         } else {
 
@@ -376,7 +408,8 @@ public class MainController {
                 statusLabel.setText(getMessage("main.vault_not_found"));
             }
 
-            setButtonVisibility(true, false);
+            // Show only the creation button when no vault exists.
+            setButtonVisibility(true, false, false);
         }
     }
 
@@ -404,6 +437,8 @@ public class MainController {
                         "Create Password Space";
                 case "main.unlock_button" ->
                         "Unlock Password Space";
+                case "main.delete_button" ->
+                        "Delete Password Space";
                 case "main.language_prompt" ->
                         "Language";
                 case "main.vault_found" ->
@@ -454,14 +489,33 @@ public class MainController {
     }
 
     /**
-     * Updates the visibility and layout management of both action buttons.
+     * Handles the action triggered by the password space deletion button.
+     *
+     * @throws IllegalStateException if the navigation action is not initialized
+     */
+    @FXML
+    private void handleDeleteVault() {
+
+        if (deleteVaultNavigation == null) {
+            throw new IllegalStateException(
+                    "Password space deletion navigation has not been initialized."
+            );
+        }
+
+        deleteVaultNavigation.run();
+    }
+
+    /**
+     * Updates the visibility and layout management of all action buttons.
      *
      * @param showCreateButton whether the creation button should be displayed
      * @param showUnlockButton whether the unlock button should be displayed
+     * @param showDeleteButton whether the deletion button should be displayed
      */
     private void setButtonVisibility(
             boolean showCreateButton,
-            boolean showUnlockButton
+            boolean showUnlockButton,
+            boolean showDeleteButton
     ) {
 
         if (createVaultButton != null) {
@@ -472,6 +526,11 @@ public class MainController {
         if (unlockVaultButton != null) {
             unlockVaultButton.setVisible(showUnlockButton);
             unlockVaultButton.setManaged(showUnlockButton);
+        }
+
+        if (deleteVaultButton != null) {
+            deleteVaultButton.setVisible(showDeleteButton);
+            deleteVaultButton.setManaged(showDeleteButton);
         }
     }
 

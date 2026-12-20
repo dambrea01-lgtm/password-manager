@@ -36,6 +36,7 @@ import com.passwordmanager.domain.model.Language;
 import com.passwordmanager.presentation.javafx.controller.MainController;
 import com.passwordmanager.presentation.javafx.controller.CreateVaultController;
 import com.passwordmanager.presentation.javafx.controller.UnlockVaultController;
+import com.passwordmanager.presentation.javafx.controller.DeleteVaultController;
 import com.passwordmanager.presentation.javafx.controller.VaultController;
 
 // Import the shared localization components.
@@ -168,13 +169,47 @@ public class PasswordManagerApplication extends Application {
         // Retrieve the controller associated with the loaded FXML file.
         MainController controller = loader.getController();
 
+        // Configure the main screen controller and its navigation callbacks.
+        configureMainController(controller, primaryStage);
+
+        // Create and store the main scene.
+        mainScene = new Scene(root);
+
+        // Configure the main application window.
+        primaryStage.setTitle("Password Manager");
+        primaryStage.setScene(mainScene);
+
+        // Set the initial window dimensions.
+        primaryStage.setWidth(WINDOW_WIDTH);
+        primaryStage.setHeight(WINDOW_HEIGHT);
+
+        // Allow the user to resize the application window.
+        primaryStage.setResizable(true);
+
+        // Display the application window.
+        primaryStage.show();
+    }
+
+    /**
+     * Configures the main screen controller.
+     *
+     * <p>The application service and localization components are injected
+     * into the controller. Navigation callbacks are also configured
+     * for vault creation, unlocking and deletion.</p>
+     *
+     * @param controller main screen controller
+     * @param primaryStage main application window
+     */
+    private void configureMainController(
+            MainController controller,
+            Stage primaryStage
+    ) {
+
         // Inject the application service into the controller.
         controller.setVaultService(vaultService);
 
-        // Inject the shared message provider.
+        // Inject the shared localization components.
         controller.setMessageProvider(messageProvider);
-
-        // Inject the shared language manager.
         controller.setLanguageManager(languageManager);
 
         // Configure navigation to the vault creation screen.
@@ -205,22 +240,19 @@ public class PasswordManagerApplication extends Application {
                 }
         );
 
-        // Create and store the main scene.
-        mainScene = new Scene(root);
-
-        // Configure the main application window.
-        primaryStage.setTitle("Password Manager");
-        primaryStage.setScene(mainScene);
-
-        // Set the initial window dimensions.
-        primaryStage.setWidth(WINDOW_WIDTH);
-        primaryStage.setHeight(WINDOW_HEIGHT);
-
-        // Allow the user to resize the application window.
-        primaryStage.setResizable(true);
-
-        // Display the application window.
-        primaryStage.show();
+        // Configure navigation to the vault deletion screen.
+        controller.setDeleteVaultNavigation(
+                () -> {
+                    try {
+                        showDeleteVaultScreen(primaryStage);
+                    } catch (IOException exception) {
+                        throw new IllegalStateException(
+                                "Unable to open the vault deletion screen.",
+                                exception
+                        );
+                    }
+                }
+        );
     }
 
     /**
@@ -266,6 +298,47 @@ public class PasswordManagerApplication extends Application {
      */
     public static void main(String[] args) {
         launch(args);
+    }
+
+    /**
+     * Opens the main application screen.
+     *
+     * <p>The main interface is loaded again so that its button visibility
+     * reflects the current vault state after an operation such as deletion.</p>
+     *
+     * @param primaryStage main application window
+     * @throws IOException if the FXML view cannot be loaded
+     */
+    private void showMainScreen(Stage primaryStage) throws IOException {
+
+        // Locate the main FXML resource.
+        URL fxmlResource = getClass().getResource(
+                "/com/passwordmanager/presentation/javafx/view/main-view.fxml"
+        );
+
+        // Stop navigation if the FXML file cannot be found.
+        if (fxmlResource == null) {
+            throw new IllegalStateException(
+                    "Main FXML view could not be found."
+            );
+        }
+
+        // Load a fresh instance of the main interface.
+        FXMLLoader loader = new FXMLLoader(fxmlResource);
+        Parent root = loader.load();
+
+        // Retrieve the new main screen controller.
+        MainController controller = loader.getController();
+
+        // Configure its dependencies and navigation callbacks.
+        configureMainController(controller, primaryStage);
+
+        // Replace the stored main scene with the refreshed scene.
+        mainScene = new Scene(root);
+
+        // Display the refreshed main application screen.
+        primaryStage.setTitle("Password Manager");
+        primaryStage.setScene(mainScene);
     }
 
     /**
@@ -395,6 +468,66 @@ public class PasswordManagerApplication extends Application {
 
         // Display the vault unlocking screen.
         primaryStage.setTitle("Unlock Password Vault");
+        primaryStage.setScene(scene);
+    }
+
+    /**
+     * Opens the vault deletion screen.
+     *
+     * <p>The existing VaultService and shared localization components
+     * are injected into the deletion controller.</p>
+     *
+     * <p>After cancellation or successful deletion, the main screen
+     * is reloaded to reflect the current vault state.</p>
+     *
+     * @param primaryStage main application window
+     * @throws IOException if the FXML view cannot be loaded
+     */
+    public void showDeleteVaultScreen(Stage primaryStage) throws IOException {
+
+        // Locate the vault deletion FXML resource.
+        URL fxmlResource = getClass().getResource(
+                "/com/passwordmanager/presentation/javafx/view/delete-vault-view.fxml"
+        );
+
+        // Stop navigation if the FXML file cannot be found.
+        if (fxmlResource == null) {
+            throw new IllegalStateException(
+                    "Delete vault FXML view could not be found."
+            );
+        }
+
+        // Load the vault deletion interface.
+        FXMLLoader loader = new FXMLLoader(fxmlResource);
+        Parent root = loader.load();
+
+        // Retrieve the controller associated with the FXML view.
+        DeleteVaultController controller = loader.getController();
+
+        // Inject the existing application service.
+        controller.setVaultService(vaultService);
+
+        // Inject the shared localization components.
+        controller.setMessageProvider(messageProvider);
+        controller.setLanguageManager(languageManager);
+
+        // Configure navigation back to the refreshed main screen.
+        controller.setCancelNavigation(() -> {
+            try {
+                showMainScreen(primaryStage);
+            } catch (IOException exception) {
+                throw new IllegalStateException(
+                        "Unable to return to the main application screen.",
+                        exception
+                );
+            }
+        });
+
+        // Create the scene for the vault deletion interface.
+        Scene scene = new Scene(root);
+
+        // Display the vault deletion screen.
+        primaryStage.setTitle("Delete Password Vault");
         primaryStage.setScene(scene);
     }
 

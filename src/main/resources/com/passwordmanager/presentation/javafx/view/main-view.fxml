@@ -78,7 +78,8 @@
             <Button
                     fx:id="createVaultButton"
                     text="Create Vault"
-                    prefWidth="180.0"
+                    prefWidth="280.0"
+                    minWidth="280.0"
                     visible="false"
                     managed="false"
                     onAction="#handleCreateVault"/>
@@ -87,10 +88,21 @@
             <Button
                     fx:id="unlockVaultButton"
                     text="Unlock Vault"
-                    prefWidth="180.0"
+                    prefWidth="280.0"
+                    minWidth="280.0"
                     visible="false"
                     managed="false"
                     onAction="#handleUnlockVault"/>
+
+            <!-- Delete password space button. -->
+            <Button
+                    fx:id="deleteVaultButton"
+                    text="Delete Password Space"
+                    prefWidth="280.0"
+                    minWidth="280.0"
+                    visible="false"
+                    managed="false"
+                    onAction="#handleDeleteVault"/>
 
         </VBox>
     </center>
