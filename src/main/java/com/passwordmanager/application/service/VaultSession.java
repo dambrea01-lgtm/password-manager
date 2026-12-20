@@ -62,8 +62,8 @@ public class VaultSession {
      * service before this method is called.</p>
      *
      * @param masterPassword the master password used for key derivation
-     * @param salt the salt stored in the vault metadata
-     * @throws NullPointerException if the password or salt is null
+     * @param salt           the salt stored in the vault metadata
+     * @throws NullPointerException     if the password or salt is null
      * @throws IllegalArgumentException if the password or salt is invalid
      */
     public void unlock(char[] masterPassword, byte[] salt) {

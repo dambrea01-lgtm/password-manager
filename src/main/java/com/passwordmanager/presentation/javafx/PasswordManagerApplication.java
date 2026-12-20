@@ -2,14 +2,12 @@
 package com.passwordmanager.presentation.javafx;
 
 // Import the JavaFX Application class.
-// Every JavaFX desktop application must provide a class
-// that extends Application.
 import javafx.application.Application;
 
-// Import FXMLLoader to load the interface defined in an FXML file.
+// Import FXMLLoader to load interfaces defined in FXML files.
 import javafx.fxml.FXMLLoader;
 
-// Import Parent to represent the root node of the loaded interface.
+// Import Parent to represent the root node of a loaded interface.
 import javafx.scene.Parent;
 
 // Import Scene to represent the visual contents of a JavaFX window.
@@ -18,46 +16,44 @@ import javafx.scene.Scene;
 // Import Stage to represent the main application window.
 import javafx.stage.Stage;
 
-// Import URL to locate the FXML resource.
+// Import URL to locate FXML resources.
 import java.net.URL;
 
-// Import IOException to handle errors when loading FXML resources.
+// Import IOException to handle FXML loading errors.
 import java.io.IOException;
 
-// Import the application factory.
+// Import the application factory and dependency container.
 import com.passwordmanager.config.ApplicationFactory;
+import com.passwordmanager.config.ApplicationDependencies;
 
-// Import the application service used by the presentation layer.
+// Import the application services.
 import com.passwordmanager.application.service.VaultService;
+import com.passwordmanager.application.service.VaultSession;
 
-// Import the language enumeration shared across the application.
+// Import the language enumeration.
 import com.passwordmanager.domain.model.Language;
 
-// Import the controller responsible for managing the main interface.
+// Import the controllers responsible for managing JavaFX screens.
 import com.passwordmanager.presentation.javafx.controller.MainController;
-
-// Import the controller responsible for managing vault creation.
 import com.passwordmanager.presentation.javafx.controller.CreateVaultController;
+import com.passwordmanager.presentation.javafx.controller.VaultController;
 
-// Import the language manager shared by JavaFX screens.
+// Import the shared localization components.
 import com.passwordmanager.presentation.localization.LanguageManager;
-
-// Import the message provider used to retrieve translated messages.
 import com.passwordmanager.presentation.localization.MessageProvider;
 
 /**
  * Main entry point of the JavaFX desktop application.
  *
  * <p>This class is responsible for starting the JavaFX runtime,
- * creating the main application window and loading the initial
- * user interface.</p>
+ * creating the main application window and managing screen navigation.</p>
  *
  * <p>Application dependencies are created through
- * {@link ApplicationFactory}. This keeps infrastructure construction
- * outside the presentation layer.</p>
+ * {@link ApplicationFactory}. This ensures that application services
+ * and infrastructure components share the same dependencies.</p>
  *
- * <p>The class also initializes and shares the language management
- * components used by the JavaFX presentation layer.</p>
+ * <p>The class also initializes and shares the localization components
+ * used by the JavaFX presentation layer.</p>
  *
  * <p>This class must not contain business rules or persistence logic.
  * Those responsibilities belong to the application and infrastructure
@@ -76,34 +72,31 @@ public class PasswordManagerApplication extends Application {
     private static final double WINDOW_HEIGHT = 700;
 
     /**
-     * Application service shared with the presentation layer.
+     * Stores all application dependencies.
      *
-     * <p>The controller and other presentation components will use
-     * this service to interact with the application's functionality.</p>
+     * <p>The dependency container is created once during application
+     * initialization. Keeping it allows every screen to use the same
+     * services and shared vault session.</p>
+     */
+    private ApplicationDependencies applicationDependencies;
+
+    /**
+     * Application service shared with the presentation layer.
      */
     private VaultService vaultService;
 
     /**
      * Stores the main application scene for navigation.
-     *
-     * <p>This allows the application to return to the main screen
-     * without loading the FXML file again.</p>
      */
     private Scene mainScene;
 
     /**
      * Manages the language currently selected in the application.
-     *
-     * <p>This instance is shared across JavaFX screens so that
-     * every presentation component uses the same language.</p>
      */
     private LanguageManager languageManager;
 
     /**
      * Provides translated messages to the JavaFX presentation layer.
-     *
-     * <p>The provider uses the shared LanguageManager to retrieve
-     * messages in the currently selected language.</p>
      */
     private MessageProvider messageProvider;
 
@@ -111,15 +104,17 @@ public class PasswordManagerApplication extends Application {
      * Initializes the application before the main window is displayed.
      *
      * <p>JavaFX calls this method once during application startup.
-     * It creates the application services and initializes the
-     * language management components.</p>
+     * It creates the application dependency container and initializes
+     * the language management components.</p>
      */
     @Override
     public void init() {
 
-        // Create the application service and all its dependencies.
-        // The factory centralizes this construction process.
-        vaultService = createVaultService();
+        // Create the complete application dependency container once.
+        applicationDependencies = createApplicationDependencies();
+
+        // Retrieve the VaultService from the shared dependency container.
+        vaultService = applicationDependencies.vaultService();
 
         // Set English as the initial application language.
         languageManager = new LanguageManager(Language.ENGLISH);
@@ -129,16 +124,15 @@ public class PasswordManagerApplication extends Application {
     }
 
     /**
-     * Creates the application service.
+     * Creates the application dependency container.
      *
      * <p>This method can be overridden in tests to provide
-     * a test-specific VaultService without creating real
-     * infrastructure dependencies.</p>
+     * test-specific application dependencies.</p>
      *
-     * @return the configured VaultService
+     * @return the configured application dependencies
      */
-    protected VaultService createVaultService() {
-        return ApplicationFactory.createVaultService();
+    protected ApplicationDependencies createApplicationDependencies() {
+        return ApplicationFactory.createApplicationDependencies();
     }
 
     /**
@@ -153,8 +147,7 @@ public class PasswordManagerApplication extends Application {
     @Override
     public void start(Stage primaryStage) throws Exception {
 
-        // Locate the FXML resource relative to this class.
-        // The FXML file is stored in the application's resources.
+        // Locate the main FXML resource.
         URL fxmlResource = getClass().getResource(
                 "/com/passwordmanager/presentation/javafx/view/main-view.fxml"
         );
@@ -170,28 +163,21 @@ public class PasswordManagerApplication extends Application {
         FXMLLoader loader = new FXMLLoader(fxmlResource);
 
         // Load the FXML file and create the JavaFX component hierarchy.
-        // Parent represents the root element of the loaded interface.
         Parent root = loader.load();
 
         // Retrieve the controller associated with the loaded FXML file.
-        // The controller is automatically instantiated by FXMLLoader
-        // using the fx:controller declaration in main-view.fxml.
         MainController controller = loader.getController();
 
         // Inject the application service into the controller.
-        // This allows the presentation layer to use application services
-        // without creating infrastructure dependencies itself.
         controller.setVaultService(vaultService);
 
-        // Inject the shared message provider into the controller.
+        // Inject the shared message provider.
         controller.setMessageProvider(messageProvider);
 
-        // Inject the shared language manager to keep this screen synchronized
-        // with the language selected in the main application screen.
+        // Inject the shared language manager.
         controller.setLanguageManager(languageManager);
 
-        // Inject the navigation action used to open the vault creation screen.
-        // The lambda delegates navigation to this application class.
+        // Configure navigation to the vault creation screen.
         controller.setCreateVaultNavigation(
                 () -> {
                     try {
@@ -206,7 +192,6 @@ public class PasswordManagerApplication extends Application {
         );
 
         // Create and store the main scene.
-        // It will be reused when the user cancels vault creation.
         mainScene = new Scene(root);
 
         // Configure the main application window.
@@ -226,10 +211,6 @@ public class PasswordManagerApplication extends Application {
 
     /**
      * Returns the application service.
-     *
-     * <p>This method allows presentation components to obtain the
-     * configured VaultService without constructing infrastructure
-     * dependencies themselves.</p>
      *
      * @return the configured VaultService
      */
@@ -256,10 +237,16 @@ public class PasswordManagerApplication extends Application {
     }
 
     /**
-     * Standard Java application entry point.
+     * Returns the application dependency container.
      *
-     * <p>The launch() method initializes the JavaFX runtime and
-     * delegates application startup to the lifecycle methods.</p>
+     * @return the configured application dependencies
+     */
+    public ApplicationDependencies getApplicationDependencies() {
+        return applicationDependencies;
+    }
+
+    /**
+     * Standard Java application entry point.
      *
      * @param args command-line arguments
      */
@@ -270,8 +257,9 @@ public class PasswordManagerApplication extends Application {
     /**
      * Opens the vault creation screen.
      *
-     * <p>The existing VaultService instance is injected into the new
-     * controller to preserve the application's dependency configuration.</p>
+     * <p>The existing VaultService instance is injected into the controller.
+     * Navigation callbacks are configured to allow returning to the main
+     * screen or opening the newly created password space.</p>
      *
      * @param primaryStage main application window
      * @throws IOException if the FXML view cannot be loaded
@@ -283,7 +271,7 @@ public class PasswordManagerApplication extends Application {
                 "/com/passwordmanager/presentation/javafx/view/create-vault-view.fxml"
         );
 
-        // Stop navigation with a clear error if the FXML file cannot be found.
+        // Stop navigation if the FXML file cannot be found.
         if (fxmlResource == null) {
             throw new IllegalStateException(
                     "Create vault FXML view could not be found."
@@ -300,19 +288,26 @@ public class PasswordManagerApplication extends Application {
         // Inject the existing application service.
         controller.setVaultService(vaultService);
 
-        // Inject the shared message provider.
+        // Inject the shared localization components.
         controller.setMessageProvider(messageProvider);
-
-        // Inject the shared language manager.
-        // This keeps the creation screen synchronized with the
-        // language selected on the main application screen.
         controller.setLanguageManager(languageManager);
 
         // Configure the action used by the Cancel button.
-        // It restores the previously stored main scene.
         controller.setCancelNavigation(() -> {
             primaryStage.setTitle("Password Manager");
             primaryStage.setScene(mainScene);
+        });
+
+        // Configure navigation after successful vault creation.
+        controller.setVaultNavigation(() -> {
+            try {
+                showVaultScreen(primaryStage);
+            } catch (IOException exception) {
+                throw new IllegalStateException(
+                        "Unable to open the password space screen.",
+                        exception
+                );
+            }
         });
 
         // Create the scene for the vault creation interface.
@@ -320,6 +315,50 @@ public class PasswordManagerApplication extends Application {
 
         // Display the vault creation screen.
         primaryStage.setTitle("Create Password Vault");
+        primaryStage.setScene(scene);
+    }
+
+    /**
+     * Opens the password space screen.
+     *
+     * <p>The shared VaultSession is injected into VaultController.
+     * This is the same session used by VaultService and the encrypted
+     * credential repository.</p>
+     *
+     * @param primaryStage main application window
+     * @throws IOException if the FXML view cannot be loaded
+     */
+    public void showVaultScreen(Stage primaryStage) throws IOException {
+
+        // Locate the password space FXML resource.
+        URL fxmlResource = getClass().getResource(
+                "/com/passwordmanager/presentation/javafx/view/vault-view.fxml"
+        );
+
+        // Stop navigation if the FXML file cannot be found.
+        if (fxmlResource == null) {
+            throw new IllegalStateException(
+                    "Vault FXML view could not be found."
+            );
+        }
+
+        // Load the password space interface.
+        FXMLLoader loader = new FXMLLoader(fxmlResource);
+        Parent root = loader.load();
+
+        // Retrieve the controller associated with the FXML view.
+        VaultController controller = loader.getController();
+
+        // Inject the shared vault session from the dependency container.
+        controller.setVaultSession(
+                applicationDependencies.vaultSession()
+        );
+
+        // Create the scene for the password space.
+        Scene scene = new Scene(root);
+
+        // Display the password space screen.
+        primaryStage.setTitle("My Password Space");
         primaryStage.setScene(scene);
     }
 }

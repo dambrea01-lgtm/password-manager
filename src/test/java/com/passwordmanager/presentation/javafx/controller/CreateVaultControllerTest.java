@@ -3,6 +3,8 @@ package com.passwordmanager.presentation.javafx.controller;
 
 // Import application ports.
 import com.passwordmanager.application.port.MasterPasswordValidation;
+import com.passwordmanager.application.port.MasterKeyDerivation;
+import com.passwordmanager.application.port.PasswordVerification;
 import com.passwordmanager.application.port.PasswordVerifierGenerator;
 import com.passwordmanager.application.port.SaltGenerator;
 import com.passwordmanager.application.port.VaultMetadataStorage;
@@ -27,6 +29,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 // Import Java utilities.
+import javax.crypto.spec.SecretKeySpec;
 import java.io.IOException;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -319,7 +322,7 @@ class CreateVaultControllerTest {
                     statusLabel.getText()
             );
 
-            assertTrue(createButton.isDisabled());
+            assertFalse(createButton.isDisabled());
 
             // Verify that all password controls are cleared.
             assertEquals("", masterPasswordField.getText());
@@ -566,34 +569,45 @@ class CreateVaultControllerTest {
             boolean rejectPassword
     ) {
 
+        // Maintain the simulated vault existence state during the test.
+        boolean[] vaultExistsState = {vaultExists};
+
         // Create a fake vault storage without physical file operations.
         VaultStorage vaultStorage = new VaultStorage() {
 
             @Override
             public boolean exists() {
-                return vaultExists;
+                return vaultExistsState[0];
             }
 
             @Override
             public void createEmptyVault(byte[] salt) {
-                // No physical files are created during unit tests.
+                // Simulate successful vault creation.
+                vaultExistsState[0] = true;
             }
 
             @Override
             public void delete() {
-                // No physical files need to be deleted during unit tests.
+                // Simulate vault deletion.
+                vaultExistsState[0] = false;
             }
         };
 
         // Return a deterministic salt for predictable test execution.
         SaltGenerator saltGenerator = () -> new byte[16];
 
+        // Maintain the simulated metadata existence state during the test.
+        boolean[] metadataExistsState = {metadataExists};
+
+        // Store the metadata object so it can be retrieved during vault unlocking.
+        VaultMetadata[] storedMetadata = {null};
+
         // Create a fake metadata storage.
         VaultMetadataStorage metadataStorage = new VaultMetadataStorage() {
 
             @Override
             public boolean exists() {
-                return metadataExists;
+                return metadataExistsState[0];
             }
 
             @Override
@@ -602,22 +616,42 @@ class CreateVaultControllerTest {
                 if (failMetadataSave) {
                     throw new IOException("Simulated persistence failure.");
                 }
+
+                // Preserve the metadata generated during vault creation.
+                storedMetadata[0] = metadata;
+
+                // Simulate successful metadata persistence.
+                metadataExistsState[0] = true;
             }
 
             @Override
             public VaultMetadata load() {
-                return null;
+                // Return the metadata previously stored by save().
+                return storedMetadata[0];
             }
 
             @Override
             public void delete() {
-                // No physical metadata files are created during unit tests.
+                // Remove the stored metadata and reset its existence state.
+                storedMetadata[0] = null;
+                metadataExistsState[0] = false;
             }
         };
 
         // Generate a deterministic fake password verifier.
         PasswordVerifierGenerator verifierGenerator =
                 (password, salt) -> new byte[32];
+
+        // Provide a fake master key derivation implementation.
+        MasterKeyDerivation masterKeyDerivation =
+                (password, salt) -> new SecretKeySpec(
+                        new byte[32],
+                        "AES"
+                );
+
+        // Provide a fake password verification implementation.
+        PasswordVerification passwordVerification =
+                (password, salt, expectedVerifier) -> true;
 
         // Create a fake validator that exposes individual requirement errors.
         MasterPasswordValidation passwordValidation =
@@ -638,56 +672,46 @@ class CreateVaultControllerTest {
                     @Override
                     public List<String> getValidationErrors(char[] password) {
 
-                        // Preserve the generic rejection scenario
-                        // used by the existing validation error test.
                         if (rejectPassword) {
                             return List.of(
                                     "Password does not meet security requirements."
                             );
                         }
 
-                        // Convert the supplied test password into a string
-                        // to evaluate the individual validation rules.
                         String value = new String(password);
 
                         List<String> errors = new ArrayList<>();
 
-                        // Check the minimum password length.
                         if (value.length() < 16) {
                             errors.add(
                                     "Master password must contain at least 16 characters."
                             );
                         }
 
-                        // Check leading and trailing whitespace.
                         if (value.startsWith(" ") || value.endsWith(" ")) {
                             errors.add(
                                     "Master password must not start or end with whitespace."
                             );
                         }
 
-                        // Check for at least one uppercase letter.
                         if (!value.matches(".*[A-Z].*")) {
                             errors.add(
                                     "Master password must contain at least one uppercase letter (A-Z)."
                             );
                         }
 
-                        // Check for at least one lowercase letter.
                         if (!value.matches(".*[a-z].*")) {
                             errors.add(
                                     "Master password must contain at least one lowercase letter (a-z)."
                             );
                         }
 
-                        // Check for at least one numeric character.
                         if (!value.matches(".*[0-9].*")) {
                             errors.add(
                                     "Master password must contain at least one digit (0-9)."
                             );
                         }
 
-                        // Check for at least one non-alphanumeric symbol.
                         if (!value.matches(".*[^a-zA-Z0-9\\s].*")) {
                             errors.add(
                                     "Master password must contain at least one symbol (e.g. @, _, !, #, $, %, &, *)."
@@ -704,8 +728,8 @@ class CreateVaultControllerTest {
                 saltGenerator,
                 metadataStorage,
                 verifierGenerator,
-                null,
-                null,
+                masterKeyDerivation,
+                passwordVerification,
                 passwordValidation
         );
     }

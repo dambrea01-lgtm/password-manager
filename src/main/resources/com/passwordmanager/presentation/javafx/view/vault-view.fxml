@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- Import JavaFX classes required by this view. -->
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.VBox?>
+
+<!--
+    Main container of the password space screen.
+
+    BorderPane divides the interface into five possible regions:
+    top, bottom, left, right and center.
+
+    The center region will contain the main workspace.
+-->
+<BorderPane xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.passwordmanager.presentation.javafx.controller.VaultController"
+            prefWidth="1000.0"
+            prefHeight="700.0"
+            style="-fx-background-color: #f5f7fa;">
+
+    <!--
+        Center region containing the password space information.
+
+        VBox arranges its children vertically.
+        The CENTER alignment keeps the content centered.
+        The spacing property defines the distance between elements.
+    -->
+    <center>
+        <VBox alignment="CENTER" spacing="20.0">
+
+            <!--
+                Defines the internal spacing around the VBox content.
+
+                Insets values represent:
+                top, right, bottom and left.
+            -->
+            <padding>
+                <Insets top="40.0"
+                        right="40.0"
+                        bottom="40.0"
+                        left="40.0"/>
+            </padding>
+
+            <!--
+                Main title of the password space.
+
+                fx:id connects this Label to the titleLabel
+                field in VaultController.java.
+
+                The controller can update its text programmatically.
+            -->
+            <Label fx:id="titleLabel"
+                   text="My Password Space"
+                   style="-fx-font-size: 30px; -fx-font-weight: bold;"/>
+
+            <!--
+                Displays the current password space status.
+
+                fx:id connects this Label to the statusLabel
+                field in VaultController.java.
+
+                The controller updates this message depending
+                on whether the shared vault session is unlocked.
+            -->
+            <Label fx:id="statusLabel"
+                   text="Your password space is unlocked."
+                   style="-fx-font-size: 16px; -fx-text-fill: #555555;"/>
+
+        </VBox>
+    </center>
+
+</BorderPane>

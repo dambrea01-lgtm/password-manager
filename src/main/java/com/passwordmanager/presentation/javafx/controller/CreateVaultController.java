@@ -117,6 +117,11 @@ public class CreateVaultController {
     private Runnable cancelNavigation;
 
     /**
+     * Navigation callback used to open the newly created password space.
+     */
+    private Runnable vaultNavigation;
+
+    /**
      * Indicates whether the master password is currently displayed
      * as readable text.
      */
@@ -246,6 +251,24 @@ public class CreateVaultController {
         }
 
         this.cancelNavigation = cancelNavigation;
+    }
+
+    /**
+     * Configures the navigation callback used after successful vault creation.
+     *
+     * @param vaultNavigation action that opens the password space screen
+     * @throws IllegalArgumentException if the callback is null
+     */
+    public void setVaultNavigation(Runnable vaultNavigation) {
+
+        // Validate the callback before storing it.
+        if (vaultNavigation == null) {
+            throw new IllegalArgumentException(
+                    "Vault navigation must not be null."
+            );
+        }
+
+        this.vaultNavigation = vaultNavigation;
     }
 
     /**
@@ -667,7 +690,6 @@ public class CreateVaultController {
 
         // Verify that the application service has been initialized.
         if (vaultService == null) {
-
             showStatus(getMessage("create_vault.service_error"));
             return;
         }
@@ -721,16 +743,20 @@ public class CreateVaultController {
             // Delegate password space creation to the application service.
             vaultService.createVault(masterPassword);
 
-            // Display the localized success message.
-            showStatus(getMessage("create_vault.success"));
-
-            // Prevent additional creation attempts after success.
-            if (createButton != null) {
-                createButton.setDisable(true);
-            }
+            // Unlock the newly created vault using the shared session.
+            vaultService.unlockVault(masterPassword);
 
             // Clear password inputs and restore their initial visibility.
             clearPasswordFields();
+
+            // Navigate to the password space screen when navigation
+            // has been configured by the application.
+            if (vaultNavigation != null) {
+                vaultNavigation.run();
+            } else {
+                // Preserve standalone controller behavior during unit tests.
+                showStatus(getMessage("create_vault.success"));
+            }
 
         } catch (UncheckedIOException exception) {
 

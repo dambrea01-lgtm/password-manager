@@ -1,6 +1,9 @@
 
 package com.passwordmanager.presentation.javafx;
 
+// Import the application dependency container.
+import com.passwordmanager.config.ApplicationDependencies;
+
 // Import application ports.
 import com.passwordmanager.application.port.MasterPasswordValidation;
 import com.passwordmanager.application.port.PasswordVerifierGenerator;
@@ -231,10 +234,10 @@ class PasswordManagerApplicationTest {
     }
 
     /**
-     * Test application that provides a fake VaultService.
+     * Test application that provides fake application dependencies.
      *
-     * <p>Overriding createVaultService() prevents the application
-     * from creating real infrastructure dependencies.</p>
+     * <p>Overriding createApplicationDependencies() prevents the
+     * application from creating real infrastructure dependencies.</p>
      */
     private class TestPasswordManagerApplication
             extends PasswordManagerApplication {
@@ -242,23 +245,34 @@ class PasswordManagerApplicationTest {
         private final VaultService testVaultService =
                 createTestVaultService();
 
+        private final ApplicationDependencies testDependencies =
+                new ApplicationDependencies(
+                        testVaultService,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null
+                );
+
         /**
-         * Provides the test-specific VaultService.
+         * Provides the test-specific application dependencies.
          *
-         * @return the fake VaultService used during testing
+         * @return the fake application dependencies used during testing
          */
         @Override
-        protected VaultService createVaultService() {
-            return testVaultService;
+        protected ApplicationDependencies createApplicationDependencies() {
+            return testDependencies;
         }
     }
 
     /**
      * Verifies that application initialization obtains
-     * the VaultService through the factory method.
+     * and retains the application dependency container.
      */
     @Test
-    void initShouldCreateVaultServiceUsingFactoryMethod() {
+    void initShouldCreateApplicationDependenciesUsingFactoryMethod() {
 
         // Arrange
         TestPasswordManagerApplication application =
@@ -269,9 +283,21 @@ class PasswordManagerApplicationTest {
 
         // Assert
         assertSame(
+                application.testDependencies,
+                application.getApplicationDependencies(),
+                "The application should retain the dependency container provided by the factory method."
+        );
+
+        assertSame(
                 application.testVaultService,
                 application.getVaultService(),
-                "The application should use the VaultService provided by the factory method."
+                "The application should use the VaultService provided by the dependency container."
+        );
+
+        assertSame(
+                application.getApplicationDependencies().vaultService(),
+                application.getVaultService(),
+                "The application service should come from the shared dependency container."
         );
     }
 
@@ -279,7 +305,7 @@ class PasswordManagerApplicationTest {
      * Verifies that the application loads the main view
      * and displays the primary stage correctly.
      *
-     * <p>The application is started on the JavaFX application
+     * <p>The test starts the application on the JavaFX application
      * thread because JavaFX UI operations must run on that thread.</p>
      *
      * @throws Exception if the JavaFX operation fails

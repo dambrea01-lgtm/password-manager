@@ -6,14 +6,22 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 
 // Application layer imports.
+import com.passwordmanager.application.service.CreateCredentialService;
+import com.passwordmanager.application.service.DeleteCredentialService;
+import com.passwordmanager.application.service.FindAllCredentialsService;
+import com.passwordmanager.application.service.FindCredentialByIdService;
+import com.passwordmanager.application.service.UpdateCredentialService;
 import com.passwordmanager.application.service.VaultService;
+import com.passwordmanager.application.service.VaultSession;
 
 // Infrastructure persistence imports.
+import com.passwordmanager.infrastructure.persistence.EncryptedCredentialRepository;
 import com.passwordmanager.infrastructure.persistence.VaultFileStorage;
 import com.passwordmanager.infrastructure.persistence.VaultJsonMapper;
 import com.passwordmanager.infrastructure.persistence.VaultMetadataFileStorage;
 
 // Infrastructure security imports.
+import com.passwordmanager.infrastructure.security.CredentialEncryptor;
 import com.passwordmanager.infrastructure.security.MasterKeyDeriver;
 import com.passwordmanager.infrastructure.security.MasterPasswordValidator;
 import com.passwordmanager.infrastructure.security.PasswordVerifier;
@@ -26,26 +34,10 @@ import java.nio.file.Path;
  * main dependencies.
  *
  * <p>This class centralizes the construction of infrastructure components
- * and application services. It prevents the presentation layer from
- * having to know how individual dependencies are instantiated.</p>
+ * and application services.</p>
  *
- * <p>The factory follows the Dependency Injection principle by creating
- * the required objects and explicitly passing them to the components
- * that depend on them.</p>
- *
- * <p>It also ensures that components implementing multiple application
- * ports share the same instance where appropriate.</p>
- *
- * <h2>Responsibilities</h2>
- *
- * <ul>
- *     <li>Configure the Jackson ObjectMapper.</li>
- *     <li>Create the vault persistence components.</li>
- *     <li>Create the security components.</li>
- *     <li>Assemble the VaultService dependencies.</li>
- * </ul>
- *
- * <p>This class does not contain presentation logic or business rules.</p>
+ * <p>It ensures that components requiring access to the master encryption
+ * key share the same VaultSession instance.</p>
  */
 public final class ApplicationFactory {
 
@@ -63,9 +55,6 @@ public final class ApplicationFactory {
 
     /**
      * Private constructor to prevent instantiation.
-     *
-     * <p>ApplicationFactory only provides a static factory method.
-     * Creating instances of this class is therefore unnecessary.</p>
      */
     private ApplicationFactory() {
         throw new UnsupportedOperationException(
@@ -74,80 +63,122 @@ public final class ApplicationFactory {
     }
 
     /**
-     * Creates and configures the application's VaultService.
+     * Creates and configures all application dependencies.
      *
-     * <p>This method constructs all dependencies required by VaultService
-     * and injects them through its constructor.</p>
+     * <p>A single VaultSession instance is shared between VaultService
+     * and EncryptedCredentialRepository.</p>
      *
-     * <p>A single ObjectMapper instance is shared between the persistence
-     * components to ensure consistent JSON configuration.</p>
-     *
-     * <p>Likewise, MasterKeyDeriver and PasswordVerifier are each
-     * instantiated once and reused for the application ports they
-     * implement.</p>
-     *
-     * @return a fully configured VaultService
+     * @return the configured application dependencies
      */
-    public static VaultService createVaultService() {
+    public static ApplicationDependencies createApplicationDependencies() {
 
-        // Create the Jackson ObjectMapper.
-        // This object is responsible for converting Java objects into JSON
-        // and reconstructing Java objects from JSON.
+        // Configure Jackson to support Java date and time types.
         ObjectMapper objectMapper = new ObjectMapper();
-
-        // Register JavaTimeModule to support Java date and time types.
-        // This is required for objects containing types such as LocalDateTime.
         objectMapper.registerModule(new JavaTimeModule());
 
-        // Create the component responsible for converting vault objects
-        // into JSON and JSON back into vault objects.
+        // Create the JSON mapper shared by persistence components.
         VaultJsonMapper vaultJsonMapper =
                 new VaultJsonMapper(objectMapper);
 
-        // Create the component responsible for reading and writing
-        // the encrypted vault file.
+        // Create the encrypted vault file storage.
         VaultFileStorage vaultFileStorage =
                 new VaultFileStorage(
                         VAULT_FILE_PATH,
                         vaultJsonMapper
                 );
 
-        // Create the component responsible for persisting authentication
-        // metadata associated with the vault.
-        // It shares the same ObjectMapper configuration.
+        // Create the vault metadata storage.
         VaultMetadataFileStorage vaultMetadataFileStorage =
                 new VaultMetadataFileStorage(
                         VAULT_METADATA_FILE_PATH,
                         objectMapper
                 );
 
-        // Create one MasterKeyDeriver instance.
-        // This class implements both MasterKeyDerivation and SaltGenerator,
-        // so the same instance can be injected into both constructor ports.
+        // Create one master key deriver.
+        // It implements both MasterKeyDerivation and SaltGenerator.
         MasterKeyDeriver masterKeyDeriver =
                 new MasterKeyDeriver();
 
-        // Create one PasswordVerifier instance.
-        // This class implements both PasswordVerifierGenerator
+        // Create one password verifier.
+        // It implements both PasswordVerifierGenerator
         // and PasswordVerification.
         PasswordVerifier passwordVerifier =
                 new PasswordVerifier();
 
-        // Create the component responsible for validating
-        // the master password according to the application's rules.
+        // Create the master password validator.
         MasterPasswordValidator masterPasswordValidator =
                 new MasterPasswordValidator();
 
-        // Assemble the application service using constructor injection.
-        // Every dependency is explicitly provided here.
-        return new VaultService(
-                vaultFileStorage,
-                masterKeyDeriver,
-                vaultMetadataFileStorage,
-                passwordVerifier,
-                masterKeyDeriver,
-                passwordVerifier,
-                masterPasswordValidator
+        // Create the shared vault session.
+        // This exact instance will be injected into both components.
+        VaultSession vaultSession =
+                new VaultSession(masterKeyDeriver);
+
+        // Create the vault application service.
+        VaultService vaultService =
+                new VaultService(
+                        vaultFileStorage,
+                        masterKeyDeriver,
+                        vaultMetadataFileStorage,
+                        passwordVerifier,
+                        masterKeyDeriver,
+                        passwordVerifier,
+                        masterPasswordValidator,
+                        vaultSession
+                );
+
+        // Create the credential encryption component.
+        CredentialEncryptor credentialEncryptor =
+                new CredentialEncryptor();
+
+        // Create the encrypted credential repository.
+        // It receives the same VaultSession used by VaultService.
+        EncryptedCredentialRepository credentialRepository =
+                new EncryptedCredentialRepository(
+                        vaultFileStorage,
+                        vaultJsonMapper,
+                        credentialEncryptor,
+                        vaultSession
+                );
+
+        // Create the credential application services.
+        CreateCredentialService createCredentialService =
+                new CreateCredentialService(credentialRepository);
+
+        DeleteCredentialService deleteCredentialService =
+                new DeleteCredentialService(credentialRepository);
+
+        FindAllCredentialsService findAllCredentialsService =
+                new FindAllCredentialsService(credentialRepository);
+
+        FindCredentialByIdService findCredentialByIdService =
+                new FindCredentialByIdService(credentialRepository);
+
+        UpdateCredentialService updateCredentialService =
+                new UpdateCredentialService(credentialRepository);
+
+        // Return all application dependencies in one container.
+        return new ApplicationDependencies(
+                vaultService,
+                vaultSession,
+                createCredentialService,
+                deleteCredentialService,
+                findAllCredentialsService,
+                findCredentialByIdService,
+                updateCredentialService
         );
+    }
+
+    /**
+     * Creates and configures the application's VaultService.
+     *
+     * <p>This method is retained for compatibility with existing
+     * application code and tests.</p>
+     *
+     * @return a configured VaultService
+     */
+    public static VaultService createVaultService() {
+
+        return createApplicationDependencies().vaultService();
     }
 }
