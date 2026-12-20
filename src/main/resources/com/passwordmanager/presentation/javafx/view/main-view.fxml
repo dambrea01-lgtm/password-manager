@@ -89,7 +89,8 @@
                     text="Unlock Vault"
                     prefWidth="180.0"
                     visible="false"
-                    managed="false"/>
+                    managed="false"
+                    onAction="#handleUnlockVault"/>
 
         </VBox>
     </center>

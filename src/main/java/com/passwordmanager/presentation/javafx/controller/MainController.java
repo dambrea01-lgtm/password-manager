@@ -99,6 +99,11 @@ public class MainController {
     private Runnable createVaultNavigation;
 
     /**
+     * Action used to navigate to the password space unlocking screen.
+     */
+    private Runnable unlockVaultNavigation;
+
+    /**
      * Initializes the controller after its FXML elements are injected.
      *
      * <p>JavaFX automatically invokes this method during FXML loading.</p>
@@ -336,6 +341,20 @@ public class MainController {
     }
 
     /**
+     * Injects the navigation action used to open the password space unlocking screen.
+     *
+     * @param unlockVaultNavigation the navigation action
+     * @throws NullPointerException if the action is null
+     */
+    public void setUnlockVaultNavigation(Runnable unlockVaultNavigation) {
+
+        this.unlockVaultNavigation = Objects.requireNonNull(
+                unlockVaultNavigation,
+                "Unlock password space navigation action must not be null."
+        );
+    }
+
+    /**
      * Updates the status label and button visibility according
      * to the password space's existence.
      */
@@ -415,6 +434,23 @@ public class MainController {
         }
 
         createVaultNavigation.run();
+    }
+
+    /**
+     * Handles the action triggered by the password space unlocking button.
+     *
+     * @throws IllegalStateException if the navigation action is not initialized
+     */
+    @FXML
+    private void handleUnlockVault() {
+
+        if (unlockVaultNavigation == null) {
+            throw new IllegalStateException(
+                    "Password space unlocking navigation has not been initialized."
+            );
+        }
+
+        unlockVaultNavigation.run();
     }
 
     /**

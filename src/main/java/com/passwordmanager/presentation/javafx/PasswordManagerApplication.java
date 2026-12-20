@@ -28,7 +28,6 @@ import com.passwordmanager.config.ApplicationDependencies;
 
 // Import the application services.
 import com.passwordmanager.application.service.VaultService;
-import com.passwordmanager.application.service.VaultSession;
 
 // Import the language enumeration.
 import com.passwordmanager.domain.model.Language;
@@ -36,6 +35,7 @@ import com.passwordmanager.domain.model.Language;
 // Import the controllers responsible for managing JavaFX screens.
 import com.passwordmanager.presentation.javafx.controller.MainController;
 import com.passwordmanager.presentation.javafx.controller.CreateVaultController;
+import com.passwordmanager.presentation.javafx.controller.UnlockVaultController;
 import com.passwordmanager.presentation.javafx.controller.VaultController;
 
 // Import the shared localization components.
@@ -191,6 +191,20 @@ public class PasswordManagerApplication extends Application {
                 }
         );
 
+        // Configure navigation to the vault unlocking screen.
+        controller.setUnlockVaultNavigation(
+                () -> {
+                    try {
+                        showUnlockVaultScreen(primaryStage);
+                    } catch (IOException exception) {
+                        throw new IllegalStateException(
+                                "Unable to open the vault unlocking screen.",
+                                exception
+                        );
+                    }
+                }
+        );
+
         // Create and store the main scene.
         mainScene = new Scene(root);
 
@@ -315,6 +329,72 @@ public class PasswordManagerApplication extends Application {
 
         // Display the vault creation screen.
         primaryStage.setTitle("Create Password Vault");
+        primaryStage.setScene(scene);
+    }
+
+    /**
+     * Opens the vault unlocking screen.
+     *
+     * <p>The existing VaultService and shared localization components
+     * are injected into the unlocking controller.</p>
+     *
+     * <p>Navigation callbacks allow the user to return to the main
+     * screen or open the password space after successful authentication.</p>
+     *
+     * @param primaryStage main application window
+     * @throws IOException if the FXML view cannot be loaded
+     */
+    public void showUnlockVaultScreen(Stage primaryStage) throws IOException {
+
+        // Locate the vault unlocking FXML resource.
+        URL fxmlResource = getClass().getResource(
+                "/com/passwordmanager/presentation/javafx/view/unlock-vault-view.fxml"
+        );
+
+        // Stop navigation if the FXML file cannot be found.
+        if (fxmlResource == null) {
+            throw new IllegalStateException(
+                    "Unlock vault FXML view could not be found."
+            );
+        }
+
+        // Load the vault unlocking interface.
+        FXMLLoader loader = new FXMLLoader(fxmlResource);
+        Parent root = loader.load();
+
+        // Retrieve the controller associated with the FXML view.
+        UnlockVaultController controller = loader.getController();
+
+        // Inject the existing application service.
+        controller.setVaultService(vaultService);
+
+        // Inject the shared localization components.
+        controller.setMessageProvider(messageProvider);
+        controller.setLanguageManager(languageManager);
+
+        // Configure the action used by the Cancel button.
+        controller.setCancelNavigation(() -> {
+            primaryStage.setTitle("Password Manager");
+            primaryStage.setScene(mainScene);
+        });
+
+        // Configure navigation after successful vault unlocking.
+        controller.setVaultNavigation(() -> {
+            try {
+                showVaultScreen(primaryStage);
+            } catch (IOException exception) {
+                throw new IllegalStateException(
+                        "Unable to open the password space screen.",
+                        exception
+                );
+            }
+        });
+
+        // Create the scene for the vault unlocking interface.
+        Scene scene = new Scene(root);
+
+        // Display the vault unlocking screen.
+        primaryStage.setTitle("Unlock Password Vault");
         primaryStage.setScene(scene);
     }
 
