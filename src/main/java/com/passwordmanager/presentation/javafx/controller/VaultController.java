@@ -2,6 +2,7 @@
 package com.passwordmanager.presentation.javafx.controller;
 
 import com.passwordmanager.application.service.CreateCredentialService;
+import com.passwordmanager.application.service.DeleteCredentialService;
 import com.passwordmanager.application.service.FindAllCredentialsService;
 import com.passwordmanager.application.service.UpdateCredentialService;
 import com.passwordmanager.application.service.VaultSession;
@@ -13,6 +14,7 @@ import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
@@ -20,6 +22,7 @@ import javafx.scene.layout.VBox;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.function.Consumer;
 
 /**
@@ -108,6 +111,11 @@ public class VaultController {
      * Application service responsible for updating existing credentials.
      */
     private UpdateCredentialService updateCredentialService;
+
+    /**
+     * Application service responsible for deleting credentials.
+     */
+    private DeleteCredentialService deleteCredentialService;
 
     /**
      * Provides translated messages to the JavaFX interface.
@@ -219,6 +227,22 @@ public class VaultController {
         this.updateCredentialService = Objects.requireNonNull(
                 updateCredentialService,
                 "UpdateCredentialService cannot be null."
+        );
+    }
+
+    /**
+     * Injects the application service used to delete credentials.
+     *
+     * @param deleteCredentialService service responsible for deleting credentials
+     * @throws NullPointerException if the supplied service is null
+     */
+    public void setDeleteCredentialService(
+            DeleteCredentialService deleteCredentialService
+    ) {
+
+        this.deleteCredentialService = Objects.requireNonNull(
+                deleteCredentialService,
+                "DeleteCredentialService cannot be null."
         );
     }
 
@@ -594,6 +618,16 @@ public class VaultController {
                         "Credential Password";
                 case "vault.password_dialog_header" ->
                         "Saved password";
+                case "vault.delete_confirmation_title" ->
+                        "Delete Credential";
+                case "vault.delete_confirmation_header" ->
+                        "Are you sure you want to delete this credential?";
+                case "vault.delete_confirmation_content" ->
+                        "This action cannot be undone.";
+                case "vault.delete_success" ->
+                        "Credential deleted successfully.";
+                case "vault.delete_error" ->
+                        "Unable to delete the credential. Please try again.";
                 default -> throw new IllegalArgumentException(
                         "Unknown message key: " + key
                 );
@@ -666,12 +700,101 @@ public class VaultController {
     /**
      * Handles the action triggered by the delete credential button.
      *
-     * <p>The credential deletion functionality will be implemented
-     * in a subsequent development step.</p>
+     * <p>The user must confirm the deletion before the credential
+     * is removed from persistent storage.</p>
      */
     @FXML
     private void handleDeleteCredential() {
-        // Credential deletion will be implemented separately.
+
+        // Retrieve the credential currently selected in the list.
+        Credential selectedCredential = credentialListView
+                .getSelectionModel()
+                .getSelectedItem();
+
+        // Stop if no credential is selected.
+        if (selectedCredential == null) {
+            return;
+        }
+
+        // Ensure that the deletion service has been configured.
+        if (deleteCredentialService == null) {
+            throw new IllegalStateException(
+                    "Delete credential service has not been initialized."
+            );
+        }
+
+        // Ask the user to confirm the deletion.
+        Alert confirmationDialog = new Alert(
+                Alert.AlertType.CONFIRMATION
+        );
+
+        confirmationDialog.setTitle(
+                getMessage("vault.delete_confirmation_title")
+        );
+
+        confirmationDialog.setHeaderText(
+                getMessage("vault.delete_confirmation_header")
+        );
+
+        confirmationDialog.setContentText(
+                getMessage("vault.delete_confirmation_content")
+        );
+
+        // Wait for the user's decision.
+        Optional<ButtonType> result = confirmationDialog.showAndWait();
+
+        // Stop when the user cancels or closes the dialog.
+        if (result.isEmpty()
+                || result.get() != ButtonType.OK) {
+            return;
+        }
+
+        try {
+
+            // Delete the selected credential through the application service.
+            deleteCredentialService.execute(
+                    selectedCredential.getId()
+            );
+
+            // Reload the list to reflect the deletion.
+            loadCredentials();
+
+            // Inform the user that the operation was successful.
+            Alert successDialog = new Alert(
+                    Alert.AlertType.INFORMATION
+            );
+
+            successDialog.setTitle(
+                    getMessage("vault.delete_confirmation_title")
+            );
+
+            successDialog.setHeaderText(null);
+
+            successDialog.setContentText(
+                    getMessage("vault.delete_success")
+            );
+
+            successDialog.showAndWait();
+
+        } catch (RuntimeException exception) {
+
+            // Display a localized error if the deletion fails.
+            Alert errorDialog = new Alert(
+                    Alert.AlertType.ERROR
+            );
+
+            errorDialog.setTitle(
+                    getMessage("vault.delete_confirmation_title")
+            );
+
+            errorDialog.setHeaderText(null);
+
+            errorDialog.setContentText(
+                    getMessage("vault.delete_error")
+            );
+
+            errorDialog.showAndWait();
+        }
     }
 
     /**

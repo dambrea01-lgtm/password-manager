@@ -540,8 +540,9 @@ public class PasswordManagerApplication extends Application {
      * Opens the password space screen.
      *
      * <p>The shared vault session, credential retrieval service,
-     * credential creation service, credential update service and
-     * localization components are injected into VaultController.</p>
+     * credential creation service, credential update service,
+     * credential deletion service and localization components
+     * are injected into VaultController.</p>
      *
      * <p>Navigation callbacks are configured to open the credential
      * creation and editing screens or return to the main screen
@@ -589,6 +590,11 @@ public class PasswordManagerApplication extends Application {
         // Inject the application service used to update credentials.
         controller.setUpdateCredentialService(
                 applicationDependencies.updateCredentialService()
+        );
+
+        // Inject the application service used to delete credentials.
+        controller.setDeleteCredentialService(
+                applicationDependencies.deleteCredentialService()
         );
 
         // Inject the shared localization components.
