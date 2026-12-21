@@ -11,6 +11,7 @@ import com.passwordmanager.presentation.localization.MessageProvider;
 
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
@@ -589,6 +590,10 @@ public class VaultController {
                         "View Password";
                 case "vault.back_button" ->
                         "Back to Main Menu";
+                case "vault.password_dialog_title" ->
+                        "Credential Password";
+                case "vault.password_dialog_header" ->
+                        "Saved password";
                 default -> throw new IllegalArgumentException(
                         "Unknown message key: " + key
                 );
@@ -600,9 +605,6 @@ public class VaultController {
 
     /**
      * Handles the action triggered by the add credential button.
-     *
-     * <p>The credential creation service and navigation action must
-     * be configured before opening the creation screen.</p>
      *
      * @throws IllegalStateException if the required dependencies are missing
      */
@@ -627,8 +629,6 @@ public class VaultController {
 
     /**
      * Handles the action triggered by the edit credential button.
-     *
-     * <p>The selected credential is passed to the editing screen.</p>
      *
      * @throws IllegalStateException if a required dependency is missing
      */
@@ -677,12 +677,41 @@ public class VaultController {
     /**
      * Handles the action triggered by the view password button.
      *
-     * <p>Password viewing functionality will be implemented
-     * in a subsequent development step.</p>
+     * <p>The selected credential password is displayed in a separate
+     * information dialog and is not added to the credential list.</p>
      */
     @FXML
     private void handleViewPassword() {
-        // Password viewing will be implemented separately.
+
+        // Retrieve the credential currently selected in the list.
+        Credential selectedCredential = credentialListView
+                .getSelectionModel()
+                .getSelectedItem();
+
+        // Stop if no credential is selected.
+        if (selectedCredential == null) {
+            return;
+        }
+
+        // Create an information dialog to display the selected password.
+        Alert passwordDialog = new Alert(Alert.AlertType.INFORMATION);
+
+        // Configure the dialog texts.
+        passwordDialog.setTitle(
+                getMessage("vault.password_dialog_title")
+        );
+
+        passwordDialog.setHeaderText(
+                getMessage("vault.password_dialog_header")
+        );
+
+        // Display the selected password.
+        passwordDialog.setContentText(
+                selectedCredential.getPassword()
+        );
+
+        // Show the dialog and wait until the user closes it.
+        passwordDialog.showAndWait();
     }
 
     /**
