@@ -3,6 +3,7 @@ package com.passwordmanager.presentation.javafx.controller;
 
 import com.passwordmanager.application.service.CreateCredentialService;
 import com.passwordmanager.application.service.FindAllCredentialsService;
+import com.passwordmanager.application.service.UpdateCredentialService;
 import com.passwordmanager.application.service.VaultSession;
 import com.passwordmanager.domain.model.Credential;
 import com.passwordmanager.presentation.localization.LanguageManager;
@@ -18,6 +19,7 @@ import javafx.scene.layout.VBox;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Consumer;
 
 /**
  * Controller responsible for managing the password space screen.
@@ -102,6 +104,11 @@ public class VaultController {
     private CreateCredentialService createCredentialService;
 
     /**
+     * Application service responsible for updating existing credentials.
+     */
+    private UpdateCredentialService updateCredentialService;
+
+    /**
      * Provides translated messages to the JavaFX interface.
      */
     private MessageProvider messageProvider;
@@ -120,6 +127,14 @@ public class VaultController {
      * Action used to navigate to the credential creation screen.
      */
     private Runnable createCredentialNavigation;
+
+    /**
+     * Action used to navigate to the credential editing screen.
+     *
+     * <p>The selected credential is passed to the navigation action
+     * so that the editing screen can display its current information.</p>
+     */
+    private Consumer<Credential> editCredentialNavigation;
 
     /**
      * Initializes the controller after its FXML components are loaded.
@@ -187,6 +202,22 @@ public class VaultController {
         this.createCredentialService = Objects.requireNonNull(
                 createCredentialService,
                 "Create credential service must not be null."
+        );
+    }
+
+    /**
+     * Injects the application service used to update credentials.
+     *
+     * @param updateCredentialService service responsible for updating credentials
+     * @throws NullPointerException if the supplied service is null
+     */
+    public void setUpdateCredentialService(
+            UpdateCredentialService updateCredentialService
+    ) {
+
+        this.updateCredentialService = Objects.requireNonNull(
+                updateCredentialService,
+                "UpdateCredentialService cannot be null."
         );
     }
 
@@ -262,6 +293,22 @@ public class VaultController {
         this.createCredentialNavigation = Objects.requireNonNull(
                 createCredentialNavigation,
                 "Create credential navigation action must not be null."
+        );
+    }
+
+    /**
+     * Injects the navigation action used to open the credential editing screen.
+     *
+     * @param editCredentialNavigation navigation action receiving the selected credential
+     * @throws NullPointerException if the action is null
+     */
+    public void setEditCredentialNavigation(
+            Consumer<Credential> editCredentialNavigation
+    ) {
+
+        this.editCredentialNavigation = Objects.requireNonNull(
+                editCredentialNavigation,
+                "Edit credential navigation action must not be null."
         );
     }
 
@@ -581,12 +628,39 @@ public class VaultController {
     /**
      * Handles the action triggered by the edit credential button.
      *
-     * <p>The credential editing functionality will be implemented
-     * in a subsequent development step.</p>
+     * <p>The selected credential is passed to the editing screen.</p>
+     *
+     * @throws IllegalStateException if a required dependency is missing
      */
     @FXML
     private void handleEditCredential() {
-        // Credential editing will be implemented separately.
+
+        // Retrieve the credential currently selected in the list.
+        Credential selectedCredential = credentialListView
+                .getSelectionModel()
+                .getSelectedItem();
+
+        // Ensure that a credential has been selected.
+        if (selectedCredential == null) {
+            return;
+        }
+
+        // Ensure that the update service has been configured.
+        if (updateCredentialService == null) {
+            throw new IllegalStateException(
+                    "Update credential service has not been initialized."
+            );
+        }
+
+        // Ensure that the navigation action has been configured.
+        if (editCredentialNavigation == null) {
+            throw new IllegalStateException(
+                    "Edit credential navigation has not been initialized."
+            );
+        }
+
+        // Open the editing screen and pass the selected credential.
+        editCredentialNavigation.accept(selectedCredential);
     }
 
     /**

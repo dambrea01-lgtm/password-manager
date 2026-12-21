@@ -29,6 +29,9 @@ import com.passwordmanager.config.ApplicationDependencies;
 // Import the application service.
 import com.passwordmanager.application.service.VaultService;
 
+// Import the domain model used when editing a credential.
+import com.passwordmanager.domain.model.Credential;
+
 // Import the language enumeration.
 import com.passwordmanager.domain.model.Language;
 
@@ -39,6 +42,7 @@ import com.passwordmanager.presentation.javafx.controller.UnlockVaultController;
 import com.passwordmanager.presentation.javafx.controller.DeleteVaultController;
 import com.passwordmanager.presentation.javafx.controller.VaultController;
 import com.passwordmanager.presentation.javafx.controller.CreateCredentialController;
+import com.passwordmanager.presentation.javafx.controller.EditCredentialController;
 
 // Import the shared localization components.
 import com.passwordmanager.presentation.localization.LanguageManager;
@@ -536,12 +540,12 @@ public class PasswordManagerApplication extends Application {
      * Opens the password space screen.
      *
      * <p>The shared vault session, credential retrieval service,
-     * credential creation service and localization components are
-     * injected into VaultController.</p>
+     * credential creation service, credential update service and
+     * localization components are injected into VaultController.</p>
      *
      * <p>Navigation callbacks are configured to open the credential
-     * creation screen or return to the main screen after locking
-     * the vault session.</p>
+     * creation and editing screens or return to the main screen
+     * after locking the vault session.</p>
      *
      * @param primaryStage main application window
      * @throws IOException if the FXML view cannot be loaded
@@ -582,6 +586,11 @@ public class PasswordManagerApplication extends Application {
                 applicationDependencies.createCredentialService()
         );
 
+        // Inject the application service used to update credentials.
+        controller.setUpdateCredentialService(
+                applicationDependencies.updateCredentialService()
+        );
+
         // Inject the shared localization components.
         controller.setMessageProvider(messageProvider);
         controller.setLanguageManager(languageManager);
@@ -605,6 +614,18 @@ public class PasswordManagerApplication extends Application {
             } catch (IOException exception) {
                 throw new IllegalStateException(
                         "Unable to open the credential creation screen.",
+                        exception
+                );
+            }
+        });
+
+        // Configure navigation to the credential editing screen.
+        controller.setEditCredentialNavigation(credential -> {
+            try {
+                showEditCredentialScreen(primaryStage, credential);
+            } catch (IOException exception) {
+                throw new IllegalStateException(
+                        "Unable to open the credential editing screen.",
                         exception
                 );
             }
@@ -676,6 +697,80 @@ public class PasswordManagerApplication extends Application {
 
         // Display the credential creation screen.
         primaryStage.setTitle("Add Credential");
+        primaryStage.setScene(scene);
+    }
+
+    /**
+     * Opens the credential editing screen.
+     *
+     * <p>The selected credential is passed to the controller so that
+     * its current information can be displayed in the editing form.</p>
+     *
+     * <p>The update service and shared localization components are
+     * injected into the controller.</p>
+     *
+     * <p>After saving or cancelling, the user returns to the password
+     * space and the credential list is loaded again.</p>
+     *
+     * @param primaryStage main application window
+     * @param credential credential selected for editing
+     * @throws IOException if the FXML view cannot be loaded
+     */
+    private void showEditCredentialScreen(
+            Stage primaryStage,
+            Credential credential
+    ) throws IOException {
+
+        // Locate the credential editing FXML resource.
+        URL fxmlResource = getClass().getResource(
+                "/com/passwordmanager/presentation/javafx/view/edit-credential-view.fxml"
+        );
+
+        // Stop navigation if the FXML file cannot be found.
+        if (fxmlResource == null) {
+            throw new IllegalStateException(
+                    "Edit credential FXML view could not be found."
+            );
+        }
+
+        // Load the credential editing interface.
+        FXMLLoader loader = new FXMLLoader(fxmlResource);
+        Parent root = loader.load();
+
+        // Retrieve the controller associated with the FXML view.
+        EditCredentialController controller = loader.getController();
+
+        // Inject the application service used to update credentials.
+        controller.setUpdateCredentialService(
+                applicationDependencies.updateCredentialService()
+        );
+
+        // Inject the shared localization components.
+        controller.setMessageProvider(messageProvider);
+        controller.setLanguageManager(languageManager);
+
+        // Provide the credential selected by the user.
+        controller.setCredential(credential);
+
+        // Configure navigation back to the password space.
+        controller.setCancelNavigation(() -> {
+            try {
+                showVaultScreen(primaryStage);
+            } catch (IOException exception) {
+                throw new IllegalStateException(
+                        "Unable to return to the password space.",
+                        exception
+                );
+            }
+        });
+
+        // Create the scene for the credential editing interface.
+        Scene scene = new Scene(root);
+
+        // Display the credential editing screen.
+        primaryStage.setTitle(
+                messageProvider.getMessage("edit_credential.title")
+        );
         primaryStage.setScene(scene);
     }
 }
