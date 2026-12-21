@@ -6,12 +6,14 @@ import com.passwordmanager.domain.model.Credential;
 import com.passwordmanager.presentation.localization.LanguageManager;
 import com.passwordmanager.presentation.localization.MessageProvider;
 
+import javafx.animation.PauseTransition;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
+import javafx.util.Duration;
 
 import java.util.Objects;
 
@@ -160,7 +162,7 @@ public class CreateCredentialController {
     }
 
     /**
-     * Configures the navigation callback used by the Cancel button.
+     * Configures the navigation callback used to return to the password space.
      *
      * @param cancelNavigation action that returns to the password space screen
      * @throws NullPointerException if the supplied callback is null
@@ -254,13 +256,16 @@ public class CreateCredentialController {
      *
      * <p>Required input fields are checked before delegating the operation
      * to the application service.</p>
+     *
+     * <p>After successful creation, a green confirmation message is displayed
+     * briefly before returning to the password space screen.</p>
      */
     @FXML
     private void handleSaveCredential() {
 
-        // Verify that the application service has been initialized.
+        // Prevent additional operations if the service is unavailable.
         if (createCredentialService == null) {
-            showStatus(getMessage("create_credential.service_error"));
+            showStatus(getMessage("create_credential.service_error"), false);
             return;
         }
 
@@ -275,7 +280,7 @@ public class CreateCredentialController {
                 || username == null || username.isBlank()
                 || password == null || password.isBlank()) {
 
-            showStatus(getMessage("create_credential.empty_fields"));
+            showStatus(getMessage("create_credential.empty_fields"), false);
             return;
         }
 
@@ -293,18 +298,42 @@ public class CreateCredentialController {
             // Clear sensitive and non-sensitive form information.
             clearFields();
 
-            // Notify the user that the operation was successful.
-            showStatus(getMessage("create_credential.success"));
+            // Display the success message using the success color.
+            showStatus(getMessage("create_credential.success"), true);
+
+            // Disable the save button to prevent duplicate submissions.
+            saveButton.setDisable(true);
+
+            // Wait briefly so the user can read the confirmation message.
+            PauseTransition pause = new PauseTransition(
+                    Duration.seconds(1.2)
+            );
+
+            pause.setOnFinished(event -> {
+
+                // Restore the button state before leaving the screen.
+                saveButton.setDisable(false);
+
+                // Return to the password space screen.
+                if (cancelNavigation != null) {
+                    cancelNavigation.run();
+                }
+            });
+
+            pause.play();
 
         } catch (IllegalArgumentException exception) {
 
             // Display domain validation errors.
-            showStatus(exception.getMessage());
+            showStatus(exception.getMessage(), false);
 
         } catch (RuntimeException exception) {
 
             // Display a generic message for unexpected persistence errors.
-            showStatus(getMessage("create_credential.persistence_error"));
+            showStatus(
+                    getMessage("create_credential.persistence_error"),
+                    false
+            );
         }
     }
 
@@ -342,24 +371,34 @@ public class CreateCredentialController {
     }
 
     /**
-     * Clears the status message.
+     * Clears the status message and its inline color.
      */
     private void clearStatus() {
 
         if (statusLabel != null) {
             statusLabel.setText("");
+            statusLabel.setStyle("");
         }
     }
 
     /**
-     * Displays a message in the status label.
+     * Displays a message using a color that indicates its result.
      *
      * @param message message to display
+     * @param success true for success messages, false for error messages
      */
-    private void showStatus(String message) {
+    private void showStatus(String message, boolean success) {
 
         if (statusLabel != null) {
+
             statusLabel.setText(message);
+
+            // Use green for successful operations and red for errors.
+            statusLabel.setStyle(
+                    success
+                            ? "-fx-text-fill: #2e7d32;"
+                            : "-fx-text-fill: #c62828;"
+            );
         }
     }
 
