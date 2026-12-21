@@ -26,7 +26,7 @@ import java.io.IOException;
 import com.passwordmanager.config.ApplicationFactory;
 import com.passwordmanager.config.ApplicationDependencies;
 
-// Import the application services.
+// Import the application service.
 import com.passwordmanager.application.service.VaultService;
 
 // Import the language enumeration.
@@ -38,6 +38,7 @@ import com.passwordmanager.presentation.javafx.controller.CreateVaultController;
 import com.passwordmanager.presentation.javafx.controller.UnlockVaultController;
 import com.passwordmanager.presentation.javafx.controller.DeleteVaultController;
 import com.passwordmanager.presentation.javafx.controller.VaultController;
+import com.passwordmanager.presentation.javafx.controller.CreateCredentialController;
 
 // Import the shared localization components.
 import com.passwordmanager.presentation.localization.LanguageManager;
@@ -534,9 +535,13 @@ public class PasswordManagerApplication extends Application {
     /**
      * Opens the password space screen.
      *
-     * <p>The shared VaultSession is injected into VaultController.
-     * This is the same session used by VaultService and the encrypted
-     * credential repository.</p>
+     * <p>The shared vault session, credential retrieval service,
+     * credential creation service and localization components are
+     * injected into VaultController.</p>
+     *
+     * <p>Navigation callbacks are configured to open the credential
+     * creation screen or return to the main screen after locking
+     * the vault session.</p>
      *
      * @param primaryStage main application window
      * @throws IOException if the FXML view cannot be loaded
@@ -567,11 +572,110 @@ public class PasswordManagerApplication extends Application {
                 applicationDependencies.vaultSession()
         );
 
+        // Inject the existing service used to retrieve saved credentials.
+        controller.setFindAllCredentialsService(
+                applicationDependencies.findAllCredentialsService()
+        );
+
+        // Inject the application service used to create credentials.
+        controller.setCreateCredentialService(
+                applicationDependencies.createCredentialService()
+        );
+
+        // Inject the shared localization components.
+        controller.setMessageProvider(messageProvider);
+        controller.setLanguageManager(languageManager);
+
+        // Configure navigation back to the main application screen.
+        controller.setMainMenuNavigation(() -> {
+            try {
+                showMainScreen(primaryStage);
+            } catch (IOException exception) {
+                throw new IllegalStateException(
+                        "Unable to return to the main application screen.",
+                        exception
+                );
+            }
+        });
+
+        // Configure navigation to the credential creation screen.
+        controller.setCreateCredentialNavigation(() -> {
+            try {
+                showCreateCredentialScreen(primaryStage);
+            } catch (IOException exception) {
+                throw new IllegalStateException(
+                        "Unable to open the credential creation screen.",
+                        exception
+                );
+            }
+        });
+
         // Create the scene for the password space.
         Scene scene = new Scene(root);
 
         // Display the password space screen.
         primaryStage.setTitle("My Password Space");
+        primaryStage.setScene(scene);
+    }
+
+    /**
+     * Opens the credential creation screen.
+     *
+     * <p>The credential creation service and shared localization
+     * components are injected into CreateCredentialController.</p>
+     *
+     * <p>The Cancel button returns the user to the password space.</p>
+     *
+     * @param primaryStage main application window
+     * @throws IOException if the FXML view cannot be loaded
+     */
+    public void showCreateCredentialScreen(Stage primaryStage) throws IOException {
+
+        // Locate the credential creation FXML resource.
+        URL fxmlResource = getClass().getResource(
+                "/com/passwordmanager/presentation/javafx/view/create-credential-view.fxml"
+        );
+
+        // Stop navigation if the FXML file cannot be found.
+        if (fxmlResource == null) {
+            throw new IllegalStateException(
+                    "Create credential FXML view could not be found."
+            );
+        }
+
+        // Load the credential creation interface.
+        FXMLLoader loader = new FXMLLoader(fxmlResource);
+        Parent root = loader.load();
+
+        // Retrieve the controller associated with the FXML view.
+        CreateCredentialController controller = loader.getController();
+
+        // Inject the existing credential creation service.
+        controller.setCreateCredentialService(
+                applicationDependencies.createCredentialService()
+        );
+
+        // Inject the shared localization components.
+        controller.setMessageProvider(messageProvider);
+        controller.setLanguageManager(languageManager);
+
+        // Configure navigation back to the password space.
+        controller.setCancelNavigation(() -> {
+            try {
+                showVaultScreen(primaryStage);
+            } catch (IOException exception) {
+                throw new IllegalStateException(
+                        "Unable to return to the password space.",
+                        exception
+                );
+            }
+        });
+
+        // Create the scene for the credential creation interface.
+        Scene scene = new Scene(root);
+
+        // Display the credential creation screen.
+        primaryStage.setTitle("Add Credential");
         primaryStage.setScene(scene);
     }
 }

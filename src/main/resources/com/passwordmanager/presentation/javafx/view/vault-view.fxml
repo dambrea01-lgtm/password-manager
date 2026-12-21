@@ -1,18 +1,21 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<!-- Import JavaFX classes required by this view. -->
+<!-- Import JavaFX classes required by this interface. -->
 <?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ListView?>
 <?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
 <!--
-    Main container of the password space screen.
+    Main layout of the password space screen.
 
-    BorderPane divides the interface into five possible regions:
-    top, bottom, left, right and center.
-
-    The center region will contain the main workspace.
+    BorderPane separates the interface into three main areas:
+    - Top: screen title.
+    - Center: saved credentials.
+    - Bottom: credential management actions.
 -->
 <BorderPane xmlns="http://javafx.com/javafx/21"
             xmlns:fx="http://javafx.com/fxml/1"
@@ -21,55 +24,86 @@
             prefHeight="700.0"
             style="-fx-background-color: #f5f7fa;">
 
-    <!--
-        Center region containing the password space information.
-
-        VBox arranges its children vertically.
-        The CENTER alignment keeps the content centered.
-        The spacing property defines the distance between elements.
-    -->
-    <center>
-        <VBox alignment="CENTER" spacing="20.0">
-
-            <!--
-                Defines the internal spacing around the VBox content.
-
-                Insets values represent:
-                top, right, bottom and left.
-            -->
+    <!-- TOP SECTION -->
+    <top>
+        <VBox spacing="10.0">
             <padding>
-                <Insets top="40.0"
+                <Insets top="25.0"
                         right="40.0"
-                        bottom="40.0"
+                        bottom="15.0"
                         left="40.0"/>
             </padding>
 
-            <!--
-                Main title of the password space.
-
-                fx:id connects this Label to the titleLabel
-                field in VaultController.java.
-
-                The controller can update its text programmatically.
-            -->
+            <!-- Main title of the password space. -->
             <Label fx:id="titleLabel"
-                   text="My Password Space"
-                   style="-fx-font-size: 30px; -fx-font-weight: bold;"/>
+                   style="-fx-font-size: 28px; -fx-font-weight: bold;"/>
+        </VBox>
+    </top>
 
-            <!--
-                Displays the current password space status.
+    <!-- CENTER SECTION -->
+    <center>
+        <VBox spacing="15.0">
+            <padding>
+                <Insets top="15.0"
+                        right="40.0"
+                        bottom="20.0"
+                        left="40.0"/>
+            </padding>
 
-                fx:id connects this Label to the statusLabel
-                field in VaultController.java.
+            <!-- Saved credentials section heading. -->
+            <Label fx:id="credentialsTitleLabel"
+                   style="-fx-font-size: 20px; -fx-font-weight: bold;"/>
 
-                The controller updates this message depending
-                on whether the shared vault session is unlocked.
-            -->
-            <Label fx:id="statusLabel"
-                   text="Your password space is unlocked."
-                   style="-fx-font-size: 16px; -fx-text-fill: #555555;"/>
+            <!-- Displayed when no credentials are available. -->
+            <Label fx:id="emptyMessageLabel"
+                   style="-fx-font-size: 15px; -fx-text-fill: #777777;"/>
 
+            <!-- Displays credentials without revealing their passwords. -->
+            <ListView fx:id="credentialListView"
+                      prefHeight="400.0"
+                      VBox.vgrow="ALWAYS"/>
         </VBox>
     </center>
+
+    <!-- BOTTOM SECTION -->
+    <bottom>
+        <HBox alignment="CENTER"
+              spacing="12.0">
+            <padding>
+                <Insets top="15.0"
+                        right="40.0"
+                        bottom="25.0"
+                        left="40.0"/>
+            </padding>
+
+            <Button fx:id="addCredentialButton"
+                    onAction="#handleAddCredential"
+                    prefWidth="150.0"
+                    minHeight="38.0"/>
+
+            <Button fx:id="editCredentialButton"
+                    onAction="#handleEditCredential"
+                    prefWidth="150.0"
+                    minHeight="38.0"
+                    disable="true"/>
+
+            <Button fx:id="deleteCredentialButton"
+                    onAction="#handleDeleteCredential"
+                    prefWidth="150.0"
+                    minHeight="38.0"
+                    disable="true"/>
+
+            <Button fx:id="viewPasswordButton"
+                    onAction="#handleViewPassword"
+                    prefWidth="150.0"
+                    minHeight="38.0"
+                    disable="true"/>
+
+            <Button fx:id="backToMainMenuButton"
+                    onAction="#handleBackToMainMenu"
+                    prefWidth="170.0"
+                    minHeight="38.0"/>
+        </HBox>
+    </bottom>
 
 </BorderPane>

@@ -5,18 +5,20 @@ import com.passwordmanager.application.port.MasterKeyDerivation;
 import com.passwordmanager.application.service.VaultSession;
 
 import javafx.application.Platform;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListView;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -25,10 +27,11 @@ import static org.junit.jupiter.api.Assertions.*;
  * Unit tests for the VaultController class.
  *
  * <p>This test class verifies screen initialization, vault session
- * injection and the presentation of locked and unlocked states.</p>
+ * injection and the presentation of the locked state.</p>
  *
  * <p>Each test follows the Arrange, Act and Assert (AAA) pattern.
- * JavaFX components are initialized using the JavaFX application thread.</p>
+ * JavaFX components are initialized and accessed using the JavaFX
+ * application thread.</p>
  *
  * <p>No additional mocking libraries are required.</p>
  */
@@ -81,99 +84,133 @@ class VaultControllerTest {
     }
 
     /**
-     * Verifies that initialization sets the expected title
-     * and displays the locked status.
+     * Verifies that initialization sets the expected screen title
+     * and disables credential actions when no credential is selected.
      *
-     * @throws Exception if reflection cannot access controller members
+     * @throws Exception if JavaFX execution fails
      */
     @Test
-    void initializeShouldSetTitleAndLockedStatus() throws Exception {
+    void initializeShouldSetTitleAndDisableSelectionActions()
+            throws Exception {
 
-        // Arrange: create labels simulating FXML-injected components.
+        // Arrange: create the JavaFX components required by initialize().
         Label titleLabel = new Label();
-        Label statusLabel = new Label();
+        Label emptyMessageLabel = new Label();
+        Label credentialsTitleLabel = new Label();
 
-        injectField("titleLabel", titleLabel);
-        injectField("statusLabel", statusLabel);
+        ListView<com.passwordmanager.domain.model.Credential>
+                credentialListView = new ListView<>();
 
-        // Act: invoke the private JavaFX initialization method.
-        Method initializeMethod =
-                VaultController.class.getDeclaredMethod("initialize");
+        Button addCredentialButton = new Button();
+        Button editCredentialButton = new Button();
+        Button deleteCredentialButton = new Button();
+        Button viewPasswordButton = new Button();
+        Button backToMainMenuButton = new Button();
 
-        initializeMethod.setAccessible(true);
-        initializeMethod.invoke(vaultController);
+        runOnFxThread(() -> {
 
-        // Assert: verify the initial screen texts.
-        assertEquals(
-                "My Password Space",
-                titleLabel.getText(),
-                "The title should identify the password space."
-        );
+            injectField("titleLabel", titleLabel);
+            injectField("emptyMessageLabel", emptyMessageLabel);
+            injectField("credentialsTitleLabel", credentialsTitleLabel);
+            injectField("credentialListView", credentialListView);
 
-        assertEquals(
-                "Your password space is locked.",
-                statusLabel.getText(),
-                "The initial status should indicate that the vault is locked."
-        );
+            injectField("addCredentialButton", addCredentialButton);
+            injectField("editCredentialButton", editCredentialButton);
+            injectField("deleteCredentialButton", deleteCredentialButton);
+            injectField("viewPasswordButton", viewPasswordButton);
+            injectField("backToMainMenuButton", backToMainMenuButton);
+
+            // Act: invoke the private JavaFX initialization method.
+            invokeInitialize();
+
+            // Assert: verify the initial screen configuration.
+            assertEquals(
+                    "My Password Space",
+                    titleLabel.getText(),
+                    "The title should identify the password space."
+            );
+
+            assertTrue(
+                    editCredentialButton.isDisabled(),
+                    "The edit button should be disabled without a selection."
+            );
+
+            assertTrue(
+                    deleteCredentialButton.isDisabled(),
+                    "The delete button should be disabled without a selection."
+            );
+
+            assertTrue(
+                    viewPasswordButton.isDisabled(),
+                    "The view password button should be disabled without a selection."
+            );
+
+            assertFalse(
+                    credentialListView.isVisible(),
+                    "The credential list should be hidden when the vault is locked."
+            );
+        });
     }
 
     /**
-     * Verifies that injecting a locked session displays
-     * the appropriate locked status.
+     * Verifies that injecting a locked session clears and hides
+     * the credential list.
      *
-     * @throws Exception if reflection cannot access controller fields
+     * @throws Exception if JavaFX execution fails
      */
     @Test
-    void setVaultSessionShouldDisplayLockedStatus() throws Exception {
+    void setVaultSessionShouldClearCredentialListWhenSessionIsLocked()
+            throws Exception {
 
-        // Arrange: create and inject the status label.
-        Label statusLabel = new Label();
-        injectField("statusLabel", statusLabel);
+        // Arrange: create the components used by the controller.
+        ListView<com.passwordmanager.domain.model.Credential>
+                credentialListView = new ListView<>();
 
-        // Arrange: create a new session, which starts locked.
+        Label emptyMessageLabel = new Label();
+
         VaultSession vaultSession = createVaultSession();
 
-        // Act: inject the locked session.
-        vaultController.setVaultSession(vaultSession);
+        runOnFxThread(() -> {
 
-        // Assert: verify that the locked status is displayed.
-        assertEquals(
-                "Your password space is locked.",
-                statusLabel.getText(),
-                "The screen should display the locked status."
-        );
-    }
+            injectField("credentialListView", credentialListView);
+            injectField("emptyMessageLabel", emptyMessageLabel);
 
-    /**
-     * Verifies that injecting an unlocked session displays
-     * the appropriate unlocked status.
-     *
-     * @throws Exception if reflection cannot access controller fields
-     */
-    @Test
-    void setVaultSessionShouldDisplayUnlockedStatus() throws Exception {
+            // Start with both components visible.
+            credentialListView.setVisible(true);
+            credentialListView.setManaged(true);
 
-        // Arrange: create and inject the status label.
-        Label statusLabel = new Label();
-        injectField("statusLabel", statusLabel);
+            emptyMessageLabel.setVisible(true);
+            emptyMessageLabel.setManaged(true);
 
-        // Arrange: create and unlock a vault session.
-        VaultSession vaultSession = createVaultSession();
+            // Act: inject a session that starts locked.
+            vaultController.setVaultSession(vaultSession);
 
-        char[] masterPassword = "TestPassword123!".toCharArray();
-        byte[] salt = new byte[16];
+            // Assert: verify that locked state clears the screen.
+            assertTrue(
+                    credentialListView.getItems().isEmpty(),
+                    "The credential list should be empty."
+            );
 
-        vaultSession.unlock(masterPassword, salt);
+            assertFalse(
+                    credentialListView.isVisible(),
+                    "The credential list should be hidden."
+            );
 
-        // Act: inject the unlocked session.
-        vaultController.setVaultSession(vaultSession);
+            assertFalse(
+                    credentialListView.isManaged(),
+                    "The hidden credential list should not occupy layout space."
+            );
 
-        // Assert: verify that the unlocked status is displayed.
-        assertEquals(
-                "Your password space is unlocked.",
-                statusLabel.getText(),
-                "The screen should display the unlocked status."
-        );
+            assertFalse(
+                    emptyMessageLabel.isVisible(),
+                    "The empty message should be hidden while the vault is locked."
+            );
+
+            assertFalse(
+                    emptyMessageLabel.isManaged(),
+                    "The hidden empty message should not occupy layout space."
+            );
+        });
     }
 
     /**
@@ -220,19 +257,75 @@ class VaultControllerTest {
      *
      * @param fieldName name of the private controller field
      * @param value component to inject
-     * @throws Exception if the field cannot be accessed or assigned
      */
-    private void injectField(String fieldName, Object value)
-            throws Exception {
+    private void injectField(String fieldName, Object value) {
 
-        // Arrange: retrieve the requested private field.
-        Field field =
-                VaultController.class.getDeclaredField(fieldName);
+        try {
+            // Arrange: retrieve the requested private field.
+            Field field =
+                    VaultController.class.getDeclaredField(fieldName);
 
-        // Allow the test to access the private field.
-        field.setAccessible(true);
+            // Allow the test to access the private field.
+            field.setAccessible(true);
 
-        // Inject the supplied component into the controller.
-        field.set(vaultController, value);
+            // Inject the supplied component into the controller.
+            field.set(vaultController, value);
+
+        } catch (ReflectiveOperationException exception) {
+
+            throw new IllegalStateException(
+                    "Failed to inject controller field: " + fieldName,
+                    exception
+            );
+        }
+    }
+
+    /**
+     * Invokes the private JavaFX initialization method.
+     *
+     * @throws IllegalStateException if initialization cannot be invoked
+     */
+    private void invokeInitialize() {
+
+        try {
+            // Arrange: retrieve the private initialization method.
+            Method initializeMethod =
+                    VaultController.class.getDeclaredMethod("initialize");
+
+            // Allow the test to invoke the private method.
+            initializeMethod.setAccessible(true);
+
+            // Act: initialize the controller.
+            initializeMethod.invoke(vaultController);
+
+        } catch (ReflectiveOperationException exception) {
+
+            throw new IllegalStateException(
+                    "Failed to initialize the vault controller.",
+                    exception
+            );
+        }
+    }
+
+    /**
+     * Executes an action on the JavaFX application thread.
+     *
+     * <p>FutureTask allows exceptions raised by the action to be
+     * propagated back to the test thread instead of being silently
+     * printed by the JavaFX application thread.</p>
+     *
+     * @param action operation to execute
+     * @throws Exception if execution fails or times out
+     */
+    private void runOnFxThread(Runnable action) throws Exception {
+
+        // Arrange: wrap the action in a FutureTask.
+        FutureTask<Void> futureTask = new FutureTask<>(action, null);
+
+        // Act: schedule the action on the JavaFX application thread.
+        Platform.runLater(futureTask);
+
+        // Assert: wait for completion and propagate any exception.
+        futureTask.get(10, TimeUnit.SECONDS);
     }
 }
