@@ -1,86 +1,144 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<!-- Import the JavaFX geometry components. -->
-<?import javafx.geometry.Insets?>
+<!--
+    Password space deletion screen.
 
-<!-- Import the JavaFX controls used by this screen. -->
+    Allows users to permanently delete their password space
+    after providing the correct master password.
+-->
+
+<?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.PasswordField?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.control.Tooltip?>
-
-<!-- Import the JavaFX layout containers. -->
+<?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
-<!--
-    Root container for the password space deletion screen.
+<BorderPane xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.passwordmanager.presentation.javafx.controller.DeleteVaultController"
+            prefWidth="700.0"
+            prefHeight="520.0"
+            styleClass="delete-vault-root"
+            stylesheets="@delete-vault-view.css">
 
-    The controller handles master password input, deletion confirmation
-    and delegates the permanent deletion operation to the application layer.
--->
-<VBox xmlns="http://javafx.com/javafx/21"
-      xmlns:fx="http://javafx.com/fxml/1"
-      fx:controller="com.passwordmanager.presentation.javafx.controller.DeleteVaultController"
-      alignment="CENTER"
-      spacing="15.0">
+    <center>
+        <VBox alignment="CENTER"
+              spacing="20.0"
+              styleClass="delete-vault-content">
 
-    <padding>
-        <Insets top="30.0"
-                right="40.0"
-                bottom="30.0"
-                left="40.0"/>
-    </padding>
+            <padding>
+                <Insets top="30.0"
+                        right="40.0"
+                        bottom="30.0"
+                        left="40.0"/>
+            </padding>
 
-    <!-- Screen title. -->
-    <Label fx:id="titleLabel"
-           style="-fx-font-size: 22px; -fx-font-weight: bold;"/>
+            <!-- Deletion form card. -->
+            <VBox spacing="18.0"
+                  maxWidth="500.0"
+                  styleClass="deletion-card">
 
-    <!-- Explanation of the permanent deletion process. -->
-    <Label fx:id="descriptionLabel"
-           wrapText="true"
-           maxWidth="380.0"/>
+                <padding>
+                    <Insets top="32.0"
+                            right="35.0"
+                            bottom="32.0"
+                            left="35.0"/>
+                </padding>
 
-    <!-- Master password input section. -->
-    <HBox alignment="CENTER" spacing="5.0">
+                <!-- Screen heading. -->
+                <VBox spacing="9.0">
+                    <Label fx:id="titleLabel"
+                           styleClass="screen-title"
+                           wrapText="true"/>
 
-        <PasswordField fx:id="masterPasswordField"
-                       prefWidth="250.0"/>
+                    <Label fx:id="descriptionLabel"
+                           styleClass="screen-description"
+                           wrapText="true"/>
 
-        <TextField fx:id="masterPasswordVisibleField"
-                   prefWidth="250.0"
-                   visible="false"
-                   managed="false"/>
+                    <HBox maxWidth="55.0"
+                          minHeight="4.0"
+                          styleClass="header-accent"/>
+                </VBox>
 
-        <Button fx:id="toggleMasterPasswordButton"
-                text="◉"
-                onAction="#handleToggleMasterPasswordVisibility"
-                focusTraversable="false">
+                <!-- Permanent deletion warning. -->
+                <VBox spacing="6.0"
+                      styleClass="warning-panel">
 
-            <tooltip>
-                <Tooltip fx:id="masterPasswordTooltip"/>
-            </tooltip>
+                    <Label text="Permanent deletion"
+                           styleClass="warning-title"/>
 
-        </Button>
+                    <Label text="This operation cannot be undone. Make sure you understand the consequences before continuing."
+                           styleClass="warning-description"
+                           wrapText="true"/>
+                </VBox>
 
-    </HBox>
+                <!-- Master password input. -->
+                <VBox spacing="7.0">
+                    <Label text="Master Password"
+                           styleClass="input-label"/>
 
-    <!-- Display validation messages and operation results. -->
-    <Label fx:id="statusLabel"
-           wrapText="true"
-           maxWidth="380.0"/>
+                    <HBox alignment="CENTER"
+                          spacing="8.0">
 
-    <!-- Start the password space deletion process. -->
-    <Button fx:id="deleteButton"
-            prefWidth="280.0"
-            minWidth="280.0"
-            onAction="#handleDeleteVault"/>
+                        <PasswordField fx:id="masterPasswordField"
+                                       promptText="Enter master password"
+                                       styleClass="form-input"
+                                       HBox.hgrow="ALWAYS"
+                                       prefHeight="42.0"/>
 
-    <!-- Return to the main application menu without deleting anything. -->
-    <Button fx:id="cancelButton"
-            prefWidth="280.0"
-            minWidth="280.0"
-            onAction="#handleCancel"/>
+                        <TextField fx:id="masterPasswordVisibleField"
+                                   promptText="Enter master password"
+                                   styleClass="form-input"
+                                   HBox.hgrow="ALWAYS"
+                                   prefHeight="42.0"
+                                   visible="false"
+                                   managed="false"/>
 
-</VBox>
+                        <Button fx:id="toggleMasterPasswordButton"
+                                text="◉"
+                                onAction="#handleToggleMasterPasswordVisibility"
+                                focusTraversable="false"
+                                styleClass="visibility-button"
+                                minWidth="44.0"
+                                minHeight="42.0">
+
+                            <tooltip>
+                                <Tooltip fx:id="masterPasswordTooltip"/>
+                            </tooltip>
+
+                        </Button>
+                    </HBox>
+                </VBox>
+
+                <!-- Operation feedback. -->
+                <Label fx:id="statusLabel"
+                       wrapText="true"
+                       styleClass="status-message"/>
+
+                <!-- Deletion and cancellation actions. -->
+                <VBox spacing="10.0">
+
+                    <Button fx:id="deleteButton"
+                            onAction="#handleDeleteVault"
+                            text="Delete Password Space"
+                            maxWidth="Infinity"
+                            minHeight="44.0"
+                            styleClass="danger-button"/>
+
+                    <Button fx:id="cancelButton"
+                            onAction="#handleCancel"
+                            text="Cancel"
+                            maxWidth="Infinity"
+                            minHeight="42.0"
+                            styleClass="secondary-button"/>
+
+                </VBox>
+
+            </VBox>
+        </VBox>
+    </center>
+</BorderPane>

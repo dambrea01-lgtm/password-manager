@@ -1,3 +1,4 @@
+
 package com.passwordmanager.presentation.javafx.controller;
 
 import com.passwordmanager.application.service.VaultService;
@@ -375,14 +376,29 @@ public class DeleteVaultController {
     }
 
     /**
-     * Displays a confirmation dialog before permanently deleting the vault.
+     * Displays a styled confirmation dialog before permanently deleting the vault.
      *
      * @return true if the user confirms the deletion; false otherwise
      */
     private boolean showDeletionConfirmation() {
 
+        // Create the warning dialog.
         Alert confirmationAlert = new Alert(Alert.AlertType.WARNING);
 
+        // Load the shared application dialog stylesheet.
+        String stylesheet = Objects.requireNonNull(
+                getClass().getResource(
+                        "/com/passwordmanager/presentation/javafx/view/dialogs.css"
+                ),
+                "Dialog stylesheet could not be found."
+        ).toExternalForm();
+
+        // Apply the stylesheet directly to the dialog.
+        confirmationAlert.getDialogPane()
+                .getStylesheets()
+                .add(stylesheet);
+
+        // Configure localized dialog texts.
         confirmationAlert.setTitle(
                 getMessage("delete_vault.confirmation_title")
         );
@@ -395,6 +411,7 @@ public class DeleteVaultController {
                 getMessage("delete_vault.confirmation_message")
         );
 
+        // Create localized confirmation buttons.
         ButtonType yesButton = new ButtonType(
                 getMessage("delete_vault.confirmation_yes")
         );
@@ -408,6 +425,7 @@ public class DeleteVaultController {
                 noButton
         );
 
+        // Display the dialog and wait for the user's decision.
         Optional<ButtonType> result = confirmationAlert.showAndWait();
 
         return result.isPresent() && result.get() == yesButton;

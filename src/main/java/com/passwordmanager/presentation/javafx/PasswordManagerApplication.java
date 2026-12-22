@@ -4,6 +4,9 @@ package com.passwordmanager.presentation.javafx;
 // Import the JavaFX Application class.
 import javafx.application.Application;
 
+// Import Image to load the application window icon.
+import javafx.scene.image.Image;
+
 // Import FXMLLoader to load interfaces defined in FXML files.
 import javafx.fxml.FXMLLoader;
 
@@ -182,6 +185,20 @@ public class PasswordManagerApplication extends Application {
 
         // Configure the main application window.
         primaryStage.setTitle("Password Manager");
+
+        // Load and configure the application window icon.
+        URL iconResource = getClass().getResource("/images/fingerprint.png");
+
+        if (iconResource == null) {
+            throw new IllegalStateException(
+                    "Application icon could not be found."
+            );
+        }
+
+        primaryStage.getIcons().add(
+                new Image(iconResource.toExternalForm())
+        );
+
         primaryStage.setScene(mainScene);
 
         // Set the initial window dimensions.

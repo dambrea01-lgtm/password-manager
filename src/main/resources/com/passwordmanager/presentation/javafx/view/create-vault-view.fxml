@@ -1,145 +1,348 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<!-- Import the JavaFX geometry components. -->
+<!--
+    Import JavaFX geometry classes used to define component spacing.
+-->
 <?import javafx.geometry.Insets?>
 
-<!-- Import the JavaFX controls used by this screen. -->
+<!--
+    Import JavaFX controls required by the password space creation screen.
+-->
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.PasswordField?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.control.Tooltip?>
 
-<!-- Import the JavaFX layout containers. -->
+<!--
+    Import JavaFX layout containers used to organize the interface.
+-->
+<?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
 <!--
-    Root container for the password space creation screen.
+    ROOT CONTAINER
 
-    The controller handles user interactions and delegates
-    password space creation to the application layer.
+    BorderPane separates the screen into three visual regions:
+    - Top: Screen heading and description.
+    - Center: Password requirements and input fields.
+    - Bottom: Status message and action buttons.
+
+    The external stylesheet defines the visual identity of the screen.
 -->
-<VBox xmlns="http://javafx.com/javafx/21"
-      xmlns:fx="http://javafx.com/fxml/1"
-      fx:controller="com.passwordmanager.presentation.javafx.controller.CreateVaultController"
-      alignment="CENTER"
-      spacing="15.0">
+<BorderPane
+        xmlns="http://javafx.com/javafx/21"
+        xmlns:fx="http://javafx.com/fxml/1"
+        fx:controller="com.passwordmanager.presentation.javafx.controller.CreateVaultController"
+        styleClass="create-vault-root"
+        stylesheets="@create-vault-view.css">
 
-    <padding>
-        <Insets top="30.0"
-                right="40.0"
-                bottom="30.0"
-                left="40.0"/>
-    </padding>
+    <!--
+        TOP REGION: SCREEN HEADER
 
-    <!-- Screen title. -->
-    <Label fx:id="titleLabel"
-           text="Password Space Creation"
-           style="-fx-font-size: 22px; -fx-font-weight: bold;"/>
+        Contains the screen title and a short explanation
+        of the purpose of the master password.
+    -->
+    <top>
+        <VBox
+                spacing="10.0"
+                styleClass="create-vault-header">
 
-    <!-- Brief explanation of the master password. -->
-    <Label fx:id="descriptionLabel"
-           text="Choose a master password to protect your password space."/>
+            <padding>
+                <Insets
+                        top="30.0"
+                        right="35.0"
+                        bottom="20.0"
+                        left="35.0"/>
+            </padding>
 
-    <!-- Password requirements section. -->
-    <VBox alignment="CENTER_LEFT"
-          spacing="6.0"
-          maxWidth="380.0">
+            <!-- Main screen title. -->
+            <Label
+                    fx:id="titleLabel"
+                    text="Password Space Creation"
+                    wrapText="true"
+                    styleClass="screen-title"/>
 
-        <Label fx:id="requirementsTitleLabel"
-               text="PASSWORD REQUIREMENTS"
-               style="-fx-font-weight: bold;"/>
+            <!-- Explanation of the master password. -->
+            <Label
+                    fx:id="descriptionLabel"
+                    text="Choose a master password to protect your password space."
+                    wrapText="true"
+                    styleClass="screen-description"/>
 
-        <Label fx:id="lengthRequirementLabel"
-               text="○ At least 16 characters."/>
+        </VBox>
+    </top>
 
-        <Label fx:id="uppercaseRequirementLabel"
-               text="○ At least one uppercase letter (A-Z)."/>
+    <!--
+        CENTER REGION: PASSWORD CONFIGURATION
 
-        <Label fx:id="lowercaseRequirementLabel"
-               text="○ At least one lowercase letter (a-z)."/>
+        Groups password requirements and password input fields
+        inside a centered white card.
 
-        <Label fx:id="digitRequirementLabel"
-               text="○ At least one digit (0-9)."/>
+        The card provides a clear visual distinction between
+        the form and the application background.
+    -->
+    <center>
+        <VBox
+                alignment="CENTER"
+                spacing="22.0"
+                styleClass="create-vault-content">
 
-        <Label fx:id="symbolRequirementLabel"
-               text="○ At least one symbol."/>
+            <padding>
+                <Insets
+                        top="15.0"
+                        right="25.0"
+                        bottom="25.0"
+                        left="25.0"/>
+            </padding>
 
-        <Label fx:id="whitespaceRequirementLabel"
-               text="○ No whitespace at the beginning or end."/>
+            <!--
+                FORM CARD
 
-    </VBox>
+                Contains all controls needed to configure
+                the new password space.
+            -->
+            <VBox
+                    alignment="CENTER"
+                    spacing="20.0"
+                    maxWidth="480.0"
+                    styleClass="form-card">
 
-    <!-- Master password input section. -->
-    <HBox alignment="CENTER" spacing="5.0">
+                <padding>
+                    <Insets
+                            top="30.0"
+                            right="35.0"
+                            bottom="30.0"
+                            left="35.0"/>
+                </padding>
 
-        <PasswordField fx:id="masterPasswordField"
-                       promptText="Enter master password"
-                       prefWidth="250.0"/>
+                <!--
+                    PASSWORD REQUIREMENTS SECTION
 
-        <TextField fx:id="masterPasswordVisibleField"
-                   promptText="Enter master password"
-                   prefWidth="250.0"
-                   visible="false"
-                   managed="false"/>
+                    Displays the security requirements that the
+                    master password must satisfy.
 
-        <Button fx:id="toggleMasterPasswordButton"
-                text="◉"
-                onAction="#handleToggleMasterPasswordVisibility"
-                focusTraversable="false">
+                    The controller updates these labels to reflect
+                    the validation state of the entered password.
+                -->
+                <VBox
+                        alignment="CENTER_LEFT"
+                        spacing="9.0"
+                        maxWidth="380.0"
+                        styleClass="requirements-panel">
 
-            <tooltip>
-                <Tooltip fx:id="masterPasswordTooltip"
-                         text="Show or hide master password"/>
-            </tooltip>
+                    <!-- Requirements section heading. -->
+                    <Label
+                            fx:id="requirementsTitleLabel"
+                            text="PASSWORD REQUIREMENTS"
+                            styleClass="requirements-title"/>
 
-        </Button>
+                    <!-- Minimum password length requirement. -->
+                    <Label
+                            fx:id="lengthRequirementLabel"
+                            text="○ At least 16 characters."
+                            styleClass="requirement-label"/>
 
-    </HBox>
+                    <!-- Uppercase character requirement. -->
+                    <Label
+                            fx:id="uppercaseRequirementLabel"
+                            text="○ At least one uppercase letter (A-Z)."
+                            styleClass="requirement-label"/>
 
-    <!-- Password confirmation input section. -->
-    <HBox alignment="CENTER" spacing="5.0">
+                    <!-- Lowercase character requirement. -->
+                    <Label
+                            fx:id="lowercaseRequirementLabel"
+                            text="○ At least one lowercase letter (a-z)."
+                            styleClass="requirement-label"/>
 
-        <PasswordField fx:id="confirmPasswordField"
-                       promptText="Confirm master password"
-                       prefWidth="250.0"/>
+                    <!-- Numeric character requirement. -->
+                    <Label
+                            fx:id="digitRequirementLabel"
+                            text="○ At least one digit (0-9)."
+                            styleClass="requirement-label"/>
 
-        <TextField fx:id="confirmPasswordVisibleField"
-                   promptText="Confirm master password"
-                   prefWidth="250.0"
-                   visible="false"
-                   managed="false"/>
+                    <!-- Symbol requirement. -->
+                    <Label
+                            fx:id="symbolRequirementLabel"
+                            text="○ At least one symbol."
+                            styleClass="requirement-label"/>
 
-        <Button fx:id="toggleConfirmPasswordButton"
-                text="◉"
-                onAction="#handleToggleConfirmPasswordVisibility"
-                focusTraversable="false">
+                    <!-- Leading and trailing whitespace requirement. -->
+                    <Label
+                            fx:id="whitespaceRequirementLabel"
+                            text="○ No whitespace at the beginning or end."
+                            styleClass="requirement-label"/>
 
-            <tooltip>
-                <Tooltip fx:id="confirmPasswordTooltip"
-                         text="Show or hide confirmation password"/>
-            </tooltip>
+                </VBox>
 
-        </Button>
+                <!--
+                    MASTER PASSWORD INPUT
 
-    </HBox>
+                    Contains the masked password field, its visible
+                    alternative and the visibility toggle button.
 
-    <!-- Display validation messages and operation results. -->
-    <Label fx:id="statusLabel"
-           text=""
-           wrapText="true"
-           maxWidth="380.0"/>
+                    The controller manages which input is visible.
+                -->
+                <VBox
+                        alignment="CENTER_LEFT"
+                        spacing="7.0"
+                        maxWidth="380.0">
 
-    <!-- Start the password space creation process. -->
-    <Button fx:id="createButton"
-            text="Create Password Space"
-            prefWidth="180.0"
-            onAction="#handleCreateVault"/>
+                    <Label
+                            text="Master Password"
+                            styleClass="input-label"/>
 
-    <!-- Return to the main application screen. -->
-    <Button fx:id="cancelButton"
-            text="Cancel"
-            onAction="#handleCancel"/>
+                    <HBox
+                            alignment="CENTER"
+                            spacing="8.0">
 
-</VBox>
+                        <!-- Masked master password input. -->
+                        <PasswordField
+                                fx:id="masterPasswordField"
+                                promptText="Enter master password"
+                                maxWidth="Infinity"
+                                HBox.hgrow="ALWAYS"
+                                styleClass="form-input"/>
+
+                        <!-- Visible alternative for the master password. -->
+                        <TextField
+                                fx:id="masterPasswordVisibleField"
+                                promptText="Enter master password"
+                                maxWidth="Infinity"
+                                visible="false"
+                                managed="false"
+                                HBox.hgrow="ALWAYS"
+                                styleClass="form-input"/>
+
+                        <!--
+                            Toggles the visibility of the master password.
+
+                            The tooltip explains the purpose of the control.
+                        -->
+                        <Button
+                                fx:id="toggleMasterPasswordButton"
+                                text="◉"
+                                onAction="#handleToggleMasterPasswordVisibility"
+                                focusTraversable="false"
+                                styleClass="visibility-button">
+
+                            <tooltip>
+                                <Tooltip
+                                        fx:id="masterPasswordTooltip"
+                                        text="Show or hide master password"/>
+                            </tooltip>
+
+                        </Button>
+
+                    </HBox>
+
+                </VBox>
+
+                <!--
+                    PASSWORD CONFIRMATION INPUT
+
+                    Requires the user to enter the master password
+                    again to prevent accidental typing mistakes.
+
+                    Visibility is managed independently from the
+                    first password field.
+                -->
+                <VBox
+                        alignment="CENTER_LEFT"
+                        spacing="7.0"
+                        maxWidth="380.0">
+
+                    <Label
+                            text="Confirm Master Password"
+                            styleClass="input-label"/>
+
+                    <HBox
+                            alignment="CENTER"
+                            spacing="8.0">
+
+                        <!-- Masked confirmation password input. -->
+                        <PasswordField
+                                fx:id="confirmPasswordField"
+                                promptText="Confirm master password"
+                                maxWidth="Infinity"
+                                HBox.hgrow="ALWAYS"
+                                styleClass="form-input"/>
+
+                        <!-- Visible alternative for the confirmation password. -->
+                        <TextField
+                                fx:id="confirmPasswordVisibleField"
+                                promptText="Confirm master password"
+                                maxWidth="Infinity"
+                                visible="false"
+                                managed="false"
+                                HBox.hgrow="ALWAYS"
+                                styleClass="form-input"/>
+
+                        <!-- Toggles the visibility of the confirmation password. -->
+                        <Button
+                                fx:id="toggleConfirmPasswordButton"
+                                text="◉"
+                                onAction="#handleToggleConfirmPasswordVisibility"
+                                focusTraversable="false"
+                                styleClass="visibility-button">
+
+                            <tooltip>
+                                <Tooltip
+                                        fx:id="confirmPasswordTooltip"
+                                        text="Show or hide confirmation password"/>
+                            </tooltip>
+
+                        </Button>
+
+                    </HBox>
+
+                </VBox>
+
+                <!--
+                    STATUS MESSAGE
+
+                    Displays validation feedback and the result
+                    of the password space creation operation.
+                -->
+                <Label
+                        fx:id="statusLabel"
+                        text=""
+                        wrapText="true"
+                        maxWidth="380.0"
+                        styleClass="status-message"/>
+
+                <!--
+                    PRIMARY ACTION
+
+                    Starts the password space creation process.
+                    The controller handles validation and persistence.
+                -->
+                <Button
+                        fx:id="createButton"
+                        text="Create Password Space"
+                        maxWidth="380.0"
+                        minHeight="46.0"
+                        onAction="#handleCreateVault"
+                        styleClass="primary-button"/>
+
+                <!--
+                    SECONDARY ACTION
+
+                    Allows the user to cancel the operation
+                    and return to the main application screen.
+                -->
+                <Button
+                        fx:id="cancelButton"
+                        text="Cancel"
+                        maxWidth="380.0"
+                        minHeight="42.0"
+                        onAction="#handleCancel"
+                        styleClass="secondary-button"/>
+
+            </VBox>
+
+        </VBox>
+    </center>
+
+</BorderPane>

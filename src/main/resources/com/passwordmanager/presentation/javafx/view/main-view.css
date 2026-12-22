@@ -1,0 +1,332 @@
+/*
+ * MAIN APPLICATION STYLESHEET
+ *
+ * Defines the visual appearance of the main application screen.
+ *
+ * The color palette is inspired by the application's visual identity:
+ * - Blue: Primary color associated with security and reliability.
+ * - Dark blue: Used for important text and visual hierarchy.
+ * - Orange: Accent color used for subtle visual highlights.
+ * - Light backgrounds: Provide a clean and comfortable interface.
+ */
+
+
+/* ============================================================
+   GENERAL APPLICATION STYLES
+   ============================================================ */
+
+/*
+ * Defines the default background color and typography
+ * used throughout the main application window.
+ */
+.main-root {
+    -fx-background-color: #F4F7FC;
+    -fx-font-family: "Segoe UI", "Arial", sans-serif;
+}
+
+
+/* ============================================================
+   APPLICATION HEADER
+   ============================================================ */
+
+/*
+ * Styles the application header.
+ *
+ * A white background creates a clear separation between
+ * the header and the main application content.
+ *
+ * The bottom border adds a subtle visual division.
+ */
+.header {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: transparent transparent #E3EAF5 transparent;
+    -fx-border-width: 0 0 1 0;
+}
+
+
+/*
+ * Main application title.
+ *
+ * Dark blue provides strong contrast and establishes
+ * a clear visual hierarchy.
+ */
+.application-title {
+    -fx-font-size: 27px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #0B2454;
+}
+
+
+/*
+ * Application subtitle.
+ *
+ * A softer text color keeps the subtitle visually secondary
+ * to the main application title.
+ */
+.application-subtitle {
+    -fx-font-size: 13px;
+    -fx-text-fill: #64748B;
+}
+
+
+/* ============================================================
+   LANGUAGE SELECTOR
+   ============================================================ */
+
+/*
+ * Styles the language selection ComboBox.
+ *
+ * Rounded corners and a light background make the control
+ * visually consistent with the rest of the interface.
+ */
+.language-selector {
+    -fx-background-color: #F4F7FC;
+    -fx-border-color: #DCE5F2;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+    -fx-font-size: 12px;
+    -fx-text-fill: #0B2454;
+}
+
+
+/* ============================================================
+   MAIN CONTENT AREA
+   ============================================================ */
+
+/*
+ * Defines the background of the central application area.
+ *
+ * The light blue-gray background provides contrast
+ * with the white welcome card.
+ */
+.main-content {
+    -fx-background-color: #F4F7FC;
+}
+
+
+/* ============================================================
+   WELCOME CARD
+   ============================================================ */
+
+/*
+ * Main welcome card.
+ *
+ * Rounded corners, a subtle border and a soft shadow
+ * create a modern card-based interface.
+ *
+ * The shadow adds depth without making the interface
+ * visually heavy.
+ */
+.welcome-card {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 18px;
+    -fx-border-color: #E5ECF6;
+    -fx-border-radius: 18px;
+    -fx-border-width: 1px;
+    -fx-effect: dropshadow(
+        gaussian,
+        rgba(11, 36, 84, 0.09),
+        22,
+        0.12,
+        0,
+        6
+    );
+}
+
+
+/* ============================================================
+   ORANGE ACCENT INDICATOR
+   ============================================================ */
+
+/*
+ * Small decorative indicator displayed above the welcome title.
+ *
+ * The orange color introduces the application's accent color
+ * without overwhelming the blue-based interface.
+ */
+.accent-indicator {
+    -fx-pref-width: 46px;
+    -fx-min-width: 46px;
+    -fx-max-width: 46px;
+
+    -fx-pref-height: 5px;
+    -fx-min-height: 5px;
+    -fx-max-height: 5px;
+
+    -fx-background-color: #F28C28;
+    -fx-background-radius: 5px;
+}
+
+
+/* ============================================================
+   WELCOME MESSAGE
+   ============================================================ */
+
+/*
+ * Main welcome message.
+ *
+ * Bold typography and dark blue make this the main
+ * visual element inside the welcome card.
+ */
+.welcome-title {
+    -fx-font-size: 21px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #0B2454;
+    -fx-text-alignment: center;
+}
+
+
+/*
+ * Application status message.
+ *
+ * Uses a neutral color to avoid competing visually
+ * with the main welcome message.
+ *
+ * Dynamic success and error colors can still be controlled
+ * by MainController when necessary.
+ */
+.status-message {
+    -fx-font-size: 13px;
+    -fx-text-fill: #64748B;
+    -fx-text-alignment: center;
+}
+
+
+/* ============================================================
+   PRIMARY BUTTONS
+   ============================================================ */
+
+/*
+ * Default appearance of primary application actions.
+ *
+ * The main blue color makes these buttons easy to identify.
+ *
+ * Rounded corners and increased padding improve readability
+ * and make the controls feel more comfortable to use.
+ */
+.primary-button {
+    -fx-background-color: #1554C0;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+
+    -fx-background-radius: 9px;
+    -fx-border-radius: 9px;
+
+    -fx-cursor: hand;
+    -fx-padding: 11px 18px;
+}
+
+
+/*
+ * Hover state.
+ *
+ * Slightly darkens the button when the pointer is over it,
+ * providing immediate visual feedback.
+ */
+.primary-button:hover {
+    -fx-background-color: #10449F;
+}
+
+
+/*
+ * Pressed state.
+ *
+ * Uses a darker blue while the button is being pressed.
+ */
+.primary-button:pressed {
+    -fx-background-color: #0B357D;
+}
+
+
+/*
+ * Disabled state.
+ *
+ * Reduces opacity to communicate that the action
+ * is temporarily unavailable.
+ */
+.primary-button:disabled {
+    -fx-opacity: 0.55;
+    -fx-cursor: default;
+}
+
+
+/* ============================================================
+   DESTRUCTIVE ACTION BUTTON
+   ============================================================ */
+
+/*
+ * Default appearance of the password space deletion button.
+ *
+ * A white background and red text distinguish this action
+ * from the primary application operations.
+ *
+ * This visual difference helps prevent accidental confusion.
+ */
+.danger-button {
+    -fx-background-color: #FFFFFF;
+    -fx-text-fill: #C62828;
+
+    -fx-border-color: #E7B8B8;
+    -fx-border-width: 1px;
+
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+
+    -fx-background-radius: 9px;
+    -fx-border-radius: 9px;
+
+    -fx-cursor: hand;
+    -fx-padding: 11px 18px;
+}
+
+
+/*
+ * Hover state for the destructive action.
+ *
+ * A light red background makes the action more noticeable
+ * without using an excessively strong warning color.
+ */
+.danger-button:hover {
+    -fx-background-color: #FFF1F1;
+    -fx-border-color: #C62828;
+}
+
+
+/*
+ * Pressed state for the destructive action.
+ *
+ * Provides visual feedback when the button is clicked.
+ */
+.danger-button:pressed {
+    -fx-background-color: #FCE4E4;
+}
+
+
+/* ============================================================
+   APPLICATION FOOTER
+   ============================================================ */
+
+/*
+ * Footer container.
+ *
+ * Uses a white background and a subtle top border
+ * to separate version information from the main content.
+ */
+.footer {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #E3EAF5 transparent transparent transparent;
+    -fx-border-width: 1px 0 0 0;
+}
+
+
+/*
+ * Footer text.
+ *
+ * A small font size and muted color keep version information
+ * visible without distracting the user.
+ */
+.footer-label {
+    -fx-font-size: 11px;
+    -fx-text-fill: #8492A6;
+}

@@ -1,123 +1,265 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <!--
-    Import the JavaFX classes required by this view.
+    Import JavaFX classes required by this view.
 -->
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
 
 <!--
     ROOT CONTAINER
 
-    BorderPane organizes the interface into five regions.
+    BorderPane provides the main structure of the application window.
+
+    The interface is divided into three main regions:
+    - Top: Language selector.
+    - Center: Application identity, fingerprint and actions.
+    - Bottom: Application version information.
 -->
 <BorderPane
         xmlns="http://javafx.com/javafx/21"
         xmlns:fx="http://javafx.com/fxml/1"
-        fx:controller="com.passwordmanager.presentation.javafx.controller.MainController">
+        fx:controller="com.passwordmanager.presentation.javafx.controller.MainController"
+        styleClass="main-root"
+        stylesheets="@main-view.css">
 
-    <!-- TOP REGION: Application header and language selector. -->
+    <!--
+        TOP REGION: LANGUAGE SELECTOR
+
+        Keeps language selection accessible without competing
+        visually with the main application identity.
+    -->
     <top>
-        <VBox spacing="8.0">
+        <HBox
+                alignment="CENTER_RIGHT"
+                styleClass="header">
 
             <padding>
-                <Insets top="24.0" right="30.0" bottom="20.0" left="30.0"/>
+                <Insets
+                        top="18.0"
+                        right="30.0"
+                        bottom="18.0"
+                        left="30.0"/>
             </padding>
 
-            <!-- Language selector. -->
-            <HBox alignment="CENTER_RIGHT">
-                <ComboBox
-                        fx:id="languageComboBox"
-                        prefWidth="150.0"
-                        promptText="Language"/>
-            </HBox>
+            <ComboBox
+                    fx:id="languageComboBox"
+                    prefWidth="155.0"
+                    promptText="Language"
+                    styleClass="language-selector"/>
 
-            <!-- Main application title. -->
-            <Label
-                    fx:id="applicationTitleLabel"
-                    text="Password Manager"
-                    style="-fx-font-size: 26px; -fx-font-weight: bold;"/>
-
-            <!-- Application subtitle. -->
-            <Label
-                    fx:id="applicationSubtitleLabel"
-                    text="Securely manage your passwords and credentials."
-                    style="-fx-font-size: 13px;"/>
-
-        </VBox>
+        </HBox>
     </top>
 
-    <!-- CENTER REGION: Welcome message, status and actions. -->
+    <!--
+        CENTER REGION: MAIN APPLICATION CONTENT
+
+        Presents the application title, fingerprint image,
+        welcome message, status and available actions.
+    -->
     <center>
         <VBox
                 alignment="CENTER"
-                spacing="16.0">
+                spacing="20.0"
+                styleClass="main-content">
 
             <padding>
-                <Insets top="30.0" right="30.0" bottom="30.0" left="30.0"/>
+                <Insets
+                        top="28.0"
+                        right="30.0"
+                        bottom="28.0"
+                        left="30.0"/>
             </padding>
 
-            <!-- Welcome message. -->
-            <Label
-                    fx:id="welcomeLabel"
-                    text="Welcome to Password Manager"
-                    style="-fx-font-size: 20px; -fx-font-weight: bold;"/>
+            <!--
+                WELCOME CARD
 
-            <!-- Application status. -->
-            <Label
-                    fx:id="statusLabel"
-                    text="Loading application..."
-                    style="-fx-font-size: 14px;"/>
+                Groups the complete application identity
+                and all password space actions.
+            -->
+            <VBox
+                    alignment="CENTER"
+                    spacing="15.0"
+                    maxWidth="520.0"
+                    styleClass="welcome-card">
 
-            <!-- Create password space button. -->
-            <Button
-                    fx:id="createVaultButton"
-                    text="Create Vault"
-                    prefWidth="280.0"
-                    minWidth="280.0"
-                    visible="false"
-                    managed="false"
-                    onAction="#handleCreateVault"/>
+                <padding>
+                    <Insets
+                            top="30.0"
+                            right="42.0"
+                            bottom="34.0"
+                            left="42.0"/>
+                </padding>
 
-            <!-- Unlock password space button. -->
-            <Button
-                    fx:id="unlockVaultButton"
-                    text="Unlock Vault"
-                    prefWidth="280.0"
-                    minWidth="280.0"
-                    visible="false"
-                    managed="false"
-                    onAction="#handleUnlockVault"/>
+                <!-- Decorative orange accent. -->
+                <Region styleClass="accent-indicator"/>
 
-            <!-- Delete password space button. -->
-            <Button
-                    fx:id="deleteVaultButton"
-                    text="Delete Password Space"
-                    prefWidth="280.0"
-                    minWidth="280.0"
-                    visible="false"
-                    managed="false"
-                    onAction="#handleDeleteVault"/>
+                <!--
+                    APPLICATION TITLE
+
+                    Centered at the top of the main content.
+                    MainController continues to manage localization.
+                -->
+                <Label
+                        fx:id="applicationTitleLabel"
+                        text="Password Manager"
+                        maxWidth="Infinity"
+                        alignment="CENTER"
+                        styleClass="application-title"/>
+
+                <!-- Application description. -->
+                <Label
+                        fx:id="applicationSubtitleLabel"
+                        text="Securely manage your passwords and credentials."
+                        maxWidth="Infinity"
+                        alignment="CENTER"
+                        wrapText="true"
+                        styleClass="application-subtitle"/>
+
+                <!--
+                    APPLICATION FINGERPRINT
+
+                    Displays the application's visual identity.
+                    The image is loaded from the view resources directory.
+                -->
+                <ImageView
+                        fitWidth="125.0"
+                        fitHeight="130.0"
+                        preserveRatio="true"
+                        smooth="true"
+                        pickOnBounds="true">
+
+                    <image>
+                        <Image url="@fingerprint-logo.png"/>
+                    </image>
+
+                </ImageView>
+
+                <!--
+                    WELCOME MESSAGE
+
+                    Managed by MainController and localized
+                    according to the selected application language.
+                -->
+                <Label
+                        fx:id="welcomeLabel"
+                        text="Welcome to Password Manager"
+                        maxWidth="Infinity"
+                        alignment="CENTER"
+                        wrapText="true"
+                        styleClass="welcome-title"/>
+
+                <!--
+                    APPLICATION STATUS
+
+                    Displays the current password space status
+                    and other relevant application messages.
+                -->
+                <Label
+                        fx:id="statusLabel"
+                        text="Loading application..."
+                        maxWidth="Infinity"
+                        alignment="CENTER"
+                        wrapText="true"
+                        styleClass="status-message"/>
+
+                <!--
+                    PASSWORD SPACE ACTIONS
+
+                    MainController controls button visibility
+                    depending on the current password space state.
+                -->
+                <VBox
+                        alignment="CENTER"
+                        spacing="12.0"
+                        fillWidth="true"
+                        maxWidth="300.0">
+
+                    <!-- Create a new password space. -->
+                    <Button
+                            fx:id="createVaultButton"
+                            text="Create Vault"
+                            maxWidth="Infinity"
+                            minHeight="46.0"
+                            visible="false"
+                            managed="false"
+                            onAction="#handleCreateVault"
+                            styleClass="primary-button"/>
+
+                    <!-- Unlock an existing password space. -->
+                    <Button
+                            fx:id="unlockVaultButton"
+                            text="Unlock Vault"
+                            maxWidth="Infinity"
+                            minHeight="46.0"
+                            visible="false"
+                            managed="false"
+                            onAction="#handleUnlockVault"
+                            styleClass="primary-button"/>
+
+                    <!-- Permanently delete the password space. -->
+                    <Button
+                            fx:id="deleteVaultButton"
+                            text="Delete Password Space"
+                            maxWidth="Infinity"
+                            minHeight="46.0"
+                            visible="false"
+                            managed="false"
+                            onAction="#handleDeleteVault"
+                            styleClass="danger-button"/>
+
+                    <!--
+                        EXIT APPLICATION
+
+                        This button is always visible, regardless
+                        of whether a password space exists.
+                    -->
+                    <Button
+                            fx:id="exitButton"
+                            text="Exit"
+                            maxWidth="Infinity"
+                            minHeight="46.0"
+                            onAction="#handleExit"
+                            styleClass="secondary-button"/>
+
+                </VBox>
+
+            </VBox>
 
         </VBox>
     </center>
 
-    <!-- BOTTOM REGION: Application version. -->
+    <!--
+        BOTTOM REGION: APPLICATION FOOTER
+
+        Displays the application name and current version.
+    -->
     <bottom>
-        <Label
-                text="Password Manager v0.2.0"
-                style="-fx-font-size: 11px; -fx-text-fill: gray;">
+        <HBox
+                alignment="CENTER"
+                styleClass="footer">
 
-            <BorderPane.margin>
-                <Insets top="12.0" right="20.0" bottom="12.0" left="20.0"/>
-            </BorderPane.margin>
+            <padding>
+                <Insets
+                        top="14.0"
+                        right="24.0"
+                        bottom="14.0"
+                        left="24.0"/>
+            </padding>
 
-        </Label>
+            <Label
+                    text="Password Manager  |  v0.2.0"
+                    styleClass="footer-label"/>
+
+        </HBox>
     </bottom>
 
 </BorderPane>

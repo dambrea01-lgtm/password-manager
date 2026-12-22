@@ -19,6 +19,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
 
 import java.util.List;
 import java.util.Objects;
@@ -342,6 +343,8 @@ public class VaultController {
      *
      * <p>Each list item displays the service name, username and
      * optional notes. The credential password is never included.</p>
+     *
+     * <p>Text colors are updated according to the selection state.</p>
      */
     private void configureCredentialList() {
 
@@ -353,65 +356,145 @@ public class VaultController {
         credentialListView.setCellFactory(listView ->
                 new ListCell<>() {
 
-                    @Override
-                    protected void updateItem(
-                            Credential credential,
-                            boolean empty
-                    ) {
-                        super.updateItem(credential, empty);
+                    // Reusable components for each credential cell.
+                    private final VBox credentialContainer = new VBox(5);
 
-                        if (empty || credential == null) {
-                            setText(null);
-                            setGraphic(null);
-                            return;
-                        }
+                    private final Label serviceLabel = new Label();
 
-                        // Create the visual container for this credential.
-                        VBox credentialContainer = new VBox(5);
+                    private final Label usernameLabel = new Label();
 
-                        // Display the service name.
-                        Label serviceLabel = new Label(
-                                credential.getService()
-                        );
+                    private final Label descriptionLabel = new Label();
 
+                    {
+                        // Configure the credential container.
+                        credentialContainer.setSpacing(5);
+
+                        // Configure the service name.
                         serviceLabel.setStyle(
                                 "-fx-font-size: 16px; " +
                                         "-fx-font-weight: bold;"
                         );
 
+                        // Configure the username.
+                        usernameLabel.setStyle(
+                                "-fx-font-size: 13px;"
+                        );
+
+                        // Configure optional notes.
+                        descriptionLabel.setStyle(
+                                "-fx-font-size: 12px;"
+                        );
+
+                        descriptionLabel.setWrapText(true);
+
+                        // Add all labels to the credential container.
+                        credentialContainer.getChildren().addAll(
+                                serviceLabel,
+                                usernameLabel,
+                                descriptionLabel
+                        );
+                    }
+
+                    @Override
+                    protected void updateItem(
+                            Credential credential,
+                            boolean empty
+                    ) {
+
+                        super.updateItem(credential, empty);
+
+                        // Clear the cell when it has no credential.
+                        if (empty || credential == null) {
+                            setText(null);
+                            setGraphic(null);
+                            setBackground(null);
+                            return;
+                        }
+
+                        // Display the service name.
+                        serviceLabel.setText(
+                                credential.getService()
+                        );
+
                         // Display the associated username.
-                        Label usernameLabel = new Label(
+                        usernameLabel.setText(
                                 getMessage("vault.username")
                                         + ": "
                                         + credential.getUsername()
                         );
 
-                        // Add the main credential information.
-                        credentialContainer.getChildren().addAll(
-                                serviceLabel,
-                                usernameLabel
-                        );
-
                         // Display optional notes when available.
-                        if (credential.getNotes() != null
-                                && !credential.getNotes().isBlank()) {
+                        boolean hasNotes = credential.getNotes() != null
+                                && !credential.getNotes().isBlank();
 
-                            Label descriptionLabel = new Label(
+                        descriptionLabel.setVisible(hasNotes);
+                        descriptionLabel.setManaged(hasNotes);
+
+                        if (hasNotes) {
+                            descriptionLabel.setText(
                                     getMessage("vault.notes")
                                             + ": "
                                             + credential.getNotes()
                             );
-
-                            descriptionLabel.setWrapText(true);
-
-                            credentialContainer.getChildren().add(
-                                    descriptionLabel
-                            );
+                        } else {
+                            descriptionLabel.setText("");
                         }
 
                         // Use the custom container as the list item graphic.
                         setText(null);
                         setGraphic(credentialContainer);
+
+                        // Apply the appropriate text colors.
+                        updateCredentialCellStyle();
+                    }
+
+                    /**
+                     * Updates credential text colors according
+                     * to the current selection state.
+                     */
+                    private void updateCredentialCellStyle() {
+
+                        if (isSelected()) {
+
+                            // Use dark orange for selected credentials.
+                            serviceLabel.setTextFill(
+                                    Color.web("#8C3B08")
+                            );
+
+                            usernameLabel.setTextFill(
+                                    Color.web("#8C3B08")
+                            );
+
+                            descriptionLabel.setTextFill(
+                                    Color.web("#8C3B08")
+                            );
+
+                        } else {
+
+                            // Restore the default credential colors.
+                            serviceLabel.setTextFill(
+                                    Color.web("#0B2454")
+                            );
+
+                            usernameLabel.setTextFill(
+                                    Color.web("#64748B")
+                            );
+
+                            descriptionLabel.setTextFill(
+                                    Color.web("#64748B")
+                            );
+                        }
+                    }
+
+                    @Override
+                    public void updateSelected(boolean selected) {
+
+                        super.updateSelected(selected);
+
+                        // Refresh the text colors when selection changes.
+                        if (!isEmpty() && getItem() != null) {
+                            updateCredentialCellStyle();
+                        }
                     }
                 }
         );

@@ -1,0 +1,301 @@
+
+/*
+ * ============================================================
+ * UNLOCK VAULT SCREEN
+ * ============================================================
+ *
+ * This stylesheet defines the visual appearance of the
+ * password space unlocking screen.
+ *
+ * The design follows the application's shared visual identity:
+ *
+ * Primary blue:       #1554C0
+ * Deep blue:          #0B2454
+ * Accent orange:      #F28C28
+ * Background:         #F4F7FC
+ * White:              #FFFFFF
+ * Soft blue:          #DCE8FA
+ * Secondary text:     #64748B
+ * Border:             #E3EAF5
+ *
+ * The stylesheet only controls presentation.
+ * Authentication and navigation remain in the controller.
+ */
+
+
+/* ============================================================
+   ROOT AND MAIN CONTAINER
+   ============================================================ */
+
+/*
+ * Main screen background.
+ */
+.unlock-vault-root {
+    -fx-background-color: #F4F7FC;
+}
+
+/*
+ * Main content container.
+ */
+.unlock-vault-container {
+    -fx-background-color: transparent;
+}
+
+
+/* ============================================================
+   SCREEN HEADER
+   ============================================================ */
+
+/*
+ * Main screen title.
+ */
+.screen-title {
+    -fx-font-family: "System";
+    -fx-font-size: 28px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #0B2454;
+    -fx-text-alignment: center;
+}
+
+/*
+ * Supporting description below the title.
+ */
+.screen-description {
+    -fx-font-family: "System";
+    -fx-font-size: 14px;
+    -fx-text-fill: #64748B;
+    -fx-text-alignment: center;
+    -fx-line-spacing: 3px;
+}
+
+
+/* ============================================================
+   FORM CARD
+   ============================================================ */
+
+/*
+ * White card containing the password field and buttons.
+ */
+.form-card {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 16px;
+    -fx-border-color: #E3EAF5;
+    -fx-border-radius: 16px;
+    -fx-border-width: 1px;
+
+    /*
+     * Subtle shadow adds depth without making the interface
+     * visually heavy.
+     */
+    -fx-effect: dropshadow(
+        gaussian,
+        rgba(11, 36, 84, 0.08),
+        18,
+        0.15,
+        0,
+        5
+    );
+}
+
+
+/* ============================================================
+   INPUT LABELS
+   ============================================================ */
+
+/*
+ * Label displayed above the master password field.
+ */
+.input-label {
+    -fx-font-family: "System";
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #0B2454;
+}
+
+
+/* ============================================================
+   PASSWORD INPUT
+   ============================================================ */
+
+/*
+ * Password input row.
+ */
+.password-input-row {
+    -fx-alignment: center;
+}
+
+/*
+ * Shared appearance for the password field and its
+ * visible-text alternative.
+ */
+.form-input {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 8px;
+    -fx-border-color: #E3EAF5;
+    -fx-border-radius: 8px;
+    -fx-border-width: 1px;
+
+    -fx-padding: 11px 13px;
+
+    -fx-font-family: "System";
+    -fx-font-size: 14px;
+    -fx-text-fill: #0B2454;
+
+    -fx-prompt-text-fill: #94A3B8;
+}
+
+/*
+ * Highlight the input when the user focuses it.
+ */
+.form-input:focused {
+    -fx-border-color: #1554C0;
+    -fx-border-width: 1.5px;
+
+    -fx-effect: dropshadow(
+        gaussian,
+        rgba(21, 84, 192, 0.12),
+        6,
+        0.1,
+        0,
+        0
+    );
+}
+
+
+/* ============================================================
+   PASSWORD VISIBILITY BUTTON
+   ============================================================ */
+
+/*
+ * Small button used to show or hide the master password.
+ */
+.visibility-button {
+    -fx-background-color: #DCE8FA;
+    -fx-background-radius: 8px;
+
+    -fx-text-fill: #1554C0;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+
+    -fx-min-width: 42px;
+    -fx-min-height: 42px;
+
+    -fx-cursor: hand;
+}
+
+/*
+ * Hover feedback.
+ */
+.visibility-button:hover {
+    -fx-background-color: #C8DAF5;
+}
+
+/*
+ * Pressed feedback.
+ */
+.visibility-button:pressed {
+    -fx-background-color: #B5CCF0;
+}
+
+
+/* ============================================================
+   STATUS MESSAGE
+   ============================================================ */
+
+/*
+ * Default status appearance.
+ *
+ * The controller may override the text color when displaying
+ * success or error messages.
+ */
+.status-message {
+    -fx-font-family: "System";
+    -fx-font-size: 12px;
+    -fx-text-fill: #64748B;
+    -fx-wrap-text: true;
+}
+
+
+/* ============================================================
+   PRIMARY BUTTON
+   ============================================================ */
+
+/*
+ * Main action: unlock the password space.
+ */
+.primary-button {
+    -fx-background-color: #1554C0;
+    -fx-background-radius: 9px;
+
+    -fx-text-fill: #FFFFFF;
+    -fx-font-family: "System";
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+
+    -fx-padding: 12px 20px;
+    -fx-cursor: hand;
+}
+
+/*
+ * Hover feedback for the primary action.
+ */
+.primary-button:hover {
+    -fx-background-color: #0B2454;
+}
+
+/*
+ * Pressed feedback.
+ */
+.primary-button:pressed {
+    -fx-background-color: #091C42;
+}
+
+/*
+ * Disabled state.
+ */
+.primary-button:disabled {
+    -fx-background-color: #A9BBD8;
+    -fx-text-fill: #FFFFFF;
+    -fx-opacity: 0.8;
+}
+
+
+/* ============================================================
+   SECONDARY BUTTON
+   ============================================================ */
+
+/*
+ * Secondary action: return to the main menu.
+ */
+.secondary-button {
+    -fx-background-color: transparent;
+    -fx-background-radius: 9px;
+
+    -fx-border-color: #D5DFEE;
+    -fx-border-radius: 9px;
+    -fx-border-width: 1px;
+
+    -fx-text-fill: #64748B;
+    -fx-font-family: "System";
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+
+    -fx-padding: 11px 20px;
+    -fx-cursor: hand;
+}
+
+/*
+ * Hover feedback for the secondary action.
+ */
+.secondary-button:hover {
+    -fx-background-color: #F4F7FC;
+    -fx-border-color: #1554C0;
+    -fx-text-fill: #1554C0;
+}
+
+/*
+ * Pressed feedback.
+ */
+.secondary-button:pressed {
+    -fx-background-color: #DCE8FA;
+}

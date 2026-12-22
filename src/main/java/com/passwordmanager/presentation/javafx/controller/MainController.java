@@ -2,6 +2,7 @@
 package com.passwordmanager.presentation.javafx.controller;
 
 // Import JavaFX classes used by the controller.
+import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
@@ -79,6 +80,12 @@ public class MainController {
     private Button deleteVaultButton;
 
     /**
+     * Button used to close the application.
+     */
+    @FXML
+    private Button exitButton;
+
+    /**
      * ComboBox used to select the application language.
      */
     @FXML
@@ -127,7 +134,7 @@ public class MainController {
             statusLabel.setText("Initializing application...");
         }
 
-        // Hide all action buttons until the password space status is checked.
+        // Hide all password space action buttons until the status is checked.
         setButtonVisibility(false, false, false);
     }
 
@@ -336,6 +343,12 @@ public class MainController {
             );
         }
 
+        if (exitButton != null) {
+            exitButton.setText(
+                    getMessage("main.exit_button")
+            );
+        }
+
         if (languageComboBox != null) {
             languageComboBox.setPromptText(
                     getMessage("main.language_prompt")
@@ -439,6 +452,8 @@ public class MainController {
                         "Unlock Password Space";
                 case "main.delete_button" ->
                         "Delete Password Space";
+                case "main.exit_button" ->
+                        "Exit";
                 case "main.language_prompt" ->
                         "Language";
                 case "main.vault_found" ->
@@ -506,7 +521,17 @@ public class MainController {
     }
 
     /**
-     * Updates the visibility and layout management of all action buttons.
+     * Handles the action triggered by the application exit button.
+     *
+     * <p>Terminates the JavaFX application through its lifecycle API.</p>
+     */
+    @FXML
+    private void handleExit() {
+        Platform.exit();
+    }
+
+    /**
+     * Updates the visibility and layout management of all password space buttons.
      *
      * @param showCreateButton whether the creation button should be displayed
      * @param showUnlockButton whether the unlock button should be displayed
@@ -532,6 +557,8 @@ public class MainController {
             deleteVaultButton.setVisible(showDeleteButton);
             deleteVaultButton.setManaged(showDeleteButton);
         }
+
+        // The exit button is intentionally not affected by vault visibility.
     }
 
     /**

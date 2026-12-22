@@ -1,0 +1,209 @@
+
+/*
+ * Password Space Deletion Screen
+ *
+ * Uses the shared application design system.
+ * Red is reserved for destructive actions and warnings.
+ */
+
+/* =========================================================
+   MAIN BACKGROUND
+   ========================================================= */
+
+.delete-vault-root {
+    -fx-background-color: #F4F7FC;
+}
+
+/* =========================================================
+   CONTENT
+   ========================================================= */
+
+.delete-vault-content {
+    -fx-background-color: transparent;
+}
+
+/* =========================================================
+   DELETION CARD
+   ========================================================= */
+
+.deletion-card {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 16px;
+    -fx-border-color: #E3EAF5;
+    -fx-border-radius: 16px;
+    -fx-border-width: 1px;
+
+    -fx-effect: dropshadow(
+        gaussian,
+        rgba(11, 36, 84, 0.08),
+        18,
+        0.0,
+        0,
+        5
+    );
+}
+
+/* =========================================================
+   HEADER
+   ========================================================= */
+
+.screen-title {
+    -fx-font-size: 27px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #0B2454;
+}
+
+.screen-description {
+    -fx-font-size: 13px;
+    -fx-text-fill: #64748B;
+}
+
+.header-accent {
+    -fx-background-color: #F28C28;
+    -fx-background-radius: 3px;
+    -fx-min-height: 4px;
+    -fx-max-height: 4px;
+}
+
+/* =========================================================
+   WARNING PANEL
+   ========================================================= */
+
+.warning-panel {
+    -fx-background-color: #FDECEC;
+    -fx-background-radius: 9px;
+    -fx-border-color: #F2C5C5;
+    -fx-border-radius: 9px;
+    -fx-border-width: 1px;
+    -fx-padding: 13px;
+}
+
+.warning-title {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #B42318;
+}
+
+.warning-description {
+    -fx-font-size: 12px;
+    -fx-text-fill: #8F2929;
+}
+
+/* =========================================================
+   INPUT LABELS
+   ========================================================= */
+
+.input-label {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #0B2454;
+}
+
+/* =========================================================
+   PASSWORD INPUT
+   ========================================================= */
+
+.form-input {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 8px;
+    -fx-border-color: #D7E1EF;
+    -fx-border-radius: 8px;
+    -fx-border-width: 1px;
+
+    -fx-font-size: 13px;
+    -fx-text-fill: #0B2454;
+    -fx-prompt-text-fill: #94A3B8;
+
+    -fx-padding: 10px 12px;
+}
+
+.form-input:focused {
+    -fx-border-color: #1554C0;
+    -fx-border-width: 2px;
+}
+
+/* =========================================================
+   PASSWORD VISIBILITY BUTTON
+   ========================================================= */
+
+.visibility-button {
+    -fx-background-color: #DCE8FA;
+    -fx-text-fill: #1554C0;
+    -fx-font-size: 16px;
+    -fx-background-radius: 8px;
+    -fx-cursor: hand;
+}
+
+.visibility-button:hover {
+    -fx-background-color: #C9DCF8;
+}
+
+.visibility-button:pressed {
+    -fx-background-color: #B5CEF3;
+}
+
+/* =========================================================
+   STATUS MESSAGE
+   ========================================================= */
+
+.status-message {
+    -fx-font-size: 12px;
+    -fx-text-fill: #64748B;
+}
+
+/* =========================================================
+   DANGER BUTTON
+   ========================================================= */
+
+.danger-button {
+    -fx-background-color: #C62828;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 8px;
+    -fx-cursor: hand;
+    -fx-padding: 11px 16px;
+}
+
+.danger-button:hover {
+    -fx-background-color: #A91F1F;
+}
+
+.danger-button:pressed {
+    -fx-background-color: #861818;
+}
+
+/* =========================================================
+   SECONDARY BUTTON
+   ========================================================= */
+
+.secondary-button {
+    -fx-background-color: #DCE8FA;
+    -fx-text-fill: #1554C0;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 8px;
+    -fx-border-color: #C6D8F4;
+    -fx-border-radius: 8px;
+    -fx-border-width: 1px;
+    -fx-cursor: hand;
+    -fx-padding: 11px 16px;
+}
+
+.secondary-button:hover {
+    -fx-background-color: #C9DCF8;
+}
+
+.secondary-button:pressed {
+    -fx-background-color: #B5CEF3;
+}
+
+/* =========================================================
+   BUTTON FOCUS
+   ========================================================= */
+
+.button:focused {
+    -fx-border-color: #F28C28;
+    -fx-border-width: 2px;
+    -fx-border-radius: 8px;
+}
