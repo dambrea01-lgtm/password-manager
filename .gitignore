@@ -1,30 +1,35 @@
 # ==========================================
 # PASSWORD MANAGER - GITIGNORE
+# Java Legacy + Flutter/Dart
+# ==========================================
+
+# ==========================================
+# IDEs and editors
 # ==========================================
 
 # IntelliJ IDEA
 .idea/
 *.iml
 
-# Maven
+# Visual Studio Code
+.vscode/
+
+# ==========================================
+# Java / Maven (legacy)
+# ==========================================
+
+# Maven build directory
 target/
+**/target/
 
 # Compiled Java files
 *.class
-
-# Log files
-*.log
 
 # Java archives
 *.jar
 *.war
 *.nar
 *.ear
-
-# Compressed files
-*.zip
-*.tar.gz
-*.rar
 
 # Java temporary files
 *.mtj.tmp/
@@ -36,18 +41,71 @@ target/
 hs_err_pid*
 replay_pid*
 
+# ==========================================
+# Flutter / Dart
+# ==========================================
+
+# Dart / Flutter dependencies
+.dart_tool/
+.packages
+.pub-cache/
+.pub/
+build/
+
+# Flutter plugins
+.flutter-plugins
+.flutter-plugins-dependencies
+
+# Generated files
+*.g.dart
+*.freezed.dart
+*.mocks.dart
+
+# Coverage reports
+coverage/
+
+# ==========================================
 # Operating system files
+# ==========================================
+
 .DS_Store
 Thumbs.db
+Desktop.ini
 
+# ==========================================
+# Logs and temporary files
+# ==========================================
+
+*.log
+*.tmp
+*.temp
+
+# ==========================================
 # Environment variables and secrets
+# ==========================================
+
 .env
 .env.*
 !.env.example
 
+# ==========================================
 # Local application data
+# ==========================================
+
+# Encrypted user data
 data/
 vault/
+
+# Cryptographic keys
 *.key
+*.pem
+*.p12
+*.pfx
 
+# ==========================================
+# Compressed files
+# ==========================================
 
+*.zip
+*.tar.gz
+*.rar
