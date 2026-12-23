@@ -2,19 +2,20 @@
 
 [🇬🇧 English](./README.md) · [🇪🇸 Español](./README.es.md)
 
-A personal password manager developed in Java, focused on secure credential storage, password generation, and a clean, maintainable software architecture.
+A personal information protection application focused on secure password management, encrypted data storage, and a modular architecture designed to support future security-related features.
 
-The project is being developed incrementally, with each version introducing new functionality and improvements to the application.
+The project is developed incrementally, with each version introducing new functionality and improvements while maintaining an emphasis on software engineering principles, security, and maintainability.
 
 ## 🎯 Project purpose
 
-The purpose of this project is to build a password manager while applying software engineering principles, including:
+The purpose of this project is to develop an application for protecting personal information while applying software engineering principles, including:
 
 - Clean Architecture and separation of concerns.
-- Secure password handling and cryptographic practices.
+- Secure data handling and cryptographic practices.
 - Automated testing and maintainable code.
 - Version-controlled development and structured documentation.
-- Progressive evolution from a console application towards a graphical interface.
+- Progressive evolution towards a multiplatform application.
+- Modular design to support different types of encrypted personal information.
 
 This is an educational and personal development project. It is not currently intended for production use.
 
@@ -25,12 +26,16 @@ The application is developed through versioned milestones. Each version has its 
 | Version | Status | Description | Documentation |
 |---|---|---|---|
 | **v0.1.0** | Released | Initial functional Java console application. | [English](./docs/v0.1.0/README.md) · [Español](./docs/v0.1.0/README.es.md) |
-| **v0.2.0** | In development | JavaFX desktop application, multiple password spaces, and standalone executable packaging. | [English](./docs/v0.2.0/README.md) · [Español](./docs/v0.2.0/README.es.md) |
-| **v0.3.0** | Future | Multiplatform graphical interface using Flutter and Dart. | Documentation pending. |
+| **v0.2.0** | Completed | JavaFX desktop application with password-space management and portable Windows packaging. | [English](./docs/v0.2.0/README.md) · [Español](./docs/v0.2.0/README.es.md) |
+| **v0.3.0** | In development | Migration to Flutter and development of a multiplatform graphical application. | Documentation pending. |
+| **v0.4.0** | Planned | Encrypted image storage module. | Documentation pending. |
+| **v0.5.0** | Planned | Encrypted document storage module. | Documentation pending. |
+| **v0.6.0** | Planned | Private encrypted journal and notes module. | Documentation pending. |
+| **v0.7.0** | Planned | Encrypted contacts management module. | Documentation pending. |
 
 ### v0.1.0 — Initial release
 
-The first published release provides a functional Java console application that can be launched from an IDE terminal or through Maven.
+The first published release provides a functional Java console application.
 
 Its main capabilities include:
 
@@ -45,39 +50,64 @@ Its main capabilities include:
 <details>
 <summary>More about v0.1.0</summary>
 
-For complete technical details, setup instructions, application screenshots, security considerations, and implemented functionality, see the [v0.1.0 documentation](./docs/v0.1.0/README.md).
+For complete technical details, setup instructions, security considerations, and implemented functionality, see the [v0.1.0 documentation](./docs/v0.1.0/README.md).
 
 </details>
 
-### v0.2.0 — Desktop application
+### v0.2.0 — JavaFX desktop application
 
-The second development stage aims to transform the console application into a desktop password manager with a graphical interface built using JavaFX.
+This version transforms the original console application into a desktop password manager with a graphical interface built using JavaFX.
 
-Main development objectives:
+Implemented functionality includes:
 
-- Modern desktop graphical interface.
-- Mouse and keyboard interaction.
-- Multiple independent password spaces.
-- Improved credential organization and management.
-- Additional password-management features.
-- Standalone executable packaging.
+- Graphical desktop interface.
+- Password-space creation, unlocking, and deletion.
+- Master password authentication.
+- Credential creation and management.
+- Password visibility controls.
+- Dynamic password requirement indicators.
+- English and Spanish language support.
+- Portable Windows application packaging with a bundled Java runtime.
+
+The application can be copied to another Windows computer and launched without requiring an IDE, Maven, or a separately installed Java runtime.
 
 <details>
 <summary>More about v0.2.0</summary>
 
-The development plan includes reviewing the existing architecture, integrating JavaFX, implementing multiple password spaces, building the graphical interface, expanding functionality, and preparing application distribution.
-
-The existing security foundations and Clean Architecture principles will remain central to the implementation.
-
-See the [v0.2.0 development documentation](./docs/v0.2.0/README.md) for the complete roadmap and technical objectives.
+For screenshots, setup instructions, technical details, and distribution information, see the [v0.2.0 documentation](./docs/v0.2.0/README.md).
 
 </details>
 
-### v0.3.0 — Multiplatform evolution
+### v0.3.0 — Multiplatform evolution with Flutter
 
-The long-term objective is to explore Flutter and Dart to create a more advanced graphical experience across desktop and mobile platforms.
+The third development stage focuses on adapting the existing application to Flutter and Dart.
 
-The integration between Flutter and the existing application functionality will be evaluated during this future stage.
+The main objectives are:
+
+- Replace the JavaFX presentation layer with a Flutter-based interface.
+- Adapt the existing application functionality to the new architecture.
+- Preserve established business rules and security foundations wherever possible.
+- Develop a consistent graphical experience across supported platforms.
+- Prepare the architecture for future independent application modules.
+
+The goal is to evolve from a Windows desktop application into a multiplatform application while maintaining a clear separation between presentation, business logic, and infrastructure.
+
+Documentation for this version will be added as development progresses.
+
+## 🔮 Future modules
+
+After the multiplatform foundation is established, the project is expected to expand beyond password management.
+
+Each module may be introduced in a separate version, sharing the application's security foundations while providing independent functionality.
+
+Planned modules include:
+
+- **Image encryption:** Protect personal images through encryption.
+- **Document encryption:** Secure private documents and files.
+- **Private journal:** Store personal notes and journal entries in encrypted form.
+- **Encrypted contacts:** Manage and protect personal contact information.
+
+These modules represent the initial development roadmap and may evolve as the project progresses.
 
 ## 🏗️ Architecture
 
@@ -90,50 +120,55 @@ The main architectural layers are:
 - **Infrastructure:** Persistence, cryptographic implementations, and external dependencies.
 - **Presentation:** User interface and interaction.
 
-The presentation layer will evolve from the existing console interface towards JavaFX in v0.2.0.
+The original implementation uses Java and JavaFX. Starting with v0.3.0, the presentation layer will be adapted to Flutter.
 
-This separation is also intended to facilitate the future integration of a Flutter-based interface without coupling the application's core functionality to a specific presentation technology.
+The architectural goal is to keep core business logic independent of the graphical interface and facilitate the gradual integration of new modules.
 
 ## 🛠️ Technologies
 
 | Technology | Purpose |
 |---|---|
-| Java 17 | Main programming language |
-| JavaFX | Desktop graphical interface planned for v0.2.0 |
-| Maven | Build and dependency management |
+| Java 17 | Existing application implementation |
+| JavaFX | Desktop graphical interface in v0.2.0 |
+| Flutter and Dart | Multiplatform application development in v0.3.0 |
+| Maven | Java build and dependency management |
 | JUnit 5 | Automated testing |
 | Jackson | JSON serialization and deserialization |
-| Java Cryptography APIs | Cryptographic operations |
+| Java Cryptography APIs | Cryptographic operations in the Java implementation |
 | Git and GitHub | Version control and project hosting |
 | IntelliJ IDEA | Development environment |
-| Flutter and Dart | Planned multiplatform interface for v0.3.0 |
 
-JavaFX and Flutter are part of the planned evolution of the project and should not be interpreted as already implemented functionality.
+The technology stack will evolve as the application is adapted to Flutter.
 
 ## 🗺️ Development direction
 
-The project is planned to evolve through the following stages:
+The current development roadmap is:
 
 - **v0.1.0:** Establish the core password-management functionality and console workflows.
-- **v0.2.0:** Develop a JavaFX desktop application, introduce multiple password spaces, expand password-management functionality, and provide standalone executable packaging.
-- **v0.3.0:** Explore a multiplatform graphical interface using Flutter and Dart.
+- **v0.2.0:** Develop the JavaFX desktop application and provide portable Windows packaging.
+- **v0.3.0:** Adapt the existing application to Flutter and develop a multiplatform graphical interface.
+- **v0.4.0:** Introduce encrypted image management.
+- **v0.5.0:** Introduce encrypted document management.
+- **v0.6.0:** Introduce a private encrypted journal and notes.
+- **v0.7.0:** Introduce encrypted contact management.
 
-These are development goals and may evolve as the project progresses.
+The roadmap is a preliminary plan and may change as development progresses.
 
 ## 📚 Documentation
 
 The documentation is organized by version under the `docs/` directory.
 
-Each version has its own English and Spanish README files, allowing its implementation details, technical decisions, and development progress to be documented independently.
+Each version has its own English and Spanish README files, allowing implementation details, technical decisions, and development progress to be documented independently.
 
 - [v0.1.0 — English](./docs/v0.1.0/README.md) · [Español](./docs/v0.1.0/README.es.md)
 - [v0.2.0 — English](./docs/v0.2.0/README.md) · [Español](./docs/v0.2.0/README.es.md)
+- v0.3.0 — Documentation pending.
 
 ## ⚠️ Disclaimer
 
 This project is developed for educational and personal learning purposes.
 
-Although it incorporates cryptographic mechanisms and security-oriented design practices, it has not undergone a professional security audit and should not be used to store real or sensitive credentials.
+Although it incorporates cryptographic mechanisms and security-oriented design practices, it has not undergone a professional security audit and should not be used to store real or sensitive information.
 
 **Do not use real passwords or confidential information with this application.**
 
