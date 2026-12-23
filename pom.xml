@@ -14,26 +14,39 @@
         <maven.compiler.release>17</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 
-        <!-- JavaFX version compatible with Java 17 -->
+        <!-- JavaFX version compatible with Java 17. -->
         <javafx.version>21.0.6</javafx.version>
+
+        <!-- Portable application configuration. -->
+        <portable.name>PasswordManager</portable.name>
+        <portable.vendor>Password Manager</portable.vendor>
+        <portable.main.class>com.passwordmanager.presentation.javafx.PasswordManagerLauncher</portable.main.class>
+        <portable.icon>${project.basedir}/src/main/resources/images/fingerprint.ico</portable.icon>
+
+        <!-- Directory containing the application JAR and runtime dependencies. -->
+        <portable.input.directory>${project.build.directory}/portable-input</portable.input.directory>
+
+        <!-- Directory containing the final portable application. -->
+        <portable.output.directory>${project.build.directory}/portable</portable.output.directory>
     </properties>
 
     <dependencies>
-        <!-- JavaFX Controls: buttons, tables, text fields and other UI components. -->
+
+        <!-- JavaFX Controls. -->
         <dependency>
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-controls</artifactId>
             <version>${javafx.version}</version>
         </dependency>
 
-        <!-- JavaFX FXML: declarative UI layouts. -->
+        <!-- JavaFX FXML. -->
         <dependency>
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-fxml</artifactId>
             <version>${javafx.version}</version>
         </dependency>
 
-        <!-- JUnit 5 testing framework -->
+        <!-- JUnit 5 testing framework. -->
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
@@ -41,23 +54,25 @@
             <scope>test</scope>
         </dependency>
 
-        <!-- Jackson Databind: provides JSON serialization and deserialization. -->
+        <!-- Jackson Databind. -->
         <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
             <version>2.20.1</version>
         </dependency>
 
-        <!-- Jackson support for Java date and time classes. -->
+        <!-- Jackson Java Time support. -->
         <dependency>
             <groupId>com.fasterxml.jackson.datatype</groupId>
             <artifactId>jackson-datatype-jsr310</artifactId>
             <version>2.20.1</version>
         </dependency>
+
     </dependencies>
 
     <build>
         <plugins>
+
             <!-- Compiles the project using Java 17. -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
@@ -88,7 +103,7 @@
                 <version>3.6.1</version>
             </plugin>
 
-            <!-- Runs the JavaFX desktop application. -->
+            <!-- Runs the JavaFX desktop application during development. -->
             <plugin>
                 <groupId>org.openjfx</groupId>
                 <artifactId>javafx-maven-plugin</artifactId>
@@ -97,6 +112,104 @@
                     <mainClass>com.passwordmanager.presentation.javafx.PasswordManagerApplication</mainClass>
                 </configuration>
             </plugin>
+
+            <!-- Copies runtime dependencies into the portable input directory. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-dependency-plugin</artifactId>
+                <version>3.8.1</version>
+                <executions>
+                    <execution>
+                        <id>copy-portable-runtime-dependencies</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>copy-dependencies</goal>
+                        </goals>
+                        <configuration>
+                            <includeScope>runtime</includeScope>
+                            <outputDirectory>${portable.input.directory}</outputDirectory>
+                            <overWriteIfNewer>true</overWriteIfNewer>
+                            <overWriteSnapshots>true</overWriteSnapshots>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <!-- Prepares the portable input and removes previous output. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-antrun-plugin</artifactId>
+                <version>3.1.0</version>
+                <executions>
+                    <execution>
+                        <id>prepare-portable-application</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>run</goal>
+                        </goals>
+                        <configuration>
+                            <target>
+                                <!-- Copy the application JAR into the portable input directory. -->
+                                <copy
+                                        file="${project.build.directory}/${project.build.finalName}.jar"
+                                        todir="${portable.input.directory}"
+                                        overwrite="true"/>
+
+                                <!-- Remove previous portable output to avoid stale files. -->
+                                <delete dir="${portable.output.directory}"/>
+                            </target>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <!-- Creates a standalone portable Windows application using jpackage. -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.5.0</version>
+                <executions>
+                    <execution>
+                        <id>create-portable-windows-application</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <executable>jpackage</executable>
+                            <arguments>
+                                <argument>--type</argument>
+                                <argument>app-image</argument>
+
+                                <argument>--name</argument>
+                                <argument>${portable.name}</argument>
+
+                                <argument>--input</argument>
+                                <argument>${portable.input.directory}</argument>
+
+                                <argument>--main-jar</argument>
+                                <argument>${project.build.finalName}.jar</argument>
+
+                                <argument>--main-class</argument>
+                                <argument>${portable.main.class}</argument>
+
+                                <argument>--dest</argument>
+                                <argument>${portable.output.directory}</argument>
+
+                                <argument>--app-version</argument>
+                                <argument>0.2.0</argument>
+
+                                <argument>--vendor</argument>
+                                <argument>${portable.vendor}</argument>
+
+                                <argument>--icon</argument>
+                                <argument>${portable.icon}</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
         </plugins>
     </build>
 

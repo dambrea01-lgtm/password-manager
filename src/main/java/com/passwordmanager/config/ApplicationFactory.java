@@ -27,7 +27,10 @@ import com.passwordmanager.infrastructure.security.MasterPasswordValidator;
 import com.passwordmanager.infrastructure.security.PasswordVerifier;
 
 // Java standard library imports.
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 
 /**
  * Factory responsible for creating and configuring the application's
@@ -42,16 +45,24 @@ import java.nio.file.Path;
 public final class ApplicationFactory {
 
     /**
+     * Application data directory.
+     *
+     * <p>On Windows, application files are stored in the user's
+     * Local AppData directory.</p>
+     */
+    private static final String APPLICATION_DIRECTORY_NAME =
+            "PasswordManager";
+
+    /**
      * Default location of the encrypted vault file.
      */
-    private static final Path VAULT_FILE_PATH =
-            Path.of("data", "vault.json");
+    private static final String VAULT_FILE_NAME = "vault.json";
 
     /**
      * Default location of the vault authentication metadata file.
      */
-    private static final Path VAULT_METADATA_FILE_PATH =
-            Path.of("data", "vault-metadata.json");
+    private static final String VAULT_METADATA_FILE_NAME =
+            "vault-metadata.json";
 
     /**
      * Private constructor to prevent instantiation.
@@ -60,6 +71,44 @@ public final class ApplicationFactory {
         throw new UnsupportedOperationException(
                 "ApplicationFactory must not be instantiated."
         );
+    }
+
+    /**
+     * Resolves the directory where application data is stored.
+     *
+     * <p>Uses LOCALAPPDATA on Windows and falls back to the user's
+     * home directory when the environment variable is unavailable.</p>
+     *
+     * @return the application data directory
+     * @throws IllegalStateException if the directory cannot be created
+     */
+    private static Path getApplicationDataDirectory() {
+
+        String localAppData = System.getenv("LOCALAPPDATA");
+
+        Path baseDirectory;
+
+        if (localAppData != null && !localAppData.isBlank()) {
+            baseDirectory = Paths.get(localAppData);
+        } else {
+            baseDirectory = Paths.get(
+                    System.getProperty("user.home")
+            );
+        }
+
+        Path applicationDataDirectory =
+                baseDirectory.resolve(APPLICATION_DIRECTORY_NAME);
+
+        try {
+            Files.createDirectories(applicationDataDirectory);
+        } catch (IOException exception) {
+            throw new IllegalStateException(
+                    "Could not create the application data directory.",
+                    exception
+            );
+        }
+
+        return applicationDataDirectory;
     }
 
     /**
@@ -72,6 +121,19 @@ public final class ApplicationFactory {
      */
     public static ApplicationDependencies createApplicationDependencies() {
 
+        // Resolve the directory used to store application data.
+        Path applicationDataDirectory =
+                getApplicationDataDirectory();
+
+        // Resolve the encrypted vault and metadata file paths.
+        Path vaultFilePath =
+                applicationDataDirectory.resolve(VAULT_FILE_NAME);
+
+        Path vaultMetadataFilePath =
+                applicationDataDirectory.resolve(
+                        VAULT_METADATA_FILE_NAME
+                );
+
         // Configure Jackson to support Java date and time types.
         ObjectMapper objectMapper = new ObjectMapper();
         objectMapper.registerModule(new JavaTimeModule());
@@ -83,14 +145,14 @@ public final class ApplicationFactory {
         // Create the encrypted vault file storage.
         VaultFileStorage vaultFileStorage =
                 new VaultFileStorage(
-                        VAULT_FILE_PATH,
+                        vaultFilePath,
                         vaultJsonMapper
                 );
 
         // Create the vault metadata storage.
         VaultMetadataFileStorage vaultMetadataFileStorage =
                 new VaultMetadataFileStorage(
-                        VAULT_METADATA_FILE_PATH,
+                        vaultMetadataFilePath,
                         objectMapper
                 );
 
