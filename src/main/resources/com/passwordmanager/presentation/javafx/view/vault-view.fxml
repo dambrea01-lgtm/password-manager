@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- Import JavaFX geometry components. -->
+<?import javafx.geometry.Insets?>
+
+<!-- Import JavaFX controls used by this screen. -->
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ListView?>
+
+<!-- Import JavaFX layout containers. -->
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<!--
+    Main layout of the password space screen.
+
+    The BorderPane separates the interface into:
+    - Top: application heading and screen title.
+    - Center: credential list inside a white card.
+    - Bottom: credential management actions.
+-->
+<BorderPane xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.passwordmanager.presentation.javafx.controller.VaultController"
+            prefWidth="1000.0"
+            prefHeight="700.0"
+            styleClass="vault-root"
+            stylesheets="@vault-view.css">
+
+    <!-- TOP SECTION -->
+    <top>
+        <VBox spacing="12.0"
+              styleClass="vault-header">
+
+            <padding>
+                <Insets top="30.0"
+                        right="45.0"
+                        bottom="20.0"
+                        left="45.0"/>
+            </padding>
+
+            <!-- Main title of the password space. -->
+            <Label fx:id="titleLabel"
+                   styleClass="screen-title"
+                   wrapText="true"/>
+
+            <!-- Short visual separator below the heading. -->
+            <HBox styleClass="header-accent"
+                  maxWidth="55.0"
+                  minHeight="4.0"/>
+
+        </VBox>
+    </top>
+
+    <!-- CENTER SECTION -->
+    <center>
+        <VBox spacing="18.0"
+              styleClass="vault-content">
+
+            <padding>
+                <Insets top="20.0"
+                        right="45.0"
+                        bottom="25.0"
+                        left="45.0"/>
+            </padding>
+
+            <!-- Credential list card. -->
+            <VBox spacing="15.0"
+                  VBox.vgrow="ALWAYS"
+                  styleClass="credentials-card">
+
+                <padding>
+                    <Insets top="25.0"
+                            right="25.0"
+                            bottom="25.0"
+                            left="25.0"/>
+                </padding>
+
+                <!-- Saved credentials section heading. -->
+                <Label fx:id="credentialsTitleLabel"
+                       styleClass="section-title"
+                       wrapText="true"/>
+
+                <!-- Displayed when no credentials are available. -->
+                <Label fx:id="emptyMessageLabel"
+                       styleClass="empty-message"
+                       wrapText="true"
+                       maxWidth="600.0"/>
+
+                <!--
+                    Displays saved credentials.
+
+                    Password values must remain hidden in this list.
+                    Password viewing is handled by the dedicated action.
+                -->
+                <ListView fx:id="credentialListView"
+                          prefHeight="400.0"
+                          VBox.vgrow="ALWAYS"
+                          styleClass="credential-list"/>
+
+            </VBox>
+
+        </VBox>
+    </center>
+
+    <!-- BOTTOM SECTION -->
+    <bottom>
+        <VBox styleClass="vault-actions-container">
+
+            <padding>
+                <Insets top="15.0"
+                        right="45.0"
+                        bottom="25.0"
+                        left="45.0"/>
+            </padding>
+
+            <!-- Credential management actions. -->
+            <HBox alignment="CENTER"
+                  spacing="12.0"
+                  styleClass="vault-actions">
+
+                <Button fx:id="addCredentialButton"
+                        onAction="#handleAddCredential"
+                        prefWidth="150.0"
+                        minHeight="42.0"
+                        styleClass="primary-button"/>
+
+                <Button fx:id="editCredentialButton"
+                        onAction="#handleEditCredential"
+                        prefWidth="150.0"
+                        minHeight="42.0"
+                        disable="true"
+                        styleClass="secondary-button"/>
+
+                <Button fx:id="viewPasswordButton"
+                        onAction="#handleViewPassword"
+                        prefWidth="150.0"
+                        minHeight="42.0"
+                        disable="true"
+                        styleClass="secondary-button"/>
+
+                <Button fx:id="deleteCredentialButton"
+                        onAction="#handleDeleteCredential"
+                        prefWidth="150.0"
+                        minHeight="42.0"
+                        disable="true"
+                        styleClass="danger-button"/>
+
+                <Button fx:id="backToMainMenuButton"
+                        onAction="#handleBackToMainMenu"
+                        prefWidth="170.0"
+                        minHeight="42.0"
+                        styleClass="secondary-button"/>
+
+            </HBox>
+
+        </VBox>
+    </bottom>
+
+</BorderPane>

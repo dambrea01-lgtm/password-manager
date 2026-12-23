@@ -3272,6 +3272,134 @@ class VaultServiceTest {
 
 
 
+    /**
+     * Verifies that vaultExists returns true when both the vault file
+     * and its authentication metadata exist.
+     *
+     * <p>A complete vault requires both storage components to be present.
+     * The service must therefore report that the vault exists only when
+     * both existence checks return true.</p>
+     */
+    @Test
+    void shouldReturnTrueWhenVaultAndMetadataExist() {
+
+        // Arrange
+
+        // Configure the fake vault storage to indicate that the vault exists.
+        fakeVaultStorage.vaultExists = true;
+
+        // Configure the fake metadata storage to indicate that metadata exists.
+        fakeVaultMetadataStorage.forceMetadataExists = true;
+
+        // Act
+
+        // Check whether a complete vault exists.
+        boolean result = vaultService.vaultExists();
+
+        // Assert
+
+        // Verify that the service reports that the complete vault exists.
+        assertTrue(result);
+
+        // Verify that vault storage was checked exactly once.
+        assertEquals(1, fakeVaultStorage.existsCallCount);
+
+        // Verify that metadata storage was checked exactly once.
+        assertEquals(1, fakeVaultMetadataStorage.existsCallCount);
+    }
+
+    /**
+     * Verifies that vaultExists returns false when the vault file exists
+     * but its authentication metadata does not exist.
+     */
+    @Test
+    void shouldReturnFalseWhenVaultExistsButMetadataDoesNotExist() {
+
+        // Arrange
+
+        // Configure the fake vault storage to indicate that the vault exists.
+        fakeVaultStorage.vaultExists = true;
+
+        // Ensure that no authentication metadata exists.
+        fakeVaultMetadataStorage.forceMetadataExists = false;
+        fakeVaultMetadataStorage.metadata = null;
+
+        // Act
+
+        // Check whether a complete vault exists.
+        boolean result = vaultService.vaultExists();
+
+        // Assert
+
+        // Verify that the incomplete vault is not considered to exist.
+        assertFalse(result);
+
+        // Verify that both storage locations were checked exactly once.
+        assertEquals(1, fakeVaultStorage.existsCallCount);
+        assertEquals(1, fakeVaultMetadataStorage.existsCallCount);
+    }
+
+    /**
+     * Verifies that vaultExists returns false when authentication metadata
+     * exists but the vault file does not exist.
+     */
+    @Test
+    void shouldReturnFalseWhenMetadataExistsButVaultDoesNotExist() {
+
+        // Arrange
+
+        // Configure the fake vault storage to indicate that no vault exists.
+        fakeVaultStorage.vaultExists = false;
+
+        // Configure the fake metadata storage to indicate that metadata exists.
+        fakeVaultMetadataStorage.forceMetadataExists = true;
+
+        // Act
+
+        // Check whether a complete vault exists.
+        boolean result = vaultService.vaultExists();
+
+        // Assert
+
+        // Verify that the incomplete vault is not considered to exist.
+        assertFalse(result);
+
+        // Verify that both storage locations were checked exactly once.
+        assertEquals(1, fakeVaultStorage.existsCallCount);
+        assertEquals(1, fakeVaultMetadataStorage.existsCallCount);
+    }
+
+    /**
+     * Verifies that vaultExists returns false when neither the vault file
+     * nor its authentication metadata exists.
+     */
+    @Test
+    void shouldReturnFalseWhenVaultAndMetadataDoNotExist() {
+
+        // Arrange
+
+        // Configure the fake vault storage to indicate that no vault exists.
+        fakeVaultStorage.vaultExists = false;
+
+        // Ensure that no authentication metadata exists.
+        fakeVaultMetadataStorage.forceMetadataExists = false;
+        fakeVaultMetadataStorage.metadata = null;
+
+        // Act
+
+        // Check whether a complete vault exists.
+        boolean result = vaultService.vaultExists();
+
+        // Assert
+
+        // Verify that the service reports that no complete vault exists.
+        assertFalse(result);
+
+        // Verify that both storage locations were checked exactly once.
+        assertEquals(1, fakeVaultStorage.existsCallCount);
+        assertEquals(1, fakeVaultMetadataStorage.existsCallCount);
+    }
+
 
 
 

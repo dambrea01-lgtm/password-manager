@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- Import the JavaFX geometry components. -->
+<?import javafx.geometry.Insets?>
+
+<!-- Import the JavaFX controls used by this screen. -->
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.Tooltip?>
+
+<!-- Import the JavaFX layout containers. -->
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<!--
+    Root container for the password space unlocking screen.
+
+    The BorderPane separates the screen header from the
+    central unlocking form.
+-->
+<BorderPane xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.passwordmanager.presentation.javafx.controller.UnlockVaultController"
+            styleClass="unlock-vault-root"
+            stylesheets="@unlock-vault-view.css">
+
+    <!-- Main screen content. -->
+    <center>
+        <VBox alignment="CENTER"
+              spacing="25.0"
+              maxWidth="520.0"
+              styleClass="unlock-vault-container">
+
+            <padding>
+                <Insets top="35.0"
+                        right="30.0"
+                        bottom="35.0"
+                        left="30.0"/>
+            </padding>
+
+            <!-- Screen introduction. -->
+            <VBox alignment="CENTER"
+                  spacing="10.0">
+
+                <Label fx:id="titleLabel"
+                       styleClass="screen-title"
+                       wrapText="true"/>
+
+                <Label fx:id="descriptionLabel"
+                       styleClass="screen-description"
+                       wrapText="true"
+                       maxWidth="420.0"/>
+
+            </VBox>
+
+            <!-- White card containing the unlocking form. -->
+            <VBox alignment="CENTER_LEFT"
+                  spacing="18.0"
+                  styleClass="form-card">
+
+                <padding>
+                    <Insets top="28.0"
+                            right="30.0"
+                            bottom="28.0"
+                            left="30.0"/>
+                </padding>
+
+                <!-- Master password input label. -->
+                <Label text="Master Password"
+                       styleClass="input-label"/>
+
+                <!-- Password input and visibility toggle. -->
+                <HBox alignment="CENTER"
+                      spacing="10.0"
+                      styleClass="password-input-row">
+
+                    <!--
+                        StackPane places both password fields
+                        in the same position.
+
+                        The controller switches between them
+                        when the visibility button is pressed.
+                    -->
+                    <StackPane HBox.hgrow="ALWAYS">
+
+                        <PasswordField fx:id="masterPasswordField"
+                                       promptText="Enter your master password"
+                                       maxWidth="Infinity"
+                                       styleClass="form-input"/>
+
+                        <TextField fx:id="masterPasswordVisibleField"
+                                   promptText="Enter your master password"
+                                   visible="false"
+                                   managed="false"
+                                   maxWidth="Infinity"
+                                   styleClass="form-input"/>
+
+                    </StackPane>
+
+                    <!-- Toggle password visibility. -->
+                    <Button fx:id="toggleMasterPasswordButton"
+                            text="◉"
+                            onAction="#handleToggleMasterPasswordVisibility"
+                            focusTraversable="false"
+                            styleClass="visibility-button">
+
+                        <tooltip>
+                            <Tooltip fx:id="masterPasswordTooltip"/>
+                        </tooltip>
+
+                    </Button>
+
+                </HBox>
+
+                <!-- Display validation messages and operation results. -->
+                <Label fx:id="statusLabel"
+                       wrapText="true"
+                       maxWidth="440.0"
+                       styleClass="status-message"/>
+
+                <!-- Primary unlocking action. -->
+                <Button fx:id="unlockButton"
+                        onAction="#handleUnlockVault"
+                        maxWidth="Infinity"
+                        styleClass="primary-button"/>
+
+                <!-- Return to the main application menu. -->
+                <Button fx:id="cancelButton"
+                        onAction="#handleCancel"
+                        maxWidth="Infinity"
+                        styleClass="secondary-button"/>
+
+            </VBox>
+
+        </VBox>
+    </center>
+
+</BorderPane>

@@ -1,0 +1,239 @@
+
+/*
+ * Password Vault Screen
+ *
+ * Defines the visual appearance of the password vault workspace.
+ * The design uses a clean, modern layout with soft backgrounds,
+ * white content cards and consistent action buttons.
+ */
+
+/* =========================================================
+   COLOR PALETTE
+   ========================================================= */
+
+.root {
+    -fx-font-family: "Segoe UI";
+    -fx-font-size: 14px;
+}
+
+/* =========================================================
+   MAIN SCREEN
+   ========================================================= */
+
+.vault-root {
+    -fx-background-color: #F4F7FC;
+}
+
+/* =========================================================
+   HEADER
+   ========================================================= */
+
+.vault-header {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: transparent transparent #E3EAF5 transparent;
+    -fx-border-width: 0 0 1 0;
+}
+
+.screen-title {
+    -fx-font-size: 30px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #0B2454;
+}
+
+.header-accent {
+    -fx-background-color: #F28C28;
+    -fx-background-radius: 3px;
+    -fx-min-height: 4px;
+    -fx-max-height: 4px;
+}
+
+/* =========================================================
+   MAIN CONTENT
+   ========================================================= */
+
+.vault-content {
+    -fx-background-color: transparent;
+}
+
+/* =========================================================
+   CREDENTIAL CARD
+   ========================================================= */
+
+.credentials-card {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 14px;
+    -fx-border-color: #E3EAF5;
+    -fx-border-radius: 14px;
+    -fx-border-width: 1px;
+
+    -fx-effect: dropshadow(
+        gaussian,
+        rgba(11, 36, 84, 0.07),
+        16,
+        0.0,
+        0,
+        4
+    );
+}
+
+.section-title {
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #0B2454;
+}
+
+.empty-message {
+    -fx-font-size: 14px;
+    -fx-text-fill: #64748B;
+    -fx-padding: 12px 0 12px 0;
+}
+
+/* =========================================================
+   CREDENTIAL LIST
+   ========================================================= */
+
+.credential-list {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 8px;
+    -fx-border-color: #E3EAF5;
+    -fx-border-radius: 8px;
+    -fx-border-width: 1px;
+
+    -fx-control-inner-background: #FFFFFF;
+    -fx-control-inner-background-alt: #F8FAFE;
+    -fx-padding: 5px;
+}
+
+.credential-list .list-cell {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 6px;
+    -fx-padding: 12px;
+    -fx-border-color: transparent transparent #E3EAF5 transparent;
+    -fx-border-width: 0 0 1px 0;
+}
+
+.credential-list .list-cell:filled:hover {
+    -fx-background-color: #F4F7FC;
+}
+
+.credential-list .list-cell:filled:selected {
+    -fx-background-color: #DCE8FA;
+    -fx-background-radius: 6px;
+    -fx-text-fill: #0B2454;
+}
+
+.credential-list .list-cell:filled:selected:focused {
+    -fx-background-color: #DCE8FA;
+    -fx-background-radius: 6px;
+    -fx-text-fill: #0B2454;
+}
+
+.credential-list .list-cell:empty {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+}
+
+/* =========================================================
+   BOTTOM ACTION AREA
+   ========================================================= */
+
+.vault-actions-container {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #E3EAF5 transparent transparent transparent;
+    -fx-border-width: 1px 0 0 0;
+}
+
+.vault-actions {
+    -fx-alignment: center;
+}
+
+/* =========================================================
+   PRIMARY BUTTON
+   ========================================================= */
+
+.primary-button {
+    -fx-background-color: #1554C0;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 8px;
+    -fx-cursor: hand;
+    -fx-padding: 11px 16px;
+}
+
+.primary-button:hover {
+    -fx-background-color: #10449F;
+}
+
+.primary-button:pressed {
+    -fx-background-color: #0B367F;
+}
+
+/* =========================================================
+   SECONDARY BUTTON
+   ========================================================= */
+
+.secondary-button {
+    -fx-background-color: #DCE8FA;
+    -fx-text-fill: #1554C0;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 8px;
+    -fx-border-color: #C6D8F4;
+    -fx-border-radius: 8px;
+    -fx-border-width: 1px;
+    -fx-cursor: hand;
+    -fx-padding: 11px 16px;
+}
+
+.secondary-button:hover {
+    -fx-background-color: #C9DCF8;
+}
+
+.secondary-button:pressed {
+    -fx-background-color: #B5CEF3;
+}
+
+/* =========================================================
+   DANGER BUTTON
+   ========================================================= */
+
+.danger-button {
+    -fx-background-color: #FFFFFF;
+    -fx-text-fill: #C62828;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 8px;
+    -fx-border-color: #E7B8B8;
+    -fx-border-radius: 8px;
+    -fx-border-width: 1px;
+    -fx-cursor: hand;
+    -fx-padding: 11px 16px;
+}
+
+.danger-button:hover {
+    -fx-background-color: #FDECEC;
+}
+
+.danger-button:pressed {
+    -fx-background-color: #F8DADA;
+}
+
+/* =========================================================
+   DISABLED BUTTONS
+   ========================================================= */
+
+.button:disabled {
+    -fx-opacity: 0.45;
+    -fx-cursor: default;
+}
+
+/* =========================================================
+   FOCUS
+   ========================================================= */
+
+.button:focused {
+    -fx-border-color: #F28C28;
+    -fx-border-width: 2px;
+    -fx-border-radius: 8px;
+}

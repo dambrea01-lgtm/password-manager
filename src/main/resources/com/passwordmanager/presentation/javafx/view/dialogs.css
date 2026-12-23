@@ -1,0 +1,66 @@
+
+/*
+ * Application Dialog Styles
+ *
+ * Shared styling for JavaFX alerts and dialogs.
+ */
+
+.dialog-pane {
+    -fx-background-color: #F4F7FC;
+    -fx-border-color: #E3EAF5;
+    -fx-border-width: 1px;
+    -fx-font-family: "Segoe UI";
+}
+
+/* Dialog header and content. */
+
+.dialog-pane .header-panel {
+    -fx-background-color: #FFFFFF;
+}
+
+.dialog-pane .header-panel .label {
+    -fx-text-fill: #0B2454;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+}
+
+.dialog-pane .content {
+    -fx-text-fill: #64748B;
+    -fx-font-size: 13px;
+}
+
+/* Dialog buttons. */
+
+.dialog-pane .button {
+    -fx-background-color: #DCE8FA;
+    -fx-text-fill: #1554C0;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 8px;
+    -fx-border-radius: 8px;
+    -fx-cursor: hand;
+    -fx-padding: 8px 16px;
+}
+
+.dialog-pane .button:hover {
+    -fx-background-color: #C9DCF8;
+}
+
+/* Default and affirmative buttons. */
+
+.dialog-pane .button:default {
+    -fx-background-color: #1554C0;
+    -fx-text-fill: #FFFFFF;
+}
+
+.dialog-pane .button:default:hover {
+    -fx-background-color: #10449F;
+}
+
+/* Keyboard focus. */
+
+.dialog-pane .button:focused {
+    -fx-border-color: #F28C28;
+    -fx-border-width: 2px;
+    -fx-border-radius: 8px;
+}

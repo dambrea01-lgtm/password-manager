@@ -1,216 +1,328 @@
-# 🔐 Gestor de contraseñas — v0.2.0
+# 🔐 Password Manager — v0.2.0
 
 > **DOCUMENTACIÓN DEL PROYECTO**
 >
-> [🏠 Página principal del proyecto](../../README.es.md)
+> [🏠 Página principal del proyecto](../../README.md)
 >
-> **Idioma de documentación:** 🇪🇸 Español · [🇬🇧 English](./README.md)
+> **Idioma de la documentación:** 🇪🇸 Español · [🇬🇧 English](./README.md)
 
 ---
 
 ## 1. Descripción general
 
-Password Manager v0.2.0 representa la siguiente etapa de desarrollo del proyecto.
+Password Manager v0.2.0 transforma la aplicación original de línea de comandos en una aplicación de escritorio con interfaz gráfica desarrollada mediante JavaFX.
 
-Mientras que v0.1.0 introdujo un gestor de contraseñas funcional mediante línea de comandos, esta versión pretende transformarlo en una aplicación de escritorio con una interfaz gráfica desarrollada con JavaFX.
+Esta versión se centra en mejorar la accesibilidad y la experiencia de usuario, conservando las bases de seguridad y los principios de Clean Architecture del proyecto.
 
-Los objetivos principales son ofrecer una experiencia más accesible, permitir gestionar varios espacios de contraseñas independientes, incorporar nuevas funcionalidades y distribuir la aplicación como un ejecutable independiente.
+La aplicación proporciona un entorno gráfico para crear y gestionar un único espacio de contraseñas y las credenciales almacenadas en él.
 
-**Estado de la versión:** En desarrollo.
+**Estado de la versión:** Preparación de la publicación.
 
-## 2. Objetivos principales
+### Características principales
 
-El desarrollo se organiza en torno a cuatro objetivos principales.
+- Interfaz gráfica de escritorio con JavaFX.
+- Creación, desbloqueo y eliminación de un único espacio de contraseñas.
+- Autenticación mediante contraseña maestra.
+- Creación, consulta, edición y eliminación de credenciales.
+- Controles para mostrar y ocultar contraseñas.
+- Indicadores dinámicos de requisitos de contraseña.
+- Interfaz en inglés y español.
+- Selección dinámica del idioma.
+- Aplicación portable para Windows con runtime de Java incluido.
+- Tests automatizados con JUnit 5.
+
+### Capturas de la aplicación
+
+| Pantalla principal | Espacio de contraseñas |
+|---|---|
+| ![Pantalla principal](./images/main-screen.png) | ![Espacio de contraseñas](./images/password-space.png) |
+
+| Crear credencial | Gestión de credenciales |
+|---|---|
+| ![Crear credencial](./images/create-credential.png) | ![Gestión de credenciales](./images/credential-management.png) |
+
+## 2. Funcionalidades
 
 ### Interfaz gráfica de escritorio
 
-Sustituir la experiencia basada exclusivamente en línea de comandos por una aplicación de escritorio desarrollada con JavaFX.
+La aplicación utiliza JavaFX y FXML para proporcionar una experiencia de escritorio.
 
-La interfaz prevista incluirá:
+Las funcionalidades implementadas incluyen:
 
-- Una ventana principal con navegación interactiva.
-- Formularios para crear, consultar, editar y eliminar credenciales.
+- Ventana principal y navegación entre pantallas.
+- Creación del espacio de contraseñas.
+- Desbloqueo del espacio mediante contraseña maestra.
+- Eliminación del espacio de contraseñas con confirmación.
+- Creación y edición de credenciales.
+- Consulta y eliminación de credenciales con confirmación.
 - Controles para mostrar y ocultar contraseñas.
-- Diálogos de confirmación, validaciones y mensajes de error.
+- Indicadores dinámicos de requisitos de contraseña.
+- Validaciones y mensajes de error.
 - Interacción mediante ratón y teclado.
-- Un diseño visual coherente entre las distintas pantallas.
 
-La capa de presentación permanecerá separada de las reglas de negocio y de la funcionalidad de la aplicación.
+### Gestión del espacio de contraseñas
 
-### Múltiples espacios de contraseñas
+La versión 0.2.0 admite **un único espacio de contraseñas**.
 
-Ampliar la implementación actual, que utiliza un único espacio, para permitir gestionar varios espacios independientes.
+El usuario puede:
 
-El usuario podrá crear, identificar, seleccionar, desbloquear, bloquear y eliminar espacios individuales. Cada espacio deberá mantener una separación adecuada de sus credenciales y datos de autenticación.
+- Crear su espacio de contraseñas.
+- Desbloquearlo mediante su contraseña maestra.
+- Acceder a las credenciales almacenadas después de autenticarse correctamente.
+- Eliminar el espacio de contraseñas con confirmación.
 
-La estructura de almacenamiento, el mecanismo de identificación, el modelo de autenticación y la estrategia de migración se definirán antes de su implementación. La compatibilidad con los datos existentes de v0.1.0 deberá evaluarse, no darse por supuesta.
+La gestión de varios espacios independientes no forma parte de esta versión.
 
-### Nuevas funcionalidades de gestión
+### Gestión de credenciales
 
-La nueva interfaz permitirá mejorar la organización y gestión de las credenciales.
+Las credenciales se gestionan desde la interfaz gráfica.
 
-Entre las posibles incorporaciones se encuentran:
+Las operaciones implementadas incluyen:
 
-- Búsqueda de credenciales.
-- Categorías, etiquetas y favoritos.
-- Indicadores de fortaleza de contraseñas.
-- Mejor integración del generador de contraseñas.
-- Portapapeles con borrado automático cuando sea técnicamente viable.
-- Mejor organización y presentación de las credenciales.
+- Crear credenciales.
+- Consultar credenciales almacenadas.
+- Editar credenciales existentes.
+- Eliminar credenciales con confirmación.
 
-La selección definitiva de funcionalidades se realizará durante el desarrollo, teniendo en cuenta la complejidad, la seguridad y los requisitos de pruebas.
+### Internacionalización
 
-### Ejecutable independiente y distribución
+La interfaz gráfica admite dos idiomas:
 
-La aplicación deberá poder iniciarse sin necesidad de abrir un IDE ni ejecutar manualmente comandos de Maven.
+- Inglés.
+- Español.
 
-Los objetivos de distribución son:
+La selección del idioma es dinámica y se gestiona mediante:
 
-- Proporcionar una aplicación de escritorio independiente.
-- Permitir su ejecución directa.
-- Evaluar herramientas de empaquetado de Java como `jpackage`.
-- Investigar los requisitos específicos de cada plataforma.
+- `LanguageManager`
+- `MessageProvider`
 
-Los sistemas operativos y formatos de distribución compatibles se determinarán durante la implementación y las pruebas.
+### Aplicación portable para Windows
 
-## 3. Tecnologías
+La versión 0.2.0 incluye una aplicación portable para Windows generada mediante `jpackage`.
+
+La aplicación portable incorpora su propio runtime de Java. Por tanto, el usuario no necesita instalar Java ni abrir un IDE para ejecutarla.
+
+Para utilizarla:
+
+1. Copiar la carpeta completa `PasswordManager` en la ubicación deseada.
+2. Abrir la carpeta.
+3. Ejecutar `PasswordManager.exe`.
+
+La aplicación portable contiene:
+
+```text
+PasswordManager/
+├── PasswordManager.exe
+├── PasswordManager.ico
+├── app/
+└── runtime/
+```
+
+**Importante:** Es necesario copiar la carpeta completa, no solamente el archivo `.exe`. Los directorios `app/` y `runtime/` son necesarios.
+
+No se necesita IntelliJ IDEA, Maven ni una instalación independiente de Java.
+
+La aplicación portable se ha probado fuera del directorio del proyecto de desarrollo.
+
+Los datos de la aplicación se almacenan de forma independiente a los archivos ejecutables, en el directorio de datos de aplicaciones del usuario actual.
+
+## 3. Tecnologías utilizadas
 
 | Tecnología | Finalidad |
 |---|---|
 | Java 17 | Lenguaje principal |
-| JavaFX | Interfaz gráfica de escritorio |
-| Maven | Gestión de dependencias y construcción |
-| JUnit 5 | Pruebas automatizadas |
-| Jackson | Serialización y deserialización JSON |
-| APIs criptográficas de Java | Cifrado, derivación de claves y generación aleatoria segura |
+| JavaFX 21.0.6 | Interfaz gráfica de escritorio |
+| FXML | Definición de vistas JavaFX |
+| Maven 3.8.6 | Gestión de dependencias y construcción |
+| JUnit 5.10.2 | Tests automatizados |
+| Jackson 2.20.1 | Serialización y deserialización JSON |
+| Java Cryptography APIs | Cifrado y derivación de claves |
 | Git | Control de versiones |
-| GitHub | Alojamiento del código y gestión de versiones |
-| `jpackage` | Empaquetado de la aplicación (en evaluación) |
-
-Las dependencias y versiones de JavaFX se seleccionarán y configurarán durante la fase inicial de implementación.
+| GitHub | Alojamiento del código y gestión de publicaciones |
+| `jpackage` | Generación de la aplicación portable para Windows |
 
 ## 4. Arquitectura y principios de diseño
 
-El proyecto continuará siguiendo los principios de Clean Architecture.
+El proyecto continúa siguiendo los principios de Clean Architecture.
 
-La interfaz gráfica no deberá contener reglas de negocio ni implementar directamente operaciones criptográficas. Los controladores y las vistas de JavaFX se comunicarán con la capa de aplicación, manteniendo la persistencia y las implementaciones criptográficas detrás de los límites correspondientes.
+La capa de presentación está separada de las reglas de negocio, la persistencia y las implementaciones criptográficas.
 
-Las responsabilidades principales seguirán siendo:
+Las principales responsabilidades arquitectónicas son:
 
-- **Domain:** Modelos principales, reglas de negocio y contratos de repositorios.
-- **Application:** Casos de uso y servicios de aplicación.
-- **Infrastructure:** Persistencia, criptografía e implementaciones técnicas externas.
-- **Presentation:** Vistas JavaFX, controladores e interacción con el usuario.
+- **Domain:** Modelos principales, reglas de negocio y contratos de repositorio.
+- **Application:** Casos de uso, servicios de aplicación y puertos.
+- **Infrastructure:** Persistencia, criptografía e implementaciones técnicas.
+- **Presentation:** Vistas JavaFX, controladores, internacionalización e interacción con el usuario.
+- **Configuration:** Creación y conexión de dependencias de la aplicación.
 
-Siempre que sea posible, se reutilizará la funcionalidad existente de las capas de dominio y aplicación.
+### Configuración de la aplicación
 
-Esta separación también facilitará la evolución a largo plazo del proyecto. Flutter está previsto para v0.3.0, pero no se dará por supuesta la reutilización directa de clases Java desde Dart. El mecanismo de integración se evaluará en esa futura etapa.
+`ApplicationFactory` centraliza la creación y configuración de las dependencias de la aplicación.
 
-## 5. Objetivos de seguridad
+`ApplicationDependencies` proporciona los servicios necesarios a la capa de presentación.
 
-La seguridad seguirá siendo un requisito fundamental durante esta versión.
+El punto de entrada de JavaFX inicializa las dependencias y ejecuta la interfaz gráfica.
 
-Se deberán preservar y revisar los fundamentos de seguridad establecidos en v0.1.0. Entre ellos se encuentran el cifrado AES-256-GCM, la derivación de claves PBKDF2-HMAC-SHA-256, la autenticación mediante contraseña maestra, la generación aleatoria segura y la protección de datos sensibles durante las sesiones.
+### Arquitectura de internacionalización
 
-Se prestará especial atención a:
+La internacionalización se gestiona mediante dos componentes compartidos:
 
-- El aislamiento entre espacios de contraseñas.
-- La autenticación y gestión de sesiones al cambiar de espacio.
-- El tratamiento de datos sensibles en los controles gráficos.
-- La exposición de información mediante el portapapeles.
-- La consistencia de la persistencia y el tratamiento de errores.
+- `LanguageManager`: Mantiene el idioma seleccionado y notifica a los componentes interesados cuando cambia.
+- `MessageProvider`: Recupera los mensajes traducidos mediante claves de internacionalización.
 
-Las nuevas funcionalidades no deberán debilitar el modelo de seguridad existente. Los cambios relacionados con la seguridad requerirán las correspondientes pruebas automatizadas.
+## 5. Seguridad
 
-## 6. Hoja de ruta
+La seguridad continúa siendo un requisito fundamental del proyecto.
 
-El desarrollo previsto se organizará en las siguientes etapas:
+Se conservan las bases de seguridad establecidas en la versión v0.1.0, entre ellas:
 
-1. **Arquitectura e integración de JavaFX:** Revisar la arquitectura actual, configurar JavaFX, establecer el punto de entrada de escritorio y conectar la interfaz con los servicios de aplicación.
-2. **Múltiples espacios:** Definir el modelo de dominio, la estrategia de almacenamiento e identificación, la autenticación y la gestión de sesiones; implementar el ciclo de vida de los espacios y evaluar la compatibilidad con los datos de v0.1.0.
-3. **Interfaz gráfica:** Construir la ventana principal, la navegación, las pantallas de gestión de espacios y los formularios de credenciales; integrar el generador de contraseñas y los mecanismos de validación y comunicación con el usuario.
-4. **Funcionalidades adicionales:** Priorizar las mejoras seleccionadas e implementar sus correspondientes pruebas.
-5. **Empaquetado y distribución:** Configurar el empaquetado, generar ejecutables independientes y probar la aplicación fuera del IDE.
-6. **Validación final y lanzamiento:** Ejecutar las pruebas automatizadas y manuales, revisar las funcionalidades sensibles desde el punto de vista de la seguridad, actualizar la documentación y preparar el lanzamiento de v0.2.0.
+- Cifrado AES-256-GCM.
+- Derivación de claves mediante PBKDF2-HMAC-SHA-256.
+- Autenticación mediante contraseña maestra.
+- Generación de números aleatorios seguros.
+- Protección de los datos sensibles durante las sesiones de la aplicación.
 
-## 7. Estrategia de pruebas
+La interfaz gráfica incorpora también controles de visibilidad de contraseñas e indicadores de validación.
 
-Las pruebas continuarán realizándose con JUnit 5.
+Los cambios relacionados con la seguridad cuentan con tests automatizados.
 
-El alcance previsto incluye pruebas unitarias de dominio y aplicación, pruebas de persistencia, aislamiento entre espacios, autenticación y gestión de sesiones, controladores e interacciones JavaFX cuando corresponda y pruebas de integración de los flujos completos de uso.
+> Este proyecto no ha sido sometido a una auditoría de seguridad independiente. No debe considerarse certificado para su uso en producción.
 
-También se probará manualmente la aplicación empaquetada fuera del entorno de desarrollo.
+## 6. Tests
 
-Las pruebas existentes deberán seguir pasando, salvo que un cambio arquitectónico deliberado requiera adaptarlas. La versión no se considerará terminada hasta completar las validaciones automatizadas y manuales correspondientes.
+El proyecto utiliza JUnit 5 para realizar tests automatizados.
 
-## 8. Relación con otras versiones
+Las pruebas abarcan el dominio, los servicios de aplicación, la persistencia y la funcionalidad JavaFX.
+
+El ciclo de verificación de Maven se utiliza para compilar el proyecto y ejecutar los tests automatizados.
+
+La aplicación portable también se ha ejecutado correctamente desde su directorio de generación y desde una ubicación independiente del proyecto.
+
+## 7. Construcción y ejecución
+
+### Ejecutar desde el entorno de desarrollo
+
+Requisitos:
+
+- Java 17.
+- Maven 3.8.6.
+
+Ejecutar la aplicación mediante:
+
+```bash
+mvn javafx:run
+```
+
+### Ejecutar los tests automatizados
+
+Ejecutar:
+
+```bash
+mvn clean verify
+```
+
+### Generar la aplicación portable para Windows
+
+En un entorno de desarrollo Windows compatible con JDK 17, ejecutar:
+
+```bash
+mvn clean verify
+```
+
+La aplicación portable se genera en:
+
+```text
+target/portable/PasswordManager/
+```
+
+Para ejecutar la aplicación:
+
+```text
+PasswordManager.exe
+```
+
+Para distribuir o trasladar la aplicación portable, copia la carpeta completa `PasswordManager`.
+
+## 8. Hoja de ruta de desarrollo
+
+| Etapa | Descripción | Estado |
+|---|---|---|
+| 1 | Integración de JavaFX y configuración de la aplicación | Completada |
+| 2 | Ventana principal y navegación entre pantallas | Completada |
+| 3 | Creación, desbloqueo y eliminación del espacio de contraseñas | Completada |
+| 4 | Internacionalización en inglés y español | Completada |
+| 5 | Creación, consulta, edición y eliminación de credenciales | Completada |
+| 6 | Controles de visibilidad e indicadores de validación | Completada |
+| 7 | Generación de la aplicación portable para Windows | Completada |
+| 8 | Validación automatizada y manual | Completada |
+| 9 | Documentación y preparación de la publicación | En curso |
+
+## 9. Relación con otras versiones
 
 | Versión | Objetivo principal | Estado |
 |---|---|---|
-| v0.1.0 | Gestor de contraseñas mediante línea de comandos con un único espacio | Publicada |
-| v0.2.0 | Aplicación de escritorio JavaFX, múltiples espacios y empaquetado independiente | En desarrollo |
-| v0.3.0 | Interfaz multiplataforma basada en Flutter | Futura |
+| v0.1.0 | Gestor de contraseñas mediante línea de comandos | Publicada |
+| v0.2.0 | Aplicación de escritorio JavaFX y distribución portable para Windows | Preparación de publicación |
+| v0.3.0 | Interfaz gráfica multiplataforma basada en Flutter | Planificada |
 
 ### Versión anterior: v0.1.0
 
-La primera versión estableció la funcionalidad principal de gestión de contraseñas, el cifrado, la autenticación, la persistencia y la interfaz bilingüe mediante línea de comandos.
+La primera versión estableció las funcionalidades principales de gestión de contraseñas, cifrado, autenticación, persistencia e interfaz de línea de comandos.
 
-Consulta la [documentación de v0.1.0](../v0.1.0/README.es.md).
+Consulta la [documentación de v0.1.0](../v0.1.0/README.md).
 
 ### Desarrollo futuro: v0.3.0
 
-El objetivo a largo plazo es explorar una experiencia multiplataforma mediante Flutter y Dart, incluyendo interfaces de escritorio y dispositivos móviles.
+La siguiente etapa del desarrollo explorará la adaptación de la interfaz gráfica a Flutter.
 
-La arquitectura de integración se evaluará cuando comience el desarrollo de v0.3.0.
+El objetivo será proporcionar una experiencia multiplataforma para dispositivos de escritorio y móviles.
 
-## 9. Estructura del proyecto
+La arquitectura y la estrategia de integración se evaluarán durante el desarrollo de v0.3.0.
 
-La estructura actual evolucionará a medida que se incorporen JavaFX y la funcionalidad de múltiples espacios. Las principales áreas arquitectónicas se mantendrán:
+## 10. Estructura del proyecto
+
+El proyecto sigue una arquitectura por capas organizada según las principales responsabilidades de la aplicación.
 
 ```text
 password-manager/
 ├── src/
-│   ├── main/java/com/passwordmanager/
-│   │   ├── domain/
-│   │   ├── application/
-│   │   ├── infrastructure/
-│   │   └── presentation/
-│   └── test/java/com/passwordmanager/
+│   ├── main/
+│   │   ├── java/com/passwordmanager/
+│   │   │   ├── application/
+│   │   │   │   ├── port/
+│   │   │   │   └── service/
+│   │   │   ├── config/
+│   │   │   ├── domain/
+│   │   │   │   ├── model/
+│   │   │   │   └── repository/
+│   │   │   ├── infrastructure/
+│   │   │   │   ├── persistence/
+│   │   │   │   └── security/
+│   │   │   └── presentation/
+│   │   │       ├── console/
+│   │   │       ├── localization/
+│   │   │       └── javafx/
+│   │   └── resources/
+│   └── test/
 ├── docs/
 │   ├── v0.1.0/
 │   └── v0.2.0/
+│       ├── images/
+│       ├── README.md
+│       └── README.es.md
 ├── pom.xml
 ├── README.md
 └── README.es.md
 ```
 
-<details>
-<summary>Notas sobre la estructura</summary>
+> Esta es una representación simplificada de la estructura principal del proyecto, no un listado exhaustivo de todos los archivos.
 
-Esta representación es una simplificación de la arquitectura prevista. Los paquetes y directorios concretos podrán cambiar a medida que avance la implementación.
-
-</details>
-
-## 10. Criterios de lanzamiento
-
-La versión v0.2.0 se considerará preparada cuando:
-
-- La aplicación de escritorio JavaFX sea funcional.
-- Se puedan gestionar varios espacios de contraseñas de forma segura.
-- Las funcionalidades existentes de gestión de contraseñas estén disponibles mediante la interfaz gráfica.
-- Las funcionalidades adicionales seleccionadas estén implementadas y probadas.
-- Exista un ejecutable independiente o un paquete de aplicación compatible.
-- La aplicación haya sido probada fuera del entorno de desarrollo.
-- La documentación y la información del lanzamiento estén completas.
-
-Estos puntos son requisitos previstos para el lanzamiento, no afirmaciones sobre funcionalidades implementadas actualmente.
-
-## 11. Aviso legal y de seguridad
+## 11. Aviso legal
 
 Este proyecto se desarrolla con fines educativos y de ingeniería de software.
 
-Aunque la seguridad y las buenas prácticas de desarrollo son prioridades de diseño, la aplicación no ha sido auditada ni certificada de forma independiente para su uso en producción. No se debe depender de un proyecto en desarrollo y sin auditar como único medio para proteger credenciales críticas.
+Aunque la seguridad y las buenas prácticas de desarrollo son prioridades importantes, la aplicación no ha sido auditada ni certificada de forma independiente. Los usuarios no deberían confiar en un proyecto de desarrollo sin auditar como único medio para proteger credenciales críticas.
 
 ## 12. Licencia
 
-Este proyecto todavía no tiene una licencia especificada. Todos los derechos permanecen en sus respectivos titulares mientras no se añada explícitamente una licencia al repositorio.
+Este proyecto todavía no tiene una licencia especificada. Todos los derechos permanecen con sus respectivos propietarios mientras no se añada explícitamente una licencia al repositorio.

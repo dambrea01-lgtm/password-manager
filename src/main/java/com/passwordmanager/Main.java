@@ -1,35 +1,46 @@
-
 package com.passwordmanager;
 
+// External libraries: JSON serialization and date/time support.
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+
+// Application layer: services used by the console application.
 import com.passwordmanager.application.service.CreateCredentialService;
+import com.passwordmanager.application.service.DeleteCredentialService;
 import com.passwordmanager.application.service.FindAllCredentialsService;
 import com.passwordmanager.application.service.FindCredentialByIdService;
 import com.passwordmanager.application.service.MasterPasswordService;
+import com.passwordmanager.application.service.UpdateCredentialService;
 import com.passwordmanager.application.service.VaultService;
 import com.passwordmanager.application.service.VaultSession;
+
+// Domain layer: core models shared across the application.
 import com.passwordmanager.domain.model.Credential;
-import com.passwordmanager.application.service.DeleteCredentialService;
+import com.passwordmanager.domain.model.Language;
+
+// Infrastructure layer: persistence implementations.
 import com.passwordmanager.infrastructure.persistence.EncryptedCredentialRepository;
 import com.passwordmanager.infrastructure.persistence.VaultFileStorage;
 import com.passwordmanager.infrastructure.persistence.VaultJsonMapper;
 import com.passwordmanager.infrastructure.persistence.VaultMetadataFileStorage;
+
+// Infrastructure layer: security implementations.
 import com.passwordmanager.infrastructure.security.CredentialEncryptor;
 import com.passwordmanager.infrastructure.security.MasterKeyDeriver;
 import com.passwordmanager.infrastructure.security.MasterPasswordValidator;
 import com.passwordmanager.infrastructure.security.PasswordGenerator;
 import com.passwordmanager.infrastructure.security.PasswordVerifier;
+
+// Presentation layer: console interface components.
 import com.passwordmanager.presentation.console.ConsoleMenu;
 import com.passwordmanager.presentation.console.CredentialConsole;
-import com.passwordmanager.presentation.console.Language;
 import com.passwordmanager.presentation.console.LanguageSelector;
 import com.passwordmanager.presentation.console.MasterPasswordConsole;
 import com.passwordmanager.presentation.console.MessageProvider;
 import com.passwordmanager.presentation.console.PasswordGeneratorConsole;
 import com.passwordmanager.presentation.console.PasswordSpaceMenu;
-import com.passwordmanager.application.service.UpdateCredentialService;
 
+// Java standard library: file paths, security, collections and input.
 import java.nio.file.Path;
 import java.security.SecureRandom;
 import java.util.Arrays;
