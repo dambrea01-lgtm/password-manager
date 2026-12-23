@@ -6,6 +6,8 @@ A personal information protection application focused on secure password managem
 
 The project is developed incrementally, with each version introducing new functionality and improvements while maintaining an emphasis on software engineering principles, security, and maintainability.
 
+Starting with v0.3.0, the project is transitioning from Java and JavaFX to Flutter and Dart, with the goal of establishing a multiplatform application for desktop and mobile devices.
+
 ## 🎯 Project purpose
 
 The purpose of this project is to develop an application for protecting personal information while applying software engineering principles, including:
@@ -26,8 +28,8 @@ The application is developed through versioned milestones. Each version has its 
 | Version | Status | Description | Documentation |
 |---|---|---|---|
 | **v0.1.0** | Released | Initial functional Java console application. | [English](./docs/v0.1.0/README.md) · [Español](./docs/v0.1.0/README.es.md) |
-| **v0.2.0** | Completed | JavaFX desktop application with password-space management and portable Windows packaging. | [English](./docs/v0.2.0/README.md) · [Español](./docs/v0.2.0/README.es.md) |
-| **v0.3.0** | In development | Migration to Flutter and development of a multiplatform graphical application. | Documentation pending. |
+| **v0.2.0** | Released | JavaFX desktop application with password-space management and portable Windows packaging. | [English](./docs/v0.2.0/README.md) · [Español](./docs/v0.2.0/README.es.md) |
+| **v0.3.0** | In development | Migration to Flutter and development of a multiplatform application for desktop and mobile devices. | [English](./docs/v0.3.0/README.md) · [Español](./docs/v0.3.0/README.es.md) |
 | **v0.4.0** | Planned | Encrypted image storage module. | Documentation pending. |
 | **v0.5.0** | Planned | Encrypted document storage module. | Documentation pending. |
 | **v0.6.0** | Planned | Private encrypted journal and notes module. | Documentation pending. |
@@ -80,19 +82,33 @@ For screenshots, setup instructions, technical details, and distribution informa
 
 ### v0.3.0 — Multiplatform evolution with Flutter
 
-The third development stage focuses on adapting the existing application to Flutter and Dart.
+The third development stage represents a major technological and architectural transition.
+
+The project is moving from Java and JavaFX to Flutter and Dart, establishing a new foundation for desktop and mobile application development.
 
 The main objectives are:
 
 - Replace the JavaFX presentation layer with a Flutter-based interface.
-- Adapt the existing application functionality to the new architecture.
-- Preserve established business rules and security foundations wherever possible.
-- Develop a consistent graphical experience across supported platforms.
-- Prepare the architecture for future independent application modules.
+- Develop an adaptive and responsive graphical experience.
+- Target Windows, Linux, macOS, Android, and iOS.
+- Adapt existing functionality and business rules to Dart.
+- Reorganize the application following Clean Architecture principles.
+- Reimplement and validate persistence and cryptographic functionality.
+- Establish automated tests for the new implementation.
+- Preserve the previous Java application under `legacy/java/`.
 
-The goal is to evolve from a Windows desktop application into a multiplatform application while maintaining a clear separation between presentation, business logic, and infrastructure.
+The new application will be developed at the root of the repository, while the Java implementation remains available as a historical reference.
 
-Documentation for this version will be added as development progresses.
+The migration is not intended to be a mechanical translation of Java source code. Existing functionality and architectural responsibilities will be evaluated and adapted to Flutter and Dart conventions.
+
+The objective is to establish a maintainable multiplatform foundation that can support the future expansion of the project.
+
+<details>
+<summary>More about v0.3.0</summary>
+
+For the migration plan, architectural objectives, technology stack, development roadmap, and implementation details, see the [v0.3.0 documentation](./docs/v0.3.0/README.md).
+
+</details>
 
 ## 🔮 Future modules
 
@@ -113,14 +129,17 @@ These modules represent the initial development roadmap and may evolve as the pr
 
 The project follows Clean Architecture principles to separate business rules from application services, infrastructure, and user interaction.
 
-The main architectural layers are:
+The main architectural responsibilities are:
 
 - **Domain:** Core business models, rules, and repository contracts.
 - **Application:** Application services and use cases.
 - **Infrastructure:** Persistence, cryptographic implementations, and external dependencies.
 - **Presentation:** User interface and interaction.
+- **Configuration:** Dependency creation and application initialization.
 
-The original implementation uses Java and JavaFX. Starting with v0.3.0, the presentation layer will be adapted to Flutter.
+The original implementation uses Java and JavaFX. Starting with v0.3.0, the application is being migrated to Dart and Flutter.
+
+The new architecture will adapt the existing responsibilities to the conventions of the Dart and Flutter ecosystem.
 
 The architectural goal is to keep core business logic independent of the graphical interface and facilitate the gradual integration of new modules.
 
@@ -130,15 +149,18 @@ The architectural goal is to keep core business logic independent of the graphic
 |---|---|
 | Java 17 | Existing application implementation |
 | JavaFX | Desktop graphical interface in v0.2.0 |
-| Flutter and Dart | Multiplatform application development in v0.3.0 |
+| Dart | Main programming language for v0.3.0 |
+| Flutter | Multiplatform application framework |
 | Maven | Java build and dependency management |
-| JUnit 5 | Automated testing |
-| Jackson | JSON serialization and deserialization |
+| JUnit 5 | Automated testing for the Java implementation |
+| Flutter Test | Automated testing for the Flutter application |
+| Jackson | JSON serialization and deserialization in the Java implementation |
 | Java Cryptography APIs | Cryptographic operations in the Java implementation |
+| Pub | Dart and Flutter dependency management |
 | Git and GitHub | Version control and project hosting |
 | IntelliJ IDEA | Development environment |
 
-The technology stack will evolve as the application is adapted to Flutter.
+The technology stack will evolve as the application is migrated to Flutter.
 
 ## 🗺️ Development direction
 
@@ -146,7 +168,7 @@ The current development roadmap is:
 
 - **v0.1.0:** Establish the core password-management functionality and console workflows.
 - **v0.2.0:** Develop the JavaFX desktop application and provide portable Windows packaging.
-- **v0.3.0:** Adapt the existing application to Flutter and develop a multiplatform graphical interface.
+- **v0.3.0:** Migrate the application to Flutter and Dart, develop an adaptive multiplatform interface, and establish the new architecture.
 - **v0.4.0:** Introduce encrypted image management.
 - **v0.5.0:** Introduce encrypted document management.
 - **v0.6.0:** Introduce a private encrypted journal and notes.
@@ -162,7 +184,7 @@ Each version has its own English and Spanish README files, allowing implementati
 
 - [v0.1.0 — English](./docs/v0.1.0/README.md) · [Español](./docs/v0.1.0/README.es.md)
 - [v0.2.0 — English](./docs/v0.2.0/README.md) · [Español](./docs/v0.2.0/README.es.md)
-- v0.3.0 — Documentation pending.
+- [v0.3.0 — English](./docs/v0.3.0/README.md) · [Español](./docs/v0.3.0/README.es.md)
 
 ## ⚠️ Disclaimer
 

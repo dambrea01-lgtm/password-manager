@@ -1,0 +1,399 @@
+# 🔐 Password Manager — v0.3.0
+
+> **PROJECT DOCUMENTATION**
+>
+> [🏠 Main project page](../../README.md)
+>
+> **Documentation language:** 🇬🇧 English · [🇪🇸 Español](./README.es.md)
+
+---
+
+## 1. Overview
+
+Password Manager v0.3.0 represents a major technological and architectural transition for the project.
+
+The application will move from its original Java and JavaFX implementation to a new multiplatform application built with Flutter and Dart.
+
+The main objective is to establish a modern, adaptable and maintainable application that can provide a consistent user experience across desktop and mobile platforms.
+
+The existing Java application from v0.2.0 will be preserved inside the `legacy/java/` directory as a historical reference.
+
+The new Flutter application will be developed at the root of the repository.
+
+**Version status:** In development.
+
+### Main objectives
+
+- Migrate the application from Java to Dart.
+- Adopt Flutter as the primary application framework.
+- Develop a new adaptive graphical interface.
+- Support desktop and mobile platforms.
+- Reorganize the application around Clean Architecture principles.
+- Adapt the existing domain models and business rules.
+- Reimplement persistence and cryptographic functionality in Dart.
+- Establish automated testing for the new application.
+- Preserve the previous Java implementation.
+- Prepare the application for multiplatform builds.
+
+### Target platforms
+
+The project aims to support the following platforms:
+
+| Platform | Target |
+|---|---|
+| Windows | Desktop |
+| Linux | Desktop |
+| macOS | Desktop |
+| Android | Mobile |
+| iOS | Mobile |
+
+Actual platform support will be validated progressively during development.
+
+### Application screenshots
+
+Screenshots will be added after the new Flutter interface has been implemented and validated.
+
+---
+
+## 2. Migration and development scope
+
+Version 0.3.0 focuses on rebuilding the application using Flutter and Dart while preserving the functional concepts and security requirements established in previous versions.
+
+This is not intended to be a mechanical translation of Java source code.
+
+Existing functionality will be evaluated and adapted to the new technology stack and architecture.
+
+### Java to Dart migration
+
+The previous Java implementation will remain available under:
+
+```text
+legacy/java/
+```
+
+This directory preserves the v0.2.0 source code, Maven configuration, resources and automated tests.
+
+The new Flutter application will be developed independently at the repository root.
+
+The migration will include:
+
+- Reviewing existing Java domain models.
+- Identifying and adapting business rules.
+- Reimplementing application services and use cases.
+- Defining Dart repository contracts.
+- Adapting persistence mechanisms.
+- Evaluating and reimplementing cryptographic operations.
+- Replacing JavaFX presentation components with Flutter widgets.
+- Creating automated tests for the new implementation.
+
+### New Flutter graphical interface
+
+The JavaFX interface will be replaced by a Flutter-based graphical interface.
+
+The new interface will focus on:
+
+- Responsive and adaptive layouts.
+- Consistent navigation.
+- Reusable interface components.
+- Clear validation and error messages.
+- Accessible interaction patterns.
+- Adaptation to different screen sizes.
+- Consistent visual behavior across supported platforms.
+
+The interface will be designed to adapt to desktop and mobile environments rather than simply reproducing the previous JavaFX screens.
+
+### Multiplatform development
+
+Flutter will provide the foundation for a shared application codebase across the target platforms.
+
+The objective is to minimize platform-specific duplication while allowing platform-dependent behavior where necessary.
+
+Platform-specific requirements, including storage, permissions, file access and application packaging, will be evaluated during implementation.
+
+---
+
+## 3. Technology stack
+
+The planned technology stack for v0.3.0 is:
+
+| Technology | Purpose |
+|---|---|
+| Dart | Main programming language |
+| Flutter | Multiplatform application framework |
+| Flutter SDK | Application development and build tools |
+| Dart SDK | Language runtime and development tools |
+| Flutter Test | Automated application testing |
+| Pub | Dependency and package management |
+| Git | Version control |
+| GitHub | Source code hosting and release management |
+| IntelliJ IDEA | Development environment |
+
+Additional packages and platform-specific integrations will be selected as implementation requirements become clear.
+
+---
+
+## 4. Architecture and design principles
+
+The new application will follow Clean Architecture principles.
+
+The objective is to maintain a clear separation between business rules, application logic, external integrations and user interface components.
+
+The planned architectural responsibilities are:
+
+- **Domain:** Core entities, business rules and repository contracts.
+- **Application:** Use cases and application-specific coordination.
+- **Infrastructure:** Persistence, cryptography and external technical implementations.
+- **Presentation:** Flutter screens, widgets, navigation and user interaction.
+- **Configuration:** Dependency creation and application initialization.
+
+### Architecture migration
+
+The existing Java architecture provides a reference for identifying responsibilities and business rules.
+
+However, the Dart implementation will be designed according to Flutter and Dart conventions.
+
+Existing Java classes will not necessarily have direct one-to-one equivalents in the new application.
+
+### Dependency management
+
+Dependencies will be organized to preserve the separation between the domain and external implementations.
+
+The presentation layer should not directly implement persistence or cryptographic operations.
+
+---
+
+## 5. Security
+
+Security remains a fundamental requirement throughout v0.3.0.
+
+The migration will review the security mechanisms implemented in previous versions before adapting them to Dart and Flutter.
+
+Areas requiring particular attention include:
+
+- Master password authentication.
+- Cryptographic key derivation.
+- Encryption and authenticated data protection.
+- Secure random generation.
+- Secure persistence of sensitive information.
+- Protection of application session data.
+- Handling of sensitive information in memory.
+- Platform-specific secure storage capabilities.
+
+The previous Java implementation includes security mechanisms such as AES-256-GCM and PBKDF2-HMAC-SHA-256.
+
+These mechanisms will serve as a reference during the migration. Their suitability, implementation details and compatibility requirements will be evaluated before selecting the corresponding Dart implementation.
+
+Security behavior must be validated through automated tests and appropriate technical review.
+
+> This project has not undergone an independent security audit. It should not be considered certified for production use.
+
+---
+
+## 6. Testing
+
+The Flutter application will use the testing tools provided by the Dart and Flutter ecosystem.
+
+Testing will cover the main architectural layers:
+
+- Domain models and business rules.
+- Application use cases.
+- Repository implementations.
+- Persistence behavior.
+- Cryptographic functionality.
+- Presentation logic and widgets.
+- Platform-specific integrations where applicable.
+
+The objective is to maintain reliable automated verification throughout the migration.
+
+The existing Java tests will remain preserved inside `legacy/java/` as part of the historical implementation.
+
+They will not automatically validate the new Dart application.
+
+---
+
+## 7. Build and execution
+
+The new application will use Flutter tooling.
+
+### Development environment
+
+The development environment requires:
+
+- Flutter SDK.
+- Dart SDK included with Flutter.
+- IntelliJ IDEA with Flutter and Dart plugins.
+- Git.
+
+### Run the application
+
+Once the Flutter project has been initialized, the application will be launched using:
+
+```bash
+flutter run
+```
+
+### Run automated tests
+
+The planned test command is:
+
+```bash
+flutter test
+```
+
+### Analyze the project
+
+Static analysis will be performed using:
+
+```bash
+flutter analyze
+```
+
+### Build multiplatform applications
+
+Build commands will be documented and validated as each target platform is implemented.
+
+The exact requirements may vary depending on the operating system and target platform.
+
+---
+
+## 8. Development roadmap
+
+The following roadmap describes the planned work for v0.3.0.
+
+| Stage | Description | Status |
+|---|---|---|
+| 1 | Prepare and validate the Flutter development environment | Completed |
+| 2 | Archive the existing Java project under `legacy/java/` | Completed |
+| 3 | Create the Flutter project at the repository root | Planned |
+| 4 | Establish the new Dart project structure | Planned |
+| 5 | Define the Clean Architecture boundaries | Planned |
+| 6 | Adapt domain models and business rules | Planned |
+| 7 | Implement application use cases and repository contracts | Planned |
+| 8 | Evaluate and implement persistence and cryptography | Planned |
+| 9 | Develop the new adaptive Flutter interface | Planned |
+| 10 | Integrate application functionality with the interface | Planned |
+| 11 | Implement automated tests and validation | Planned |
+| 12 | Validate supported desktop and mobile platforms | Planned |
+| 13 | Prepare multiplatform builds and packaging | Planned |
+| 14 | Complete documentation and release preparation | Planned |
+
+Roadmap statuses will be updated as development progresses.
+
+---
+
+## 9. Relationship with other versions
+
+| Version | Main focus | Status |
+|---|---|---|
+| v0.1.0 | Original command-line password manager | Released |
+| v0.2.0 | JavaFX desktop application and portable Windows distribution | Released |
+| v0.3.0 | Flutter/Dart migration and multiplatform application | In development |
+| v0.4.0 | Encrypted image management module | Planned |
+| v0.5.0 | Encrypted document management module | Planned |
+| v0.6.0 | Private journal and encrypted notes module | Planned |
+| v0.7.0 | Encrypted agenda and contacts module | Planned |
+
+### Previous version: v0.2.0
+
+Version 0.2.0 introduced the JavaFX graphical interface, credential management through desktop screens and a portable Windows distribution.
+
+Its implementation is preserved in the `legacy/java/` directory.
+
+See the [v0.2.0 documentation](../v0.2.0/README.md).
+
+### Previous version: v0.1.0
+
+Version 0.1.0 established the original password management functionality, authentication, persistence and cryptographic foundations.
+
+See the [v0.1.0 documentation](../v0.1.0/README.md).
+
+### Future development
+
+The architecture established in v0.3.0 is intended to provide a foundation for future modules:
+
+- v0.4.0: Encrypted image management.
+- v0.5.0: Encrypted document management.
+- v0.6.0: Private journal and encrypted notes.
+- v0.7.0: Encrypted agenda and contacts.
+
+These modules are planned development goals and are not part of the current v0.3.0 implementation.
+
+---
+
+## 10. Project structure
+
+### Current repository structure
+
+The repository has been reorganized to preserve the previous Java application while preparing the root directory for Flutter development.
+
+```text
+password-manager/
+├── .gitignore
+├── .idea/
+├── data/
+├── docs/
+│   ├── v0.1.0/
+│   ├── v0.2.0/
+│   └── v0.3.0/
+├── legacy/
+│   └── java/
+│       ├── src/
+│       └── pom.xml
+├── README.md
+└── README.es.md
+```
+
+The `data/` directory is reserved for local application data and is excluded from version control.
+
+### Planned Flutter project structure
+
+The following structure is an architectural target. It will be refined as the Flutter application is created and its requirements become clearer.
+
+```text
+password-manager/
+├── docs/
+│   ├── v0.1.0/
+│   ├── v0.2.0/
+│   └── v0.3.0/
+├── legacy/
+│   └── java/
+├── data/
+├── lib/
+│   ├── core/
+│   ├── domain/
+│   ├── application/
+│   ├── infrastructure/
+│   ├── presentation/
+│   └── main.dart
+├── test/
+├── android/
+├── ios/
+├── linux/
+├── macos/
+├── windows/
+├── pubspec.yaml
+├── README.md
+└── README.es.md
+```
+
+Platform directories and internal package organization will be generated or adapted according to the Flutter project configuration.
+
+> These structures are simplified representations of the repository and planned architecture, not exhaustive listings of every file.
+
+---
+
+## 11. Disclaimer
+
+This project is developed for educational and software engineering purposes.
+
+Although security, maintainability and good development practices are important design priorities, the application has not been independently audited or certified for production use.
+
+The migration to Flutter does not, by itself, guarantee security or compatibility with every target platform.
+
+Users should not rely on an unaudited development project as their only means of protecting critical information.
+
+---
+
+## 12. License
+
+No license has been specified for this project yet. All rights remain with their respective owners unless a license is explicitly added to the repository.
