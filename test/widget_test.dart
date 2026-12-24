@@ -1,30 +1,19 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:password_manager/main.dart';
+import 'package:password_manager/app.dart';
 
+/// Widget tests for the Password Manager application.
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  /// Verifies that the application starts successfully
+  /// and displays its initial screen.
+  testWidgets('should display the application name', (WidgetTester tester) async {
+    // Arrange: Build the root application widget.
+    await tester.pumpWidget(const PasswordManagerApp());
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    // Act: Find the application name displayed on the screen.
+    final titleFinder = find.text('Password Manager');
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
-
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    // Assert: Verify that the application name is visible.
+    expect(titleFinder, findsOneWidget);
   });
 }
