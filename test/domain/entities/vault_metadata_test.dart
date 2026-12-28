@@ -197,4 +197,68 @@ void main() {
       throwsArgumentError,
     );
   });
+
+
+  /// Verifies that a salt longer than 16 bytes is rejected.
+  test('should throw an ArgumentError when salt exceeds required length', () {
+    // Arrange: Create a salt containing 17 bytes.
+    final invalidSalt = Uint8List(17);
+    final validVerifier = Uint8List(32);
+
+    // Act and Assert: Verify that the invalid salt is rejected.
+    expect(
+          () => VaultMetadata(
+        salt: invalidSalt,
+        passwordVerifier: validVerifier,
+      ),
+      throwsArgumentError,
+    );
+  });
+
+  /// Verifies that a password verifier longer than 32 bytes is rejected.
+  test(
+    'should throw an ArgumentError when password verifier exceeds required length',
+        () {
+      // Arrange: Create a verifier containing 33 bytes.
+      final validSalt = Uint8List(16);
+      final invalidVerifier = Uint8List(33);
+
+      // Act and Assert: Verify that the invalid verifier is rejected.
+      expect(
+            () => VaultMetadata(
+          salt: validSalt,
+          passwordVerifier: invalidVerifier,
+        ),
+        throwsArgumentError,
+      );
+    },
+  );
+
+  /// Verifies that separate metadata instances preserve independent data.
+  test('should maintain independent metadata instances', () {
+    // Arrange: Create shared input arrays with known values.
+    final salt = Uint8List(16)..[0] = 10;
+    final verifier = Uint8List(32)..[0] = 20;
+
+    final firstMetadata = VaultMetadata(
+      salt: salt,
+      passwordVerifier: verifier,
+    );
+
+    final secondMetadata = VaultMetadata(
+      salt: salt,
+      passwordVerifier: verifier,
+    );
+
+    // Act: Modify the original input arrays.
+    salt[0] = 99;
+    verifier[0] = 88;
+
+    // Assert: Both instances must preserve their original values.
+    expect(firstMetadata.salt[0], 10);
+    expect(firstMetadata.passwordVerifier[0], 20);
+    expect(secondMetadata.salt[0], 10);
+    expect(secondMetadata.passwordVerifier[0], 20);
+  });
+
 }
