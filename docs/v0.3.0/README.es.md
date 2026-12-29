@@ -20,7 +20,7 @@ La aplicación Java existente de la v0.2.0 se conservará dentro del directorio 
 
 La nueva aplicación Flutter se desarrollará en la raíz del repositorio.
 
-**Estado de la versión:** En desarrollo.
+**Estado de la versión:** Publicada (validada en escritorio Windows y Android APK).
 
 ### Objetivos principales
 
@@ -124,6 +124,8 @@ El stack tecnológico utilizado en la v0.3.0 es:
 | Dart SDK | Herramientas del lenguaje y desarrollo |
 | `cryptography` | Cifrado autenticado AES-256-GCM y derivación PBKDF2-HMAC-SHA-256 |
 | `uuid` | Generación de identificadores únicos UUID v4 |
+| `file_selector` | Diálogos nativos del sistema operativo para exportar e importar copias cifradas |
+| `path_provider` | Almacenamiento privado persistente en Android e iOS |
 | Flutter Test | Pruebas automatizadas unitarias y de widgets |
 | Pub | Gestión de dependencias y paquetes |
 | Git | Control de versiones |
@@ -188,6 +190,8 @@ La implementación en Dart incluye y valida mediante pruebas los siguientes meca
 - **Edición y eliminación segura de bóvedas:** renombrado y rotación opcional de contraseña maestra (re-cifrando todas las credenciales con nuevo salt, verificador y clave AES-256-GCM) previa autenticación, más eliminación autenticada y eliminación forzada confirmando el nombre exacto de la bóveda si se olvidó la contraseña maestra.
 - **Protección de sesión y uso diario (`VaultSession`, `InactivityMonitor`, `SecureClipboardService`, `AuthenticationThrottler`):** bloqueo automático al salir del espacio de contraseñas o tras 5 minutos de inactividad, borrado automático del portapapeles a los 30 segundos (y al bloquear la sesión), retardo progresivo tras 3 intentos fallidos consecutivos de contraseña maestra y validación de coincidencia de identificadores tras el descifrado.
 
+- **Bóvedas y gestión diaria:** buscador en tiempo real (sin indexar contraseñas), ordenación, copia rápida de usuario y contraseña, generador configurable de contraseñas (16–64 caracteres), indicador de fortaleza y exportación/importación de copias de seguridad cifradas (`.pmvault.json`) con selector nativo de archivos y autorización mediante contraseña maestra (disponible tanto desde el menú principal como desde dentro de la bóveda).
+
 > Este proyecto no ha sido sometido a una auditoría de seguridad independiente. No debe considerarse certificado para su uso en producción.
 
 ---
@@ -235,11 +239,21 @@ En escritorio Windows, la aplicación se ejecuta mediante:
 flutter run -d windows
 ```
 
-Para compilar la aplicación en Windows:
+Para compilar la versión `release` optimizada en Windows:
 
 ```bash
-flutter build windows
+flutter build windows --release
 ```
+
+El ejecutable final se genera en `build/windows/x64/runner/Release/password_manager.exe` junto con sus bibliotecas y recursos.
+
+Para generar el paquete instalable Android (`.apk`) en modo `release`:
+
+```bash
+flutter build apk --release
+```
+
+El paquete se genera en `build/app/outputs/flutter-apk/app-release.apk`.
 
 ### Ejecutar pruebas automatizadas
 
@@ -282,9 +296,9 @@ La siguiente hoja de ruta describe el trabajo previsto para la v0.3.0.
 | 9 | Desarrollar la nueva interfaz adaptable con Flutter | Completada |
 | 10 | Integrar la funcionalidad de la aplicación con la interfaz | Completada |
 | 11 | Implementar pruebas automatizadas y validaciones | Completada |
-| 12 | Validar las plataformas de escritorio y móviles | En progreso (Windows validado) |
-| 13 | Preparar compilaciones y empaquetado multiplataforma | Planificada |
-| 14 | Completar la documentación y preparar la publicación | En progreso |
+| 12 | Validar las plataformas de escritorio y móviles | Completada en Windows y Android |
+| 13 | Preparar compilaciones y empaquetado multiplataforma | Completada para Windows (`release`) y Android (`.apk`) |
+| 14 | Completar la documentación y preparar la publicación | Completada |
 
 Los estados de la hoja de ruta se actualizarán conforme avance el desarrollo.
 
@@ -296,7 +310,7 @@ Los estados de la hoja de ruta se actualizarán conforme avance el desarrollo.
 |---|---|---|
 | v0.1.0 | Gestor de contraseñas original con interfaz de consola | Publicada |
 | v0.2.0 | Aplicación de escritorio JavaFX y distribución portable para Windows | Publicada |
-| v0.3.0 | Migración a Flutter/Dart y aplicación multiplataforma | En desarrollo |
+| v0.3.0 | Migración a Flutter/Dart y aplicación multiplataforma | Publicada |
 | v0.4.0 | Módulo de gestión de imágenes cifradas | Planificada |
 | v0.5.0 | Módulo de gestión de documentos cifrados | Planificada |
 | v0.6.0 | Diario privado y notas cifradas | Planificada |

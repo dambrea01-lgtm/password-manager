@@ -29,7 +29,7 @@ La aplicación se desarrolla mediante hitos organizados por versiones. Cada vers
 |---|---|---|---|
 | **v0.1.0** | Publicada | Aplicación Java funcional con interfaz de consola. | [English](./docs/v0.1.0/README.md) · [Español](./docs/v0.1.0/README.es.md) |
 | **v0.2.0** | Publicada | Aplicación de escritorio JavaFX con gestión de espacios de contraseñas y distribución portable para Windows. | [English](./docs/v0.2.0/README.md) · [Español](./docs/v0.2.0/README.es.md) |
-| **v0.3.0** | En desarrollo | Migración a Flutter y desarrollo de una aplicación multiplataforma para escritorio y dispositivos móviles. | [English](./docs/v0.3.0/README.md) · [Español](./docs/v0.3.0/README.es.md) |
+| **v0.3.0** | Publicada | Gestor de contraseñas multiplataforma en Flutter/Dart con soporte multi-bóveda, seguridad de sesión, copias cifradas y compilaciones para Windows y Android. | [English](./docs/v0.3.0/README.md) · [Español](./docs/v0.3.0/README.es.md) |
 | **v0.4.0** | Planificada | Módulo de almacenamiento de imágenes cifradas. | Documentación pendiente. |
 | **v0.5.0** | Planificada | Módulo de almacenamiento de documentos cifrados. | Documentación pendiente. |
 | **v0.6.0** | Planificada | Módulo de diario privado y notas cifradas. | Documentación pendiente. |
@@ -82,31 +82,23 @@ Para consultar capturas, instrucciones de configuración, detalles técnicos e i
 
 ### v0.3.0 — Evolución multiplataforma con Flutter
 
-La tercera etapa de desarrollo representa una importante transición tecnológica y arquitectónica.
+Esta versión completa la transición tecnológica y arquitectónica de Java y JavaFX a Flutter y Dart, estableciendo una base multiplataforma mantenible para escritorio y móvil mientras conserva la implementación Java anterior dentro de `legacy/java/`.
 
-El proyecto está migrando de Java y JavaFX a Flutter y Dart, estableciendo una nueva base para el desarrollo de aplicaciones de escritorio y dispositivos móviles.
+Las funcionalidades implementadas incluyen:
 
-Los principales objetivos son:
-
-- Sustituir la capa de presentación JavaFX por una interfaz desarrollada con Flutter.
-- Desarrollar una experiencia gráfica adaptable y responsiva.
-- Tener como objetivo Windows, Linux, macOS, Android e iOS.
-- Adaptar la funcionalidad existente y las reglas de negocio a Dart.
-- Reorganizar la aplicación siguiendo los principios de Clean Architecture.
-- Reimplementar y validar la persistencia y la funcionalidad criptográfica.
-- Establecer pruebas automatizadas para la nueva implementación.
-- Conservar la aplicación Java anterior dentro de `legacy/java/`.
-
-La nueva aplicación se desarrollará en la raíz del repositorio, mientras que la implementación Java permanecerá disponible como referencia histórica.
-
-La migración no pretende ser una traducción mecánica del código fuente Java. La funcionalidad existente y las responsabilidades arquitectónicas se evaluarán y adaptarán a las convenciones de Flutter y Dart.
-
-El objetivo es establecer una base multiplataforma mantenible que permita la futura ampliación del proyecto.
+- Migración completa a Flutter y Dart organizada siguiendo Clean Architecture.
+- Gestión multi-bóveda con nombres personalizados, aislamiento criptográfico por bóveda, migración automática desde el formato anterior de bóveda única, renombrado, rotación opcional de contraseña maestra y eliminación forzada confirmando el nombre exacto.
+- Búsqueda de credenciales en tiempo real (sin indexar contraseñas), ordenación, contador de credenciales y copia rápida de usuario y contraseña.
+- Generador configurable de contraseñas (16–64 caracteres) e indicador de fortaleza en vivo.
+- Exportación e importación de copias de seguridad cifradas (`.pmvault.json`) con autorización mediante contraseña maestra y explorador nativo de archivos (disponible tanto desde el menú principal como desde dentro de la bóveda).
+- Protecciones de seguridad en ejecución: bloqueo automático tras 5 minutos de inactividad, limpieza automática del portapapeles a los 30 segundos (y al bloquear la sesión), retardo progresivo tras 3 intentos fallidos consecutivos de contraseña maestra y permisos restrictivos POSIX (`chmod 600`).
+- Localización en vivo en español e inglés y suite de pruebas unitarias y de widgets (`flutter test`).
+- Compilaciones `release` validadas para escritorio Windows (`flutter build windows --release`) y Android (`flutter build apk --release`).
 
 <details>
 <summary>Más información sobre v0.3.0</summary>
 
-Para consultar el plan de migración, los objetivos arquitectónicos, las tecnologías, la hoja de ruta y los detalles de implementación, visita la [documentación de la v0.3.0](./docs/v0.3.0/README.es.md).
+Para consultar los detalles técnicos, arquitectura, seguridad, tecnologías, instrucciones de compilación y hoja de ruta, visita la [documentación de la v0.3.0](./docs/v0.3.0/README.es.md).
 
 </details>
 
@@ -151,6 +143,8 @@ El objetivo arquitectónico es mantener la lógica de negocio independiente de l
 | Flutter | Framework de desarrollo multiplataforma |
 | `cryptography` | Cifrado autenticado AES-256-GCM y PBKDF2-HMAC-SHA-256 en Dart |
 | `uuid` | Generación de identificadores únicos UUID v4 en Dart |
+| `file_selector` | Diálogos nativos del sistema operativo para exportar e importar copias cifradas |
+| `path_provider` | Almacenamiento persistente específico de plataforma en dispositivos móviles |
 | Flutter Test | Pruebas automatizadas unitarias y de widgets |
 | Pub | Gestión de dependencias de Dart y Flutter |
 | Java 17 / JavaFX | Implementación histórica conservada en `legacy/java/` (v0.1.0–v0.2.0) |

@@ -20,7 +20,7 @@ The existing Java application from v0.2.0 will be preserved inside the `legacy/j
 
 The new Flutter application will be developed at the root of the repository.
 
-**Version status:** In development.
+**Version status:** Released (validated on Windows desktop and Android APK).
 
 ### Main objectives
 
@@ -124,6 +124,8 @@ The technology stack used in v0.3.0 is:
 | Dart SDK | Language runtime and development tools |
 | `cryptography` | Authenticated AES-256-GCM encryption and PBKDF2-HMAC-SHA-256 key derivation |
 | `uuid` | UUID v4 unique identifier generation |
+| `file_selector` | Native OS file dialogs for encrypted backup export and import |
+| `path_provider` | Persistent private application storage on Android and iOS |
 | Flutter Test | Automated unit and widget testing |
 | Pub | Dependency and package management |
 | Git | Version control |
@@ -188,6 +190,8 @@ The Dart implementation includes and validates the following security mechanisms
 - **Secure vault editing and deletion:** authenticated vault renaming and optional master password rotation (re-encrypting all stored credentials with a fresh salt, verifier, and AES-256-GCM key), plus authenticated deletion and confirmed name-match force-deletion for unreachable vaults.
 - **Session and runtime protection (`VaultSession`, `InactivityMonitor`, `SecureClipboardService`, `AuthenticationThrottler`):** automatic session locking when leaving the password space or after 5 minutes of inactivity, automatic clipboard clearing after 30 seconds (and on vault lock), progressive cooldown after 3 consecutive failed master password attempts, and post-decryption identifier consistency checks.
 
+- **Vault usability and backups:** real-time credential search (never searching over passwords), sorting, quick username/password copy, configurable password generator (16–64 characters), password strength meter, and encrypted vault backup export/import (`.pmvault.json`) using native OS file dialogs with master password authorization (available both from the main menu and inside an unlocked vault).
+
 > This project has not undergone an independent security audit. It should not be considered certified for production use.
 
 ---
@@ -235,11 +239,21 @@ On Windows desktop, launch the application using:
 flutter run -d windows
 ```
 
-To build the Windows desktop application:
+To build the optimized Windows `release` application:
 
 ```bash
-flutter build windows
+flutter build windows --release
 ```
+
+The standalone executable and runtime assets are generated under `build/windows/x64/runner/Release/password_manager.exe`.
+
+To build the installable Android release package (`.apk`):
+
+```bash
+flutter build apk --release
+```
+
+The APK package is generated at `build/app/outputs/flutter-apk/app-release.apk`.
 
 ### Run automated tests
 
@@ -282,9 +296,9 @@ The following roadmap describes the planned work for v0.3.0.
 | 9 | Develop the new adaptive Flutter interface | Completed |
 | 10 | Integrate application functionality with the interface | Completed |
 | 11 | Implement automated tests and validation | Completed |
-| 12 | Validate supported desktop and mobile platforms | In progress (Windows validated) |
-| 13 | Prepare multiplatform builds and packaging | Planned |
-| 14 | Complete documentation and release preparation | In progress |
+| 12 | Validate supported desktop and mobile platforms | Completed on Windows and Android |
+| 13 | Prepare multiplatform builds and packaging | Completed for Windows (`release`) and Android (`.apk`) |
+| 14 | Complete documentation and release preparation | Completed |
 
 Roadmap statuses will be updated as development progresses.
 
@@ -296,7 +310,7 @@ Roadmap statuses will be updated as development progresses.
 |---|---|---|
 | v0.1.0 | Original command-line password manager | Released |
 | v0.2.0 | JavaFX desktop application and portable Windows distribution | Released |
-| v0.3.0 | Flutter/Dart migration and multiplatform application | In development |
+| v0.3.0 | Flutter/Dart migration and multiplatform application | Released |
 | v0.4.0 | Encrypted image management module | Planned |
 | v0.5.0 | Encrypted document management module | Planned |
 | v0.6.0 | Private journal and encrypted notes module | Planned |
