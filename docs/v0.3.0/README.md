@@ -184,8 +184,8 @@ The Dart implementation includes and validates the following security mechanisms
 - **Master key derivation (`MasterKeyDeriver`):** PBKDF2-HMAC-SHA-256 with 600,000 iterations, a 16-byte random salt (`Random.secure()`), and a 256-bit derived key.
 - **Master password verification (`PasswordVerifier`):** PBKDF2-HMAC-SHA-256 with 600,000 iterations, domain separation (`PASSWORD_MANAGER_AUTH_VERIFIER_V1`) from the encryption key, and constant-time comparison.
 - **Authenticated encryption (`CredentialEncryptor`):** AES-256-GCM with a unique 12-byte random IV per encryption (`Random.secure()`) and a 16-byte authentication tag.
-- **Safe persistence and compatibility:** temporary-file-and-replace writes for `vault.json` and `vault-metadata.json`, zeroing of temporary plaintext byte buffers (`Uint8List`), and read compatibility with JSON vaults created by Java v0.2.0.
-- **Session protection (`VaultSession`):** automatic session locking when leaving the password space workspace and post-decryption identifier consistency checks.
+- **Safe persistence and compatibility:** temporary-file-and-replace writes for `vault.json` and `vault-metadata.json`, restrictive owner-only file permissions (`chmod 600`) on POSIX systems (Linux/macOS), zeroing of temporary plaintext byte buffers (`Uint8List`), and read compatibility with JSON vaults created by Java v0.2.0.
+- **Session and runtime protection (`VaultSession`, `InactivityMonitor`, `SecureClipboardService`, `AuthenticationThrottler`):** automatic session locking when leaving the password space or after 5 minutes of inactivity, automatic clipboard clearing after 30 seconds (and on vault lock), progressive cooldown after 3 consecutive failed master password attempts, and post-decryption identifier consistency checks.
 
 > This project has not undergone an independent security audit. It should not be considered certified for production use.
 

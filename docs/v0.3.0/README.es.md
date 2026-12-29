@@ -184,8 +184,8 @@ La implementación en Dart incluye y valida mediante pruebas los siguientes meca
 - **Derivación de clave maestra (`MasterKeyDeriver`):** PBKDF2-HMAC-SHA-256 con 600 000 iteraciones, salt aleatorio de 16 bytes (`Random.secure()`) y clave de 256 bits.
 - **Verificación de contraseña maestra (`PasswordVerifier`):** PBKDF2-HMAC-SHA-256 con 600 000 iteraciones, separación de dominios (`PASSWORD_MANAGER_AUTH_VERIFIER_V1`) respecto a la clave de cifrado y comparación en tiempo constante.
 - **Cifrado autenticado (`CredentialEncryptor`):** AES-256-GCM con IV aleatorio único de 12 bytes por operación (`Random.secure()`) y tag de autenticación de 16 bytes.
-- **Persistencia segura y compatibilidad:** escritura mediante archivo temporal y reemplazo para `vault.json` y `vault-metadata.json`, limpieza de buffers temporales de texto plano en memoria (`Uint8List`) y compatibilidad de lectura con bóvedas JSON creadas en Java v0.2.0.
-- **Protección de sesión (`VaultSession`):** bloqueo automático de la sesión al salir del espacio de contraseñas y validación de coincidencia de identificadores tras el descifrado.
+- **Persistencia segura y compatibilidad:** escritura mediante archivo temporal y reemplazo para `vault.json` y `vault-metadata.json`, permisos restrictivos de propietario (`chmod 600`) en sistemas POSIX (Linux/macOS), limpieza de buffers temporales de texto plano en memoria (`Uint8List`) y compatibilidad de lectura con bóvedas JSON creadas en Java v0.2.0.
+- **Protección de sesión y uso diario (`VaultSession`, `InactivityMonitor`, `SecureClipboardService`, `AuthenticationThrottler`):** bloqueo automático al salir del espacio de contraseñas o tras 5 minutos de inactividad, borrado automático del portapapeles a los 30 segundos (y al bloquear la sesión), retardo progresivo tras 3 intentos fallidos consecutivos de contraseña maestra y validación de coincidencia de identificadores tras el descifrado.
 
 > Este proyecto no ha sido sometido a una auditoría de seguridad independiente. No debe considerarse certificado para su uso en producción.
 
