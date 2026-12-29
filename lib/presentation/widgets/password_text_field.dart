@@ -14,6 +14,8 @@ class PasswordTextField extends StatefulWidget {
     this.onChanged,
     this.onSubmitted,
     this.initialObscured = true,
+    this.revealTrigger,
+    this.obscureTrigger,
     this.textInputAction,
     this.extraAction,
   });
@@ -26,6 +28,13 @@ class PasswordTextField extends StatefulWidget {
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
   final bool initialObscured;
+
+  /// Optional counter that reveals the password each time its value changes.
+  final int? revealTrigger;
+
+  /// Optional counter that masks the password each time its value changes.
+  final int? obscureTrigger;
+
   final TextInputAction? textInputAction;
   final Widget? extraAction;
 
@@ -47,6 +56,14 @@ class _PasswordTextFieldState extends State<PasswordTextField> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.initialObscured != widget.initialObscured) {
       _obscured = widget.initialObscured;
+    }
+    if (widget.revealTrigger != null &&
+        widget.revealTrigger != oldWidget.revealTrigger) {
+      _obscured = false;
+    }
+    if (widget.obscureTrigger != null &&
+        widget.obscureTrigger != oldWidget.obscureTrigger) {
+      _obscured = true;
     }
   }
 
@@ -75,8 +92,8 @@ class _PasswordTextFieldState extends State<PasswordTextField> {
               tooltip: widget.toggleTooltip,
               icon: Icon(
                 _obscured
-                    ? Icons.visibility_outlined
-                    : Icons.visibility_off_outlined,
+                    ? Icons.visibility_off_outlined
+                    : Icons.visibility_outlined,
                 color: AppTheme.secondaryText,
               ),
               onPressed: widget.enabled

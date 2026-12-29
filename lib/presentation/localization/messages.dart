@@ -324,6 +324,63 @@ const Map<String, String> englishMessages = {
   'vault.delete_confirmation_content': 'This action cannot be undone.',
   'vault.delete_success': 'Credential deleted successfully.',
   'vault.delete_error': 'Unable to delete the credential. Please try again.',
+
+  // Search, sort, and quick copy in vault
+  'vault.search_hint': 'Search by service, username, or description...',
+  'vault.no_matches': 'No credentials match your search.',
+  'vault.sort_newest': 'Newest first',
+  'vault.sort_az': 'Service (A-Z)',
+  'vault.sort_za': 'Service (Z-A)',
+  'vault.count_single': '1 credential',
+  'vault.count_plural': '{count} credentials',
+  'vault.count_filtered': '{shown} of {total} credentials',
+  'vault.copy_username_tooltip': 'Copy username',
+  'vault.copy_password_tooltip': 'Copy password (auto-clears in 30s)',
+  'vault.username_copied': 'Username copied to clipboard.',
+
+  // Password strength indicator
+  'password_strength.label': 'Strength',
+  'password_strength.weak': 'Weak',
+  'password_strength.medium': 'Medium',
+  'password_strength.strong': 'Strong',
+
+  // Configurable password generator dialog
+  'generator.title': 'Password Generator',
+  'generator.length': 'Length: {length}',
+  'generator.uppercase': 'Uppercase (A-Z)',
+  'generator.lowercase': 'Lowercase (a-z)',
+  'generator.digits': 'Numbers (0-9)',
+  'generator.symbols': 'Symbols (!@#\$...)',
+  'generator.regenerate': 'Regenerate',
+  'generator.use_password': 'Use Password',
+
+  // Encrypted vault backup export/import
+  'backup.export_button': 'Export Backup',
+  'backup.import_button': 'Import Backup',
+  'backup.browse_button': 'Browse...',
+  'backup.export_title': 'Export Encrypted Backup',
+  'backup.export_description':
+      'Verify your master password and choose where to save an encrypted copy of "{name}". Your master password is never written to the file.',
+  'backup.master_password_label': 'Master Password',
+  'backup.master_password_prompt': 'Enter master password to authorize export',
+  'backup.empty_password': 'Please enter your master password.',
+  'backup.incorrect_password': 'Incorrect master password. Please try again.',
+  'backup.file_path_label': 'Backup file location',
+  'backup.file_path_hint': 'Choose destination .pmvault.json file',
+  'backup.select_file_error': 'Please choose a destination file.',
+  'backup.export_success': 'Encrypted backup saved to: {path}',
+  'backup.export_error': 'Unable to export the encrypted backup.',
+  'backup.import_title': 'Import Encrypted Backup',
+  'backup.import_description':
+      'Choose a previously exported .pmvault.json encrypted vault file to import as a new vault.',
+  'backup.import_path_hint': 'Choose a .pmvault.json backup file',
+  'backup.select_import_file_error': 'Please select a backup file to import.',
+  'backup.import_name_label': 'Vault Name (optional)',
+  'backup.import_name_hint': 'Leave blank to use the original backup name',
+  'backup.import_success': 'Vault "{name}" imported successfully.',
+  'backup.import_not_found': 'Backup file not found at the specified path.',
+  'backup.import_invalid': 'The selected file is not a valid encrypted backup.',
+  'backup.import_error': 'Unable to import the vault backup.',
 };
 
 /// Complete Spanish message catalog migrated from `messages_es.properties`.
@@ -668,4 +725,67 @@ const Map<String, String> spanishMessages = {
   'vault.delete_success': 'Credencial eliminada correctamente.',
   'vault.delete_error':
       'No se pudo eliminar la credencial. Inténtalo de nuevo.',
+
+  // Search, sort, and quick copy in vault
+  'vault.search_hint': 'Buscar por servicio, usuario o descripción...',
+  'vault.no_matches': 'Ninguna credencial coincide con tu búsqueda.',
+  'vault.sort_newest': 'Más recientes',
+  'vault.sort_az': 'Servicio (A-Z)',
+  'vault.sort_za': 'Servicio (Z-A)',
+  'vault.count_single': '1 credencial',
+  'vault.count_plural': '{count} credenciales',
+  'vault.count_filtered': '{shown} de {total} credenciales',
+  'vault.copy_username_tooltip': 'Copiar usuario',
+  'vault.copy_password_tooltip': 'Copiar contraseña (se borra en 30 s)',
+  'vault.username_copied': 'Usuario copiado al portapapeles.',
+
+  // Password strength indicator
+  'password_strength.label': 'Fortaleza',
+  'password_strength.weak': 'Débil',
+  'password_strength.medium': 'Media',
+  'password_strength.strong': 'Fuerte',
+
+  // Configurable password generator dialog
+  'generator.title': 'Generador de contraseñas',
+  'generator.length': 'Longitud: {length}',
+  'generator.uppercase': 'Mayúsculas (A-Z)',
+  'generator.lowercase': 'Minúsculas (a-z)',
+  'generator.digits': 'Números (0-9)',
+  'generator.symbols': 'Símbolos (!@#\$...)',
+  'generator.regenerate': 'Regenerar',
+  'generator.use_password': 'Usar contraseña',
+
+  // Encrypted vault backup export/import
+  'backup.export_button': 'Exportar copia',
+  'backup.import_button': 'Importar copia',
+  'backup.browse_button': 'Examinar...',
+  'backup.export_title': 'Exportar copia de seguridad cifrada',
+  'backup.export_description':
+      'Confirma tu contraseña maestra y elige dónde guardar la copia cifrada de "{name}". Tu contraseña maestra nunca se guarda en el archivo.',
+  'backup.master_password_label': 'Contraseña maestra',
+  'backup.master_password_prompt':
+      'Introduce la contraseña maestra para autorizar la exportación',
+  'backup.empty_password': 'Introduce tu contraseña maestra.',
+  'backup.incorrect_password':
+      'Contraseña maestra incorrecta. Inténtalo de nuevo.',
+  'backup.file_path_label': 'Ubicación del archivo de copia',
+  'backup.file_path_hint': 'Elige la ubicación del archivo .pmvault.json',
+  'backup.select_file_error': 'Selecciona un archivo de destino.',
+  'backup.export_success': 'Copia cifrada guardada en: {path}',
+  'backup.export_error': 'No se pudo exportar la copia cifrada.',
+  'backup.import_title': 'Importar copia de seguridad cifrada',
+  'backup.import_description':
+      'Selecciona un archivo .pmvault.json exportado previamente para importarlo como una nueva bóveda.',
+  'backup.import_path_hint': 'Elige un archivo de copia .pmvault.json',
+  'backup.select_import_file_error':
+      'Selecciona un archivo de copia para importar.',
+  'backup.import_name_label': 'Nombre de la bóveda (opcional)',
+  'backup.import_name_hint':
+      'Déjalo vacío para conservar el nombre original de la copia',
+  'backup.import_success': 'Bóveda "{name}" importada correctamente.',
+  'backup.import_not_found':
+      'No se encontró ningún archivo de copia en la ruta indicada.',
+  'backup.import_invalid':
+      'El archivo seleccionado no es una copia cifrada válida.',
+  'backup.import_error': 'No se pudo importar la copia de la bóveda.',
 };

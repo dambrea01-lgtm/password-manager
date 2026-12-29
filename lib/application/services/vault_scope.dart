@@ -22,6 +22,8 @@ class VaultScope {
     required this.updateCredential,
     required this.rotateMasterPassword,
     required this.cleanupStorage,
+    this.exportRawEncryptedFiles,
+    this.importRawEncryptedFiles,
   });
 
   /// Service managing this vault's lifecycle and authentication.
@@ -56,4 +58,16 @@ class VaultScope {
   /// without requiring authentication (used during cleanup or confirmed
   /// force-deletion when the master password was forgotten).
   final Future<void> Function() cleanupStorage;
+
+  /// Reads raw encrypted `vault.json` and `vault-metadata.json` payloads
+  /// without decrypting any credential data.
+  final Future<({String vaultJson, String metadataJson})> Function()?
+      exportRawEncryptedFiles;
+
+  /// Writes validated raw encrypted `vault.json` and `vault-metadata.json`
+  /// payloads directly into this vault's isolated storage.
+  final Future<void> Function({
+    required String vaultJson,
+    required String metadataJson,
+  })? importRawEncryptedFiles;
 }

@@ -18,6 +18,8 @@ import 'package:password_manager/presentation/security/inactivity_monitor.dart';
 import 'package:password_manager/presentation/security/secure_clipboard_service.dart';
 import 'package:password_manager/presentation/theme/app_theme.dart';
 import 'package:password_manager/presentation/widgets/app_layout.dart';
+import 'package:password_manager/presentation/widgets/backup_dialogs.dart';
+import 'package:password_manager/presentation/widgets/backup_file_picker.dart';
 
 /// Main welcome screen supporting multiple named password vaults.
 ///
@@ -34,6 +36,7 @@ class MainScreen extends StatefulWidget {
     this.onExit,
     this.inactivityTimeout = InactivityMonitor.defaultTimeout,
     this.clipboardService,
+    this.backupFilePicker,
   });
 
   final ApplicationDependencies dependencies;
@@ -42,6 +45,7 @@ class MainScreen extends StatefulWidget {
   final VoidCallback? onExit;
   final Duration inactivityTimeout;
   final SecureClipboardService? clipboardService;
+  final BackupFilePicker? backupFilePicker;
 
   @override
   State<MainScreen> createState() => _MainScreenState();
@@ -190,6 +194,64 @@ class _MainScreenState extends State<MainScreen> {
     await _refreshVaults();
   }
 
+  Future<void> _handleExportBackup() async {
+    final VaultProfile? vault = _selectedVault;
+    if (vault == null) {
+      return;
+    }
+
+    final MessageProvider messages = widget.messageProvider;
+    final String? savedPath = await showExportBackupDialog(
+      context: context,
+      vaultProfile: vault,
+      dependencies: widget.dependencies,
+      messageProvider: messages,
+      filePicker: widget.backupFilePicker,
+    );
+
+    if (savedPath != null && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            messages
+                .getMessage('backup.export_success')
+                .replaceAll('{path}', savedPath),
+          ),
+          backgroundColor: AppTheme.successGreen,
+        ),
+      );
+    }
+  }
+
+  Future<void> _handleImportBackup() async {
+    final MessageProvider messages = widget.messageProvider;
+
+    final VaultProfile? imported = await showImportBackupDialog(
+      context: context,
+      dependencies: widget.dependencies,
+      messageProvider: messages,
+      filePicker: widget.backupFilePicker,
+    );
+
+    if (imported != null && mounted) {
+      await _refreshVaults(preferredSelectionId: imported.id);
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            messages.getMessage('backup.import_success').replaceAll(
+                  '{name}',
+                  messages.getVaultDisplayName(imported.name),
+                ),
+          ),
+          backgroundColor: AppTheme.successGreen,
+        ),
+      );
+    }
+  }
+
   Future<void> _openVaultScreen(
     VaultProfile profile,
     VaultScope scope,
@@ -204,6 +266,7 @@ class _MainScreenState extends State<MainScreen> {
           messageProvider: widget.messageProvider,
           inactivityTimeout: widget.inactivityTimeout,
           clipboardService: widget.clipboardService,
+          backupFilePicker: widget.backupFilePicker,
         ),
       ),
     );
@@ -476,6 +539,38 @@ class _MainScreenState extends State<MainScreen> {
                             ),
                             const SizedBox(height: 14),
                           ],
+                          Wrap(
+                            alignment: WrapAlignment.center,
+                            spacing: 10,
+                            runSpacing: 8,
+                            children: [
+                              if (hasVaults)
+                                TextButton.icon(
+                                  key: const Key('main_export_backup_button'),
+                                  onPressed:
+                                      hasSelection ? _handleExportBackup : null,
+                                  icon: const Icon(
+                                    Icons.file_upload_outlined,
+                                    size: 18,
+                                  ),
+                                  label: Text(
+                                    messages.getMessage('backup.export_button'),
+                                  ),
+                                ),
+                              TextButton.icon(
+                                key: const Key('main_import_backup_button'),
+                                onPressed: _handleImportBackup,
+                                icon: const Icon(
+                                  Icons.file_download_outlined,
+                                  size: 18,
+                                ),
+                                label: Text(
+                                  messages.getMessage('backup.import_button'),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
                           ConstrainedBox(
                             constraints: const BoxConstraints(maxWidth: 320),
                             child: Column(

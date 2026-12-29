@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
@@ -171,6 +172,33 @@ void main() {
             await vaultStorage.delete();
             await metadataStorage.delete();
             scopes.remove(vaultId);
+          },
+          exportRawEncryptedFiles: () async {
+            final metadata = await metadataStorage.load();
+            return (
+              vaultJson: jsonEncode({
+                'formatVersion': 1,
+                'salt': base64Encode(metadata!.salt),
+                'credentials': const [],
+              }),
+              metadataJson: jsonEncode({
+                'salt': base64Encode(metadata.salt),
+                'passwordVerifier': base64Encode(metadata.passwordVerifier),
+              }),
+            );
+          },
+          importRawEncryptedFiles: ({
+            required String vaultJson,
+            required String metadataJson,
+          }) async {
+            final metaMap = jsonDecode(metadataJson) as Map<String, dynamic>;
+            final salt = base64Decode(metaMap['salt'] as String);
+            final verifier =
+                base64Decode(metaMap['passwordVerifier'] as String);
+            await metadataStorage.save(
+              VaultMetadata(salt: salt, passwordVerifier: verifier),
+            );
+            await vaultStorage.createEmptyVault(salt);
           },
         );
       });
@@ -354,5 +382,79 @@ void main() {
 
       expect(await manager.listVaults(), isEmpty);
     });
+
+    test('should export and import encrypted vault backup with auto-unique name',
+        () async {
+      final original = await manager.createVault(
+        name: 'Personal',
+        masterPassword: passwordOne,
+      );
+      original.scope.vaultSession.lock();
+
+      final backupJson = await manager.exportVaultBackup(
+        vaultId: original.profile.id,
+      );
+
+      // Importing while "Personal" still exists appends " (2)" automatically.
+      final imported = await manager.importVaultBackup(backupJson: backupJson);
+
+      expect(imported.id, isNot(original.profile.id));
+      expect(imported.name, 'Personal (2)');
+
+      // Imported vault unlocks with the exact same master password.
+      final unlockedImported = await manager.unlockVault(
+        vaultId: imported.id,
+        masterPassword: passwordOne,
+      );
+      expect(unlockedImported.vaultSession.isUnlocked, isTrue);
+    });
+
+    test(
+      'should require valid master password for authenticated backup export',
+      () async {
+        final original = await manager.createVault(
+          name: 'Personal',
+          masterPassword: passwordOne,
+        );
+        original.scope.vaultSession.lock();
+
+        final Directory tempDir = await Directory.systemTemp.createTemp(
+          'auth_backup_export_test_',
+        );
+        addTearDown(() async {
+          if (await tempDir.exists()) {
+            await tempDir.delete(recursive: true);
+          }
+        });
+
+        final File destination = File(
+          '${tempDir.path}${Platform.pathSeparator}personal.pmvault.json',
+        );
+
+        await expectLater(
+          manager.exportAuthenticatedVaultBackupToFile(
+            vaultId: original.profile.id,
+            masterPassword: passwordTwo,
+            destinationFile: destination,
+          ),
+          throwsA(
+            isA<StateError>().having(
+              (e) => e.message,
+              'message',
+              'Incorrect master password.',
+            ),
+          ),
+        );
+        expect(destination.existsSync(), isFalse);
+
+        final File exported =
+            await manager.exportAuthenticatedVaultBackupToFile(
+          vaultId: original.profile.id,
+          masterPassword: passwordOne,
+          destinationFile: destination,
+        );
+        expect(exported.existsSync(), isTrue);
+      },
+    );
   });
 }

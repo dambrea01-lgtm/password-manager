@@ -5,6 +5,8 @@ import 'package:password_manager/presentation/localization/language_manager.dart
 import 'package:password_manager/presentation/localization/message_provider.dart';
 import 'package:password_manager/presentation/theme/app_theme.dart';
 import 'package:password_manager/presentation/widgets/app_layout.dart';
+import 'package:password_manager/presentation/widgets/password_generator_dialog.dart';
+import 'package:password_manager/presentation/widgets/password_strength_indicator.dart';
 import 'package:password_manager/presentation/widgets/password_text_field.dart';
 
 /// Screen for adding a new credential to the unlocked password vault.
@@ -36,7 +38,7 @@ class _CreateCredentialScreenState extends State<CreateCredentialScreen> {
   final TextEditingController _notesController = TextEditingController();
 
   bool _isSaving = false;
-  bool _revealGenerated = false;
+  int? _revealGeneratedTrigger;
   String? _statusMessage;
   bool _statusIsSuccess = false;
 
@@ -49,19 +51,20 @@ class _CreateCredentialScreenState extends State<CreateCredentialScreen> {
     super.dispose();
   }
 
-  void _handleGeneratePassword() {
-    final String generated =
-        widget.dependencies.masterPasswordService.generateMasterPassword(
-      length: 20,
-      includeUppercase: true,
-      includeLowercase: true,
-      includeDigits: true,
-      includeSymbols: true,
+  Future<void> _handleGeneratePassword() async {
+    final String? generated = await showPasswordGeneratorDialog(
+      context: context,
+      masterPasswordService: widget.dependencies.masterPasswordService,
+      messageProvider: widget.messageProvider,
     );
+
+    if (generated == null || !mounted) {
+      return;
+    }
 
     setState(() {
       _passwordController.text = generated;
-      _revealGenerated = true;
+      _revealGeneratedTrigger = (_revealGeneratedTrigger ?? 0) + 1;
     });
   }
 
@@ -234,9 +237,10 @@ class _CreateCredentialScreenState extends State<CreateCredentialScreen> {
                           .getMessage('create_credential.password_prompt'),
                       toggleTooltip: messages
                           .getMessage('edit_credential.password_tooltip'),
-                      initialObscured: !_revealGenerated,
+                      revealTrigger: _revealGeneratedTrigger,
                       enabled: !_isSaving,
                       textInputAction: TextInputAction.next,
+                      onChanged: (_) => setState(() {}),
                       extraAction: IconButton(
                         key: const Key('generate_credential_password_button'),
                         tooltip:
@@ -247,6 +251,10 @@ class _CreateCredentialScreenState extends State<CreateCredentialScreen> {
                         ),
                         onPressed: _isSaving ? null : _handleGeneratePassword,
                       ),
+                    ),
+                    PasswordStrengthIndicator(
+                      password: _passwordController.text,
+                      messageProvider: messages,
                     ),
                     const SizedBox(height: 16),
                     _fieldLabel(

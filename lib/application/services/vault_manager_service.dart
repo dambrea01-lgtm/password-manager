@@ -1,7 +1,11 @@
+import 'dart:io';
+
 import 'package:password_manager/application/ports/master_password_validation.dart';
 import 'package:password_manager/application/services/vault_scope.dart';
 import 'package:password_manager/domain/entities/vault_profile.dart';
 import 'package:password_manager/domain/repositories/vault_registry.dart';
+import 'package:password_manager/infrastructure/persistence/file_permissions.dart';
+import 'package:password_manager/infrastructure/persistence/vault_backup_codec.dart';
 
 /// Application service coordinating multiple named password vaults.
 ///
@@ -15,15 +19,24 @@ class VaultManagerService {
     required VaultScope Function(String vaultId) scopeFactory,
     required MasterPasswordValidation masterPasswordValidation,
     Future<void> Function()? migrateLegacyVault,
+    VaultBackupCodec? backupCodec,
+    String? defaultBackupDirectoryPath,
   })  : _vaultRegistry = vaultRegistry,
         _scopeFactory = scopeFactory,
         _masterPasswordValidation = masterPasswordValidation,
-        _migrateLegacyVault = migrateLegacyVault;
+        _migrateLegacyVault = migrateLegacyVault,
+        _backupCodec = backupCodec ?? VaultBackupCodec(),
+        defaultBackupDirectoryPath = defaultBackupDirectoryPath ??
+            Directory.systemTemp.path;
 
   final VaultRegistry _vaultRegistry;
   final VaultScope Function(String vaultId) _scopeFactory;
   final MasterPasswordValidation _masterPasswordValidation;
   final Future<void> Function()? _migrateLegacyVault;
+  final VaultBackupCodec _backupCodec;
+
+  /// Suggested directory for exporting encrypted vault backup files.
+  final String defaultBackupDirectoryPath;
 
   bool _migrationChecked = false;
 
@@ -202,6 +215,165 @@ class VaultManagerService {
       masterPassword: masterPassword,
     );
     scope.vaultSession.lock();
+  }
+
+  /// Exports a vault's encrypted payload and metadata into a single JSON
+  /// backup string without decrypting any credentials.
+  Future<String> exportVaultBackup({required String vaultId}) async {
+    await _ensureLegacyMigrated();
+
+    final VaultProfile? profile = await _vaultRegistry.findById(vaultId);
+    if (profile == null) {
+      throw StateError('Vault not found.');
+    }
+
+    final VaultScope scope = _scopeFactory(profile.id);
+    final exporter = scope.exportRawEncryptedFiles;
+    if (exporter == null) {
+      throw StateError('Vault backup export is not supported by this storage.');
+    }
+
+    final rawFiles = await exporter();
+    return _backupCodec.encode(
+      vaultName: profile.name,
+      vaultJson: rawFiles.vaultJson,
+      metadataJson: rawFiles.metadataJson,
+    );
+  }
+
+  /// Exports an encrypted backup of [vaultId] to [destinationFile].
+  Future<File> exportVaultBackupToFile({
+    required String vaultId,
+    required File destinationFile,
+  }) async {
+    final String backupJson = await exportVaultBackup(vaultId: vaultId);
+    await destinationFile.absolute.parent.create(recursive: true);
+    await destinationFile.writeAsString(backupJson, flush: true);
+    await FilePermissions.restrictToOwner(destinationFile);
+    return destinationFile;
+  }
+
+  /// Authenticates [masterPassword] for [vaultId] and exports an encrypted
+  /// backup to [destinationFile].
+  ///
+  /// Throws [StateError] if the vault does not exist or [masterPassword] is
+  /// incorrect, without writing any file to disk.
+  Future<File> exportAuthenticatedVaultBackupToFile({
+    required String vaultId,
+    required String masterPassword,
+    required File destinationFile,
+  }) async {
+    await verifyMasterPassword(
+      vaultId: vaultId,
+      masterPassword: masterPassword,
+    );
+    return exportVaultBackupToFile(
+      vaultId: vaultId,
+      destinationFile: destinationFile,
+    );
+  }
+
+  /// Imports an encrypted vault backup JSON string as a new isolated vault.
+  ///
+  /// When [overrideName] is provided, that exact name must be unique.
+  /// Otherwise, if the backup's original name already exists, a numeric suffix
+  /// such as `"Personal (2)"` is appended automatically.
+  Future<VaultProfile> importVaultBackup({
+    required String backupJson,
+    String? overrideName,
+  }) async {
+    await _ensureLegacyMigrated();
+
+    final VaultBackupBundle bundle = _backupCodec.decode(backupJson);
+    final String resolvedName = overrideName != null &&
+            overrideName.trim().isNotEmpty
+        ? overrideName.trim()
+        : await _resolveAvailableName(bundle.vaultName);
+
+    if (overrideName != null && overrideName.trim().isNotEmpty) {
+      await _ensureUniqueName(resolvedName);
+    }
+
+    final VaultProfile profile = VaultProfile(name: resolvedName);
+    final VaultScope scope = _scopeFactory(profile.id);
+    final importer = scope.importRawEncryptedFiles;
+    if (importer == null) {
+      throw StateError('Vault backup import is not supported by this storage.');
+    }
+
+    try {
+      await importer(
+        vaultJson: bundle.vaultJson,
+        metadataJson: bundle.metadataJson,
+      );
+      await _vaultRegistry.save(profile);
+      return profile;
+    } catch (_) {
+      await _vaultRegistry.deleteById(profile.id);
+      try {
+        await scope.cleanupStorage();
+      } catch (_) {
+        // Preserve original import error.
+      }
+      rethrow;
+    }
+  }
+
+  /// Reads an encrypted backup from [sourceFile] and imports it as a new vault.
+  Future<VaultProfile> importVaultBackupFromFile({
+    required File sourceFile,
+    String? overrideName,
+  }) async {
+    if (!await sourceFile.exists()) {
+      throw FileSystemException('Backup file not found.', sourceFile.path);
+    }
+
+    final String rawJson = await sourceFile.readAsString();
+    return importVaultBackup(
+      backupJson: rawJson,
+      overrideName: overrideName,
+    );
+  }
+
+  /// Suggests a default backup file name for [vaultName].
+  String suggestedBackupFileName(String vaultName) {
+    final String sanitized = vaultName
+        .trim()
+        .replaceAll(RegExp(r'[^a-zA-Z0-9_\-]+'), '_')
+        .replaceAll(RegExp(r'_+'), '_');
+    final String baseName = sanitized.isEmpty ? 'vault' : sanitized;
+    return '$baseName-backup.pmvault.json';
+  }
+
+  /// Suggests a default backup file path for [vaultName].
+  String suggestedBackupPath(String vaultName) {
+    return '$defaultBackupDirectoryPath${Platform.pathSeparator}'
+        '${suggestedBackupFileName(vaultName)}';
+  }
+
+  Future<String> _resolveAvailableName(String baseName) async {
+    final List<VaultProfile> existing = await _vaultRegistry.findAll();
+    final Set<String> usedLower =
+        existing.map((p) => p.name.trim().toLowerCase()).toSet();
+
+    final String trimmedBase = baseName.trim();
+    if (!usedLower.contains(trimmedBase.toLowerCase())) {
+      return trimmedBase;
+    }
+
+    int counter = 2;
+    while (true) {
+      final String suffix = ' ($counter)';
+      final int maxBaseLen = VaultProfile.maxNameLength - suffix.length;
+      final String truncatedBase = trimmedBase.length > maxBaseLen
+          ? trimmedBase.substring(0, maxBaseLen).trimRight()
+          : trimmedBase;
+      final String candidate = '$truncatedBase$suffix';
+      if (!usedLower.contains(candidate.toLowerCase())) {
+        return candidate;
+      }
+      counter++;
+    }
   }
 
   Future<void> _ensureLegacyMigrated() async {

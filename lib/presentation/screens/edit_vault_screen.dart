@@ -8,6 +8,7 @@ import 'package:password_manager/presentation/localization/language_manager.dart
 import 'package:password_manager/presentation/localization/message_provider.dart';
 import 'package:password_manager/presentation/theme/app_theme.dart';
 import 'package:password_manager/presentation/widgets/app_layout.dart';
+import 'package:password_manager/presentation/widgets/password_generator_dialog.dart';
 import 'package:password_manager/presentation/widgets/password_text_field.dart';
 
 /// Screen for editing a vault's name and optionally rotating its master password.
@@ -45,7 +46,7 @@ class _EditVaultScreenState extends State<EditVaultScreen> {
   Timer? _lockoutTimer;
   int _failedNewPasswordAttempts = 0;
   bool _isSubmitting = false;
-  bool _revealGenerated = false;
+  int? _obscureGeneratedTrigger;
   String? _statusMessage;
 
   static const _requirements = <({String errorMessage, String translationKey})>[
@@ -140,20 +141,21 @@ class _EditVaultScreenState extends State<EditVaultScreen> {
         .replaceAll('{seconds}', '$seconds');
   }
 
-  void _handleGenerateNewPassword() {
-    final String generated =
-        widget.dependencies.masterPasswordService.generateMasterPassword(
-      length: 20,
-      includeUppercase: true,
-      includeLowercase: true,
-      includeDigits: true,
-      includeSymbols: true,
+  Future<void> _handleGenerateNewPassword() async {
+    final String? generated = await showPasswordGeneratorDialog(
+      context: context,
+      masterPasswordService: widget.dependencies.masterPasswordService,
+      messageProvider: widget.messageProvider,
     );
+
+    if (generated == null || !mounted) {
+      return;
+    }
 
     setState(() {
       _newPasswordController.text = generated;
       _confirmNewPasswordController.text = generated;
-      _revealGenerated = true;
+      _obscureGeneratedTrigger = (_obscureGeneratedTrigger ?? 0) + 1;
       _statusMessage = null;
     });
   }
@@ -416,7 +418,7 @@ class _EditVaultScreenState extends State<EditVaultScreen> {
                             toggleTooltip: messages.getMessage(
                               'create_vault.master_password_tooltip',
                             ),
-                            initialObscured: !_revealGenerated,
+                            obscureTrigger: _obscureGeneratedTrigger,
                             enabled: !_isSubmitting && !lockedOut,
                             textInputAction: TextInputAction.next,
                             onChanged: (_) => setState(() {}),
@@ -457,7 +459,7 @@ class _EditVaultScreenState extends State<EditVaultScreen> {
                               toggleTooltip: messages.getMessage(
                                 'create_vault.confirm_password_tooltip',
                               ),
-                              initialObscured: !_revealGenerated,
+                              obscureTrigger: _obscureGeneratedTrigger,
                               enabled: !_isSubmitting && !lockedOut,
                               textInputAction: TextInputAction.done,
                             ),

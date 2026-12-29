@@ -15,12 +15,20 @@ import 'package:password_manager/presentation/security/inactivity_monitor.dart';
 import 'package:password_manager/presentation/security/secure_clipboard_service.dart';
 import 'package:password_manager/presentation/theme/app_theme.dart';
 import 'package:password_manager/presentation/widgets/app_layout.dart';
+import 'package:password_manager/presentation/widgets/backup_dialogs.dart';
+import 'package:password_manager/presentation/widgets/backup_file_picker.dart';
+
+enum _CredentialSortOrder {
+  newestFirst,
+  serviceAsc,
+  serviceDesc,
+}
 
 /// Main workspace displayed after unlocking a specific named vault.
 ///
-/// Displays the user's custom vault name as the screen title, operates strictly
-/// against the unlocked [vaultScope], auto-locks after inactivity, and clears
-/// copied passwords automatically from the clipboard.
+/// Supports real-time search (across service, username, and description —
+/// never over passwords), sorting, one-click username/password copy with
+/// automatic clipboard clearing, and automatic session lock on inactivity.
 class VaultScreen extends StatefulWidget {
   /// Creates a [VaultScreen].
   const VaultScreen({
@@ -32,6 +40,7 @@ class VaultScreen extends StatefulWidget {
     required this.messageProvider,
     this.inactivityTimeout = InactivityMonitor.defaultTimeout,
     this.clipboardService,
+    this.backupFilePicker,
   });
 
   final VaultProfile vaultProfile;
@@ -41,15 +50,20 @@ class VaultScreen extends StatefulWidget {
   final MessageProvider messageProvider;
   final Duration inactivityTimeout;
   final SecureClipboardService? clipboardService;
+  final BackupFilePicker? backupFilePicker;
 
   @override
   State<VaultScreen> createState() => _VaultScreenState();
 }
 
 class _VaultScreenState extends State<VaultScreen> {
+  final TextEditingController _searchController = TextEditingController();
+
   List<Credential> _credentials = const [];
   String? _selectedCredentialId;
   bool _isLoading = true;
+  String _searchQuery = '';
+  _CredentialSortOrder _sortOrder = _CredentialSortOrder.newestFirst;
 
   late final InactivityMonitor _inactivityMonitor;
   late final SecureClipboardService _clipboardService;
@@ -81,6 +95,7 @@ class _VaultScreenState extends State<VaultScreen> {
     if (_ownsClipboardService) {
       _clipboardService.dispose();
     }
+    _searchController.dispose();
     super.dispose();
   }
 
@@ -113,6 +128,37 @@ class _VaultScreenState extends State<VaultScreen> {
     );
 
     Navigator.of(context).popUntil((Route<dynamic> route) => route.isFirst);
+  }
+
+  List<Credential> get _visibleCredentials {
+    final String query = _searchQuery.trim().toLowerCase();
+
+    final List<Credential> filtered = query.isEmpty
+        ? List<Credential>.from(_credentials)
+        : _credentials.where((Credential credential) {
+            final bool matchesService =
+                credential.service.toLowerCase().contains(query);
+            final bool matchesUsername =
+                credential.username.toLowerCase().contains(query);
+            final bool matchesNotes =
+                (credential.notes ?? '').toLowerCase().contains(query);
+            return matchesService || matchesUsername || matchesNotes;
+          }).toList();
+
+    switch (_sortOrder) {
+      case _CredentialSortOrder.newestFirst:
+        filtered.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      case _CredentialSortOrder.serviceAsc:
+        filtered.sort(
+          (a, b) => a.service.toLowerCase().compareTo(b.service.toLowerCase()),
+        );
+      case _CredentialSortOrder.serviceDesc:
+        filtered.sort(
+          (a, b) => b.service.toLowerCase().compareTo(a.service.toLowerCase()),
+        );
+    }
+
+    return filtered;
   }
 
   Credential? get _selectedCredential {
@@ -217,6 +263,34 @@ class _VaultScreenState extends State<VaultScreen> {
     }
   }
 
+  Future<void> _handleQuickCopyUsername(Credential credential) async {
+    await Clipboard.setData(ClipboardData(text: credential.username));
+    if (!mounted) {
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(widget.messageProvider.getMessage('vault.username_copied')),
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
+  Future<void> _handleQuickCopyPassword(Credential credential) async {
+    await _clipboardService.copySensitiveText(credential.password);
+    if (!mounted) {
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          widget.messageProvider.getMessage('common.copied_auto_clear'),
+        ),
+        duration: const Duration(seconds: 3),
+      ),
+    );
+  }
+
   Future<void> _handleViewPassword() async {
     final Credential? selected = _selectedCredential;
     if (selected == null) {
@@ -274,20 +348,7 @@ class _VaultScreenState extends State<VaultScreen> {
               key: const Key('vault_copy_password_button'),
               icon: const Icon(Icons.copy, size: 16),
               label: Text(messages.getMessage('common.copy')),
-              onPressed: () async {
-                await _clipboardService.copySensitiveText(selected.password);
-                if (!mounted) {
-                  return;
-                }
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      messages.getMessage('common.copied_auto_clear'),
-                    ),
-                    duration: const Duration(seconds: 3),
-                  ),
-                );
-              },
+              onPressed: () => _handleQuickCopyPassword(selected),
             ),
             ElevatedButton(
               onPressed: () => Navigator.of(dialogContext).pop(),
@@ -393,9 +454,48 @@ class _VaultScreenState extends State<VaultScreen> {
     widget.vaultScope.vaultSession.lock();
   }
 
+  Future<void> _handleExportBackup() async {
+    final MessageProvider messages = widget.messageProvider;
+    final String? savedPath = await showExportBackupDialog(
+      context: context,
+      vaultProfile: widget.vaultProfile,
+      dependencies: widget.dependencies,
+      messageProvider: messages,
+      filePicker: widget.backupFilePicker,
+    );
+
+    if (savedPath != null && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            messages
+                .getMessage('backup.export_success')
+                .replaceAll('{path}', savedPath),
+          ),
+          backgroundColor: AppTheme.successGreen,
+        ),
+      );
+    }
+  }
+
   void _lockAndReturnToMainMenu() {
     _lockSessionAndCleanup();
     Navigator.of(context).pop();
+  }
+
+  String _formatCount(MessageProvider messages, int shown, int total) {
+    if (_searchQuery.trim().isNotEmpty) {
+      return messages
+          .getMessage('vault.count_filtered')
+          .replaceAll('{shown}', '$shown')
+          .replaceAll('{total}', '$total');
+    }
+    if (total == 1) {
+      return messages.getMessage('vault.count_single');
+    }
+    return messages
+        .getMessage('vault.count_plural')
+        .replaceAll('{count}', '$total');
   }
 
   @override
@@ -411,6 +511,7 @@ class _VaultScreenState extends State<VaultScreen> {
         builder: (context, _) {
           final MessageProvider messages = widget.messageProvider;
           final bool hasSelection = _selectedCredential != null;
+          final List<Credential> visibleCredentials = _visibleCredentials;
 
           return Scaffold(
             body: Column(
@@ -444,17 +545,106 @@ class _VaultScreenState extends State<VaultScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                messages.getMessage('vault.credentials_title'),
-                                style: const TextStyle(
-                                  fontSize: 19,
-                                  fontWeight: FontWeight.bold,
-                                  color: AppTheme.navyText,
-                                ),
+                              Wrap(
+                                alignment: WrapAlignment.spaceBetween,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                spacing: 12,
+                                runSpacing: 8,
+                                children: [
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        messages.getMessage(
+                                          'vault.credentials_title',
+                                        ),
+                                        style: const TextStyle(
+                                          fontSize: 19,
+                                          fontWeight: FontWeight.bold,
+                                          color: AppTheme.navyText,
+                                        ),
+                                      ),
+                                      if (!_isLoading &&
+                                          _credentials.isNotEmpty) ...[
+                                        const SizedBox(width: 10),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 10,
+                                            vertical: 3,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: AppTheme.secondaryBlueFill,
+                                            borderRadius:
+                                                BorderRadius.circular(12),
+                                          ),
+                                          child: Text(
+                                            _formatCount(
+                                              messages,
+                                              visibleCredentials.length,
+                                              _credentials.length,
+                                            ),
+                                            key: const Key(
+                                              'vault_credentials_count',
+                                            ),
+                                            style: const TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w600,
+                                              color: AppTheme.primaryBlue,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                  if (!_isLoading && _credentials.length > 1)
+                                    _buildSortSelector(messages),
+                                ],
                               ),
+                              if (!_isLoading && _credentials.isNotEmpty) ...[
+                                const SizedBox(height: 12),
+                                TextField(
+                                  key: const Key('vault_search_field'),
+                                  controller: _searchController,
+                                  decoration: InputDecoration(
+                                    hintText:
+                                        messages.getMessage('vault.search_hint'),
+                                    prefixIcon: const Icon(
+                                      Icons.search,
+                                      color: AppTheme.secondaryText,
+                                      size: 20,
+                                    ),
+                                    suffixIcon: _searchQuery.isEmpty
+                                        ? null
+                                        : IconButton(
+                                            key: const Key(
+                                              'vault_search_clear_button',
+                                            ),
+                                            icon: const Icon(
+                                              Icons.clear,
+                                              size: 18,
+                                            ),
+                                            onPressed: () {
+                                              _searchController.clear();
+                                              setState(() {
+                                                _searchQuery = '';
+                                              });
+                                            },
+                                          ),
+                                    isDense: true,
+                                  ),
+                                  onChanged: (String value) {
+                                    setState(() {
+                                      _searchQuery = value;
+                                    });
+                                  },
+                                ),
+                              ],
                               const SizedBox(height: 14),
                               Expanded(
-                                child: _buildCredentialsBody(messages),
+                                child: _buildCredentialsBody(
+                                  messages,
+                                  visibleCredentials,
+                                ),
                               ),
                             ],
                           ),
@@ -512,6 +702,12 @@ class _VaultScreenState extends State<VaultScreen> {
                       label: Text(messages.getMessage('vault.delete_button')),
                     ),
                     OutlinedButton.icon(
+                      key: const Key('vault_export_backup_button'),
+                      onPressed: _handleExportBackup,
+                      icon: const Icon(Icons.file_upload_outlined, size: 18),
+                      label: Text(messages.getMessage('backup.export_button')),
+                    ),
+                    OutlinedButton.icon(
                       key: const Key('vault_back_button'),
                       onPressed: _lockAndReturnToMainMenu,
                       icon: const Icon(Icons.lock_outline, size: 18),
@@ -527,7 +723,54 @@ class _VaultScreenState extends State<VaultScreen> {
     );
   }
 
-  Widget _buildCredentialsBody(MessageProvider messages) {
+  Widget _buildSortSelector(MessageProvider messages) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      decoration: BoxDecoration(
+        color: AppTheme.background,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: AppTheme.border),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<_CredentialSortOrder>(
+          key: const Key('vault_sort_dropdown'),
+          isDense: true,
+          value: _sortOrder,
+          style: const TextStyle(
+            fontSize: 12.5,
+            color: AppTheme.navyText,
+            fontWeight: FontWeight.w500,
+          ),
+          items: [
+            DropdownMenuItem(
+              value: _CredentialSortOrder.newestFirst,
+              child: Text(messages.getMessage('vault.sort_newest')),
+            ),
+            DropdownMenuItem(
+              value: _CredentialSortOrder.serviceAsc,
+              child: Text(messages.getMessage('vault.sort_az')),
+            ),
+            DropdownMenuItem(
+              value: _CredentialSortOrder.serviceDesc,
+              child: Text(messages.getMessage('vault.sort_za')),
+            ),
+          ],
+          onChanged: (_CredentialSortOrder? selected) {
+            if (selected != null) {
+              setState(() {
+                _sortOrder = selected;
+              });
+            }
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCredentialsBody(
+    MessageProvider messages,
+    List<Credential> visibleCredentials,
+  ) {
     if (_isLoading) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -545,6 +788,19 @@ class _VaultScreenState extends State<VaultScreen> {
       );
     }
 
+    if (visibleCredentials.isEmpty) {
+      return Center(
+        child: Text(
+          messages.getMessage('vault.no_matches'),
+          key: const Key('vault_no_matches_message'),
+          style: const TextStyle(
+            fontSize: 14,
+            color: AppTheme.secondaryText,
+          ),
+        ),
+      );
+    }
+
     return DecoratedBox(
       decoration: BoxDecoration(
         color: AppTheme.surface,
@@ -553,13 +809,13 @@ class _VaultScreenState extends State<VaultScreen> {
       ),
       child: ListView.separated(
         padding: const EdgeInsets.all(6),
-        itemCount: _credentials.length,
+        itemCount: visibleCredentials.length,
         separatorBuilder: (_, _) => const Divider(
           height: 1,
           color: AppTheme.border,
         ),
         itemBuilder: (context, index) {
-          final Credential credential = _credentials[index];
+          final Credential credential = visibleCredentials[index];
           final bool isSelected = credential.id == _selectedCredentialId;
           final bool hasNotes =
               credential.notes != null && credential.notes!.trim().isNotEmpty;
@@ -587,35 +843,66 @@ class _VaultScreenState extends State<VaultScreen> {
                   horizontal: 14,
                   vertical: 12,
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    Text(
-                      credential.service,
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: titleColor,
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            credential.service,
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: titleColor,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '${messages.getMessage('vault.username')}: ${credential.username}',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: subtitleColor,
+                            ),
+                          ),
+                          if (hasNotes) ...[
+                            const SizedBox(height: 3),
+                            Text(
+                              '${messages.getMessage('vault.notes')}: ${credential.notes}',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: subtitleColor,
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '${messages.getMessage('vault.username')}: ${credential.username}',
-                      style: TextStyle(
-                        fontSize: 13,
+                    IconButton(
+                      key: Key('quick_copy_username_${credential.id}'),
+                      tooltip:
+                          messages.getMessage('vault.copy_username_tooltip'),
+                      icon: Icon(
+                        Icons.person_outline,
+                        size: 20,
                         color: subtitleColor,
                       ),
+                      onPressed: () => _handleQuickCopyUsername(credential),
                     ),
-                    if (hasNotes) ...[
-                      const SizedBox(height: 3),
-                      Text(
-                        '${messages.getMessage('vault.notes')}: ${credential.notes}',
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          color: subtitleColor,
-                        ),
+                    IconButton(
+                      key: Key('quick_copy_password_${credential.id}'),
+                      tooltip:
+                          messages.getMessage('vault.copy_password_tooltip'),
+                      icon: Icon(
+                        Icons.key_outlined,
+                        size: 20,
+                        color: isSelected
+                            ? AppTheme.selectedOrangeText
+                            : AppTheme.primaryBlue,
                       ),
-                    ],
+                      onPressed: () => _handleQuickCopyPassword(credential),
+                    ),
                   ],
                 ),
               ),

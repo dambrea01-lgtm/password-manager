@@ -19,6 +19,7 @@ import 'package:password_manager/domain/entities/credential.dart';
 import 'package:password_manager/domain/entities/vault_metadata.dart';
 import 'package:password_manager/infrastructure/persistence/credential_data.dart';
 import 'package:password_manager/infrastructure/persistence/encrypted_credential_data.dart';
+import 'package:password_manager/infrastructure/persistence/file_permissions.dart';
 import 'package:password_manager/infrastructure/persistence/legacy_vault_migrator.dart';
 import 'package:password_manager/infrastructure/persistence/vault_file.dart';
 import 'package:password_manager/infrastructure/persistence/vault_file_storage.dart';
@@ -72,10 +73,11 @@ abstract final class ApplicationFactory {
 
   /// Creates and configures all application dependencies.
   ///
-  /// An optional [dataDirectory] can be supplied for testing or custom
-  /// storage locations.
+  /// Optional [dataDirectory] and [backupDirectory] paths can be supplied for
+  /// testing or platform-specific storage locations (such as Android/iOS).
   static ApplicationDependencies createApplicationDependencies({
     Directory? dataDirectory,
+    Directory? backupDirectory,
   }) {
     final Directory applicationDataDirectory = resolveApplicationDataDirectory(
       customDirectory: dataDirectory,
@@ -126,6 +128,8 @@ abstract final class ApplicationFactory {
       vaultRegistry: vaultRegistryStorage,
       masterPasswordValidation: masterPasswordValidator,
       migrateLegacyVault: legacyVaultMigrator.migrateIfNeeded,
+      defaultBackupDirectoryPath: backupDirectory?.path ??
+          '${applicationDataDirectory.path}${separator}backups',
       scopeFactory: (String vaultId) {
         final Directory vaultDirectory = Directory(
           '${applicationDataDirectory.path}$separator$vaultsDirectoryName$separator$vaultId',
@@ -307,6 +311,24 @@ abstract final class ApplicationFactory {
       }
     }
 
+    Future<({String vaultJson, String metadataJson})>
+        exportRawEncryptedFiles() async {
+      final String vaultJson = await vaultFilePath.readAsString();
+      final String metadataJson = await vaultMetadataFilePath.readAsString();
+      return (vaultJson: vaultJson, metadataJson: metadataJson);
+    }
+
+    Future<void> importRawEncryptedFiles({
+      required String vaultJson,
+      required String metadataJson,
+    }) async {
+      await vaultDirectory.create(recursive: true);
+      await vaultMetadataFilePath.writeAsString(metadataJson, flush: true);
+      await FilePermissions.restrictToOwner(vaultMetadataFilePath);
+      await vaultFilePath.writeAsString(vaultJson, flush: true);
+      await FilePermissions.restrictToOwner(vaultFilePath);
+    }
+
     return VaultScope(
       vaultService: vaultService,
       vaultSession: vaultSession,
@@ -317,6 +339,8 @@ abstract final class ApplicationFactory {
       updateCredential: UpdateCredential(repository: credentialRepository),
       rotateMasterPassword: rotateMasterPassword,
       cleanupStorage: cleanupStorage,
+      exportRawEncryptedFiles: exportRawEncryptedFiles,
+      importRawEncryptedFiles: importRawEncryptedFiles,
     );
   }
 
