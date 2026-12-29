@@ -39,6 +39,7 @@ void main() {
       );
 
       expect(await dependencies.vaultService.vaultExists(), isFalse);
+      expect(await dependencies.vaultManagerService.listVaults(), isEmpty);
       expect(dependencies.vaultSession.isUnlocked, isFalse);
 
       // Creating credentials while locked should fail because the repository

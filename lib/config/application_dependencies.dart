@@ -1,5 +1,6 @@
 import 'package:password_manager/application/services/authentication_throttler.dart';
 import 'package:password_manager/application/services/master_password_service.dart';
+import 'package:password_manager/application/services/vault_manager_service.dart';
 import 'package:password_manager/application/services/vault_service.dart';
 import 'package:password_manager/application/services/vault_session.dart';
 import 'package:password_manager/application/use_cases/create_credential.dart';
@@ -11,8 +12,7 @@ import 'package:password_manager/application/use_cases/update_credential.dart';
 /// Container holding the application's shared dependencies.
 ///
 /// Centralizes the services and use cases required by the presentation
-/// layer and ensures that the same [VaultSession] instance is shared
-/// across the application.
+/// layer, including multi-vault management via [vaultManagerService].
 class ApplicationDependencies {
   /// Creates an [ApplicationDependencies] container.
   ApplicationDependencies({
@@ -24,11 +24,12 @@ class ApplicationDependencies {
     required this.findAllCredentials,
     required this.findCredentialById,
     required this.updateCredential,
+    required this.vaultManagerService,
     AuthenticationThrottler? authenticationThrottler,
   }) : authenticationThrottler =
             authenticationThrottler ?? AuthenticationThrottler();
 
-  /// Service responsible for vault creation, unlocking, and deletion.
+  /// Service responsible for single-vault operations (retained for compatibility).
   final VaultService vaultService;
 
   /// Shared session containing the unlocked master encryption key.
@@ -51,6 +52,9 @@ class ApplicationDependencies {
 
   /// Use case for updating an existing credential.
   final UpdateCredential updateCredential;
+
+  /// Service managing multiple named, cryptographically isolated vaults.
+  final VaultManagerService vaultManagerService;
 
   /// Shared throttler enforcing progressive cooldowns on failed master password attempts.
   final AuthenticationThrottler authenticationThrottler;
