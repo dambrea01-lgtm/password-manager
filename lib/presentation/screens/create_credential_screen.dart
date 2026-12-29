@@ -1,0 +1,339 @@
+import 'package:flutter/material.dart';
+import 'package:password_manager/config/application_dependencies.dart';
+import 'package:password_manager/presentation/localization/language_manager.dart';
+import 'package:password_manager/presentation/localization/message_provider.dart';
+import 'package:password_manager/presentation/theme/app_theme.dart';
+import 'package:password_manager/presentation/widgets/app_layout.dart';
+import 'package:password_manager/presentation/widgets/password_text_field.dart';
+
+/// Screen for adding a new credential to the unlocked password vault.
+///
+/// Mirrors JavaFX's `create-credential-view.fxml` and `CreateCredentialController`.
+class CreateCredentialScreen extends StatefulWidget {
+  /// Creates a [CreateCredentialScreen].
+  const CreateCredentialScreen({
+    super.key,
+    required this.dependencies,
+    required this.languageManager,
+    required this.messageProvider,
+  });
+
+  final ApplicationDependencies dependencies;
+  final LanguageManager languageManager;
+  final MessageProvider messageProvider;
+
+  @override
+  State<CreateCredentialScreen> createState() => _CreateCredentialScreenState();
+}
+
+class _CreateCredentialScreenState extends State<CreateCredentialScreen> {
+  final TextEditingController _serviceController = TextEditingController();
+  final TextEditingController _usernameController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
+  final TextEditingController _notesController = TextEditingController();
+
+  bool _isSaving = false;
+  bool _revealGenerated = false;
+  String? _statusMessage;
+  bool _statusIsSuccess = false;
+
+  @override
+  void dispose() {
+    _serviceController.dispose();
+    _usernameController.dispose();
+    _passwordController.dispose();
+    _notesController.dispose();
+    super.dispose();
+  }
+
+  void _handleGeneratePassword() {
+    final String generated =
+        widget.dependencies.masterPasswordService.generateMasterPassword(
+      length: 20,
+      includeUppercase: true,
+      includeLowercase: true,
+      includeDigits: true,
+      includeSymbols: true,
+    );
+
+    setState(() {
+      _passwordController.text = generated;
+      _revealGenerated = true;
+    });
+  }
+
+  Future<void> _handleSave() async {
+    final MessageProvider messages = widget.messageProvider;
+
+    final String service = _serviceController.text;
+    final String username = _usernameController.text;
+    final String password = _passwordController.text;
+    final String notes = _notesController.text;
+
+    if (service.trim().isEmpty ||
+        username.trim().isEmpty ||
+        password.trim().isEmpty) {
+      setState(() {
+        _statusMessage = messages.getMessage('create_credential.empty_fields');
+        _statusIsSuccess = false;
+      });
+      return;
+    }
+
+    setState(() {
+      _isSaving = true;
+      _statusMessage = null;
+    });
+
+    try {
+      await widget.dependencies.createCredential.execute(
+        service: service,
+        username: username,
+        password: password,
+        notes: notes.trim().isEmpty ? null : notes,
+      );
+
+      _clearFields();
+
+      if (!mounted) {
+        return;
+      }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(messages.getMessage('create_credential.success')),
+          backgroundColor: AppTheme.successGreen,
+        ),
+      );
+
+      Navigator.of(context).pop(true);
+    } on ArgumentError catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _statusMessage = error.message?.toString() ?? error.toString();
+        _statusIsSuccess = false;
+      });
+    } catch (_) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _statusMessage =
+            messages.getMessage('create_credential.persistence_error');
+        _statusIsSuccess = false;
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSaving = false;
+        });
+      }
+    }
+  }
+
+  void _clearFields() {
+    _serviceController.clear();
+    _usernameController.clear();
+    _passwordController.clear();
+    _notesController.clear();
+  }
+
+  void _handleCancel() {
+    _clearFields();
+    Navigator.of(context).pop(false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: widget.languageManager,
+      builder: (context, _) {
+        final MessageProvider messages = widget.messageProvider;
+
+        return Scaffold(
+          body: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: AppCard(
+                maxWidth: 540,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 36,
+                  vertical: 34,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      messages.getMessage('create_credential.title'),
+                      style: const TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.navyText,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      messages.getMessage('create_credential.description'),
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        color: AppTheme.secondaryText,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    const Align(
+                      alignment: Alignment.centerLeft,
+                      child: AccentBar(width: 55, height: 4),
+                    ),
+                    const SizedBox(height: 22),
+                    _fieldLabel(
+                      messages.getMessage('create_credential.service'),
+                    ),
+                    TextField(
+                      key: const Key('create_credential_service'),
+                      controller: _serviceController,
+                      enabled: !_isSaving,
+                      textInputAction: TextInputAction.next,
+                      decoration: InputDecoration(
+                        fillColor: AppTheme.surface,
+                        hintText: messages.getMessage(
+                          'create_credential.service_prompt',
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    _fieldLabel(
+                      messages.getMessage('create_credential.username'),
+                    ),
+                    TextField(
+                      key: const Key('create_credential_username'),
+                      controller: _usernameController,
+                      enabled: !_isSaving,
+                      textInputAction: TextInputAction.next,
+                      decoration: InputDecoration(
+                        fillColor: AppTheme.surface,
+                        hintText: messages.getMessage(
+                          'create_credential.username_prompt',
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    _fieldLabel(
+                      messages.getMessage('create_credential.password'),
+                    ),
+                    PasswordTextField(
+                      key: const Key('create_credential_password'),
+                      controller: _passwordController,
+                      labelText: '',
+                      hintText: messages
+                          .getMessage('create_credential.password_prompt'),
+                      toggleTooltip: messages
+                          .getMessage('edit_credential.password_tooltip'),
+                      initialObscured: !_revealGenerated,
+                      enabled: !_isSaving,
+                      textInputAction: TextInputAction.next,
+                      extraAction: IconButton(
+                        key: const Key('generate_credential_password_button'),
+                        tooltip:
+                            messages.getMessage('common.generate_password'),
+                        icon: const Icon(
+                          Icons.auto_fix_high_outlined,
+                          color: AppTheme.primaryBlue,
+                        ),
+                        onPressed: _isSaving ? null : _handleGeneratePassword,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    _fieldLabel(
+                      messages.getMessage('create_credential.notes'),
+                    ),
+                    TextField(
+                      key: const Key('create_credential_notes'),
+                      controller: _notesController,
+                      enabled: !_isSaving,
+                      maxLines: 3,
+                      decoration: InputDecoration(
+                        fillColor: AppTheme.surface,
+                        hintText: messages
+                            .getMessage('create_credential.notes_prompt'),
+                      ),
+                    ),
+                    if (_statusMessage != null) ...[
+                      const SizedBox(height: 14),
+                      Text(
+                        _statusMessage!,
+                        key: const Key('create_credential_status'),
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                          color: _statusIsSuccess
+                              ? AppTheme.successGreen
+                              : AppTheme.dangerRed,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 26),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        OutlinedButton(
+                          key: const Key('create_credential_cancel'),
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(120, 44),
+                          ),
+                          onPressed: _isSaving ? null : _handleCancel,
+                          child: Text(
+                            messages
+                                .getMessage('create_credential.cancel_button'),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        ElevatedButton(
+                          key: const Key('create_credential_save'),
+                          style: ElevatedButton.styleFrom(
+                            minimumSize: const Size(165, 44),
+                          ),
+                          onPressed: _isSaving ? null : _handleSave,
+                          child: _isSaving
+                              ? const SizedBox(
+                                  height: 20,
+                                  width: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : Text(
+                                  messages.getMessage(
+                                    'create_credential.save_button',
+                                  ),
+                                ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _fieldLabel(String text) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Text(
+        text,
+        style: const TextStyle(
+          fontSize: 13.5,
+          fontWeight: FontWeight.bold,
+          color: AppTheme.navyText,
+        ),
+      ),
+    );
+  }
+}

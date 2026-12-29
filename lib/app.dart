@@ -1,58 +1,87 @@
 import 'package:flutter/material.dart';
+import 'package:password_manager/config/application_dependencies.dart';
+import 'package:password_manager/config/application_factory.dart';
+import 'package:password_manager/domain/entities/language.dart';
+import 'package:password_manager/presentation/localization/language_manager.dart';
+import 'package:password_manager/presentation/localization/message_provider.dart';
+import 'package:password_manager/presentation/screens/main_screen.dart';
+import 'package:password_manager/presentation/theme/app_theme.dart';
 
 /// Root widget of the Password Manager application.
 ///
-/// This widget defines the global application configuration, including:
-/// - Application title.
-/// - Material Design theme.
-/// - Initial screen.
+/// Initializes the application's shared dependencies and localization
+/// components once and provides them to the presentation layer.
 ///
-/// It serves as the root of the application's widget tree.
-class PasswordManagerApp extends StatelessWidget {
+/// Optional overrides can be injected for automated testing.
+class PasswordManagerApp extends StatefulWidget {
   /// Creates the root application widget.
-  ///
-  /// The [key] identifies this widget in the Flutter widget tree.
-  const PasswordManagerApp({super.key});
+  const PasswordManagerApp({
+    super.key,
+    this.dependencies,
+    this.languageManager,
+    this.messageProvider,
+    this.onExit,
+  });
 
-  /// Builds the application interface.
-  ///
-  /// Configures the Material Design environment and defines
-  /// the initial screen displayed when the application starts.
-  ///
-  /// Returns a [MaterialApp] containing the application configuration.
+  /// Optional pre-configured dependencies (used in tests or custom setups).
+  final ApplicationDependencies? dependencies;
+
+  /// Optional shared language manager.
+  final LanguageManager? languageManager;
+
+  /// Optional message provider.
+  final MessageProvider? messageProvider;
+
+  /// Optional callback invoked when the user presses the exit button.
+  final VoidCallback? onExit;
+
+  @override
+  State<PasswordManagerApp> createState() => _PasswordManagerAppState();
+}
+
+class _PasswordManagerAppState extends State<PasswordManagerApp> {
+  late final ApplicationDependencies _dependencies;
+  late final LanguageManager _languageManager;
+  late final MessageProvider _messageProvider;
+  late final bool _ownsLanguageManager;
+
+  @override
+  void initState() {
+    super.initState();
+    _dependencies = widget.dependencies ??
+        ApplicationFactory.createApplicationDependencies();
+    _ownsLanguageManager = widget.languageManager == null;
+    _languageManager =
+        widget.languageManager ?? LanguageManager(Language.english);
+    _messageProvider =
+        widget.messageProvider ?? MessageProvider(_languageManager);
+  }
+
+  @override
+  void dispose() {
+    if (_ownsLanguageManager) {
+      _languageManager.dispose();
+    }
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
-    // MaterialApp provides the application's navigation,
-    // theme configuration, and overall Material Design structure.
-    return MaterialApp(
-      // Defines the application name.
-      title: 'Password Manager',
-
-      // Hides the debug banner displayed during development.
-      debugShowCheckedModeBanner: false,
-
-      // Defines the global visual configuration of the application.
-      theme: ThemeData(
-        // Generates a consistent color scheme based on the
-        // selected seed color.
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: Colors.blueGrey,
-        ),
-
-        // Enables Material Design 3 components and styling.
-        useMaterial3: true,
-      ),
-
-      // Defines the initial screen displayed when the application starts.
-      //
-      // This is a temporary placeholder that will later be replaced
-      // by the main screen from the presentation layer.
-      home: const Scaffold(
-        body: Center(
-          // Displays the initial application name.
-          child: Text('Password Manager'),
-        ),
-      ),
+    return AnimatedBuilder(
+      animation: _languageManager,
+      builder: (context, _) {
+        return MaterialApp(
+          title: _messageProvider.getMessage('main.title'),
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.lightTheme(),
+          home: MainScreen(
+            dependencies: _dependencies,
+            languageManager: _languageManager,
+            messageProvider: _messageProvider,
+            onExit: widget.onExit,
+          ),
+        );
+      },
     );
   }
 }

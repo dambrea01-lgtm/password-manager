@@ -1,0 +1,547 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:password_manager/config/application_dependencies.dart';
+import 'package:password_manager/domain/entities/credential.dart';
+import 'package:password_manager/presentation/localization/language_manager.dart';
+import 'package:password_manager/presentation/localization/message_provider.dart';
+import 'package:password_manager/presentation/screens/create_credential_screen.dart';
+import 'package:password_manager/presentation/screens/edit_credential_screen.dart';
+import 'package:password_manager/presentation/theme/app_theme.dart';
+import 'package:password_manager/presentation/widgets/app_layout.dart';
+
+/// Main password space workspace displayed after unlocking the vault.
+///
+/// Mirrors JavaFX's `VaultController`:
+/// - Lists saved credentials (service, username, optional notes; never shows passwords).
+/// - Supports selecting a credential to view password, edit, or delete (with confirmation).
+/// - Locks the shared `VaultSession` whenever leaving the workspace.
+class VaultScreen extends StatefulWidget {
+  /// Creates a [VaultScreen].
+  const VaultScreen({
+    super.key,
+    required this.dependencies,
+    required this.languageManager,
+    required this.messageProvider,
+  });
+
+  final ApplicationDependencies dependencies;
+  final LanguageManager languageManager;
+  final MessageProvider messageProvider;
+
+  @override
+  State<VaultScreen> createState() => _VaultScreenState();
+}
+
+class _VaultScreenState extends State<VaultScreen> {
+  List<Credential> _credentials = const [];
+  String? _selectedCredentialId;
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCredentials();
+  }
+
+  Credential? get _selectedCredential {
+    final String? id = _selectedCredentialId;
+    if (id == null) {
+      return null;
+    }
+
+    for (final Credential credential in _credentials) {
+      if (credential.id == id) {
+        return credential;
+      }
+    }
+
+    return null;
+  }
+
+  Future<void> _loadCredentials() async {
+    if (!widget.dependencies.vaultSession.isUnlocked) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _credentials = const [];
+        _selectedCredentialId = null;
+        _isLoading = false;
+      });
+      return;
+    }
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      final List<Credential> credentials =
+          await widget.dependencies.findAllCredentials.execute();
+
+      if (!mounted) {
+        return;
+      }
+
+      final bool selectionStillExists = _selectedCredentialId != null &&
+          credentials.any((item) => item.id == _selectedCredentialId);
+
+      setState(() {
+        _credentials = credentials;
+        if (!selectionStillExists) {
+          _selectedCredentialId = null;
+        }
+        _isLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _credentials = const [];
+        _selectedCredentialId = null;
+        _isLoading = false;
+      });
+    }
+  }
+
+  Future<void> _handleAddCredential() async {
+    final bool? created = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => CreateCredentialScreen(
+          dependencies: widget.dependencies,
+          languageManager: widget.languageManager,
+          messageProvider: widget.messageProvider,
+        ),
+      ),
+    );
+
+    if (created == true && mounted) {
+      await _loadCredentials();
+    }
+  }
+
+  Future<void> _handleEditCredential() async {
+    final Credential? selected = _selectedCredential;
+    if (selected == null) {
+      return;
+    }
+
+    final bool? updated = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => EditCredentialScreen(
+          credential: selected,
+          dependencies: widget.dependencies,
+          languageManager: widget.languageManager,
+          messageProvider: widget.messageProvider,
+        ),
+      ),
+    );
+
+    if (updated == true && mounted) {
+      await _loadCredentials();
+    }
+  }
+
+  Future<void> _handleViewPassword() async {
+    final Credential? selected = _selectedCredential;
+    if (selected == null) {
+      return;
+    }
+
+    final MessageProvider messages = widget.messageProvider;
+
+    await showDialog<void>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return AlertDialog(
+          title: Text(
+            messages.getMessage('vault.password_dialog_title'),
+            style: const TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: AppTheme.navyText,
+            ),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                messages.getMessage('vault.password_dialog_header'),
+                style: const TextStyle(
+                  fontSize: 13,
+                  color: AppTheme.secondaryText,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppTheme.background,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: AppTheme.border),
+                ),
+                child: SelectableText(
+                  selected.password,
+                  key: const Key('revealed_password_text'),
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.navyText,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            OutlinedButton.icon(
+              icon: const Icon(Icons.copy, size: 16),
+              label: Text(messages.getMessage('common.copy')),
+              onPressed: () async {
+                await Clipboard.setData(
+                  ClipboardData(text: selected.password),
+                );
+                if (!mounted) {
+                  return;
+                }
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(messages.getMessage('common.copied')),
+                    duration: const Duration(seconds: 2),
+                  ),
+                );
+              },
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(messages.getMessage('common.close')),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Future<void> _handleDeleteCredential() async {
+    final Credential? selected = _selectedCredential;
+    if (selected == null) {
+      return;
+    }
+
+    final MessageProvider messages = widget.messageProvider;
+
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return AlertDialog(
+          title: Text(
+            messages.getMessage('vault.delete_confirmation_title'),
+            style: const TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: AppTheme.navyText,
+            ),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                messages.getMessage('vault.delete_confirmation_header'),
+                style: const TextStyle(
+                  fontWeight: FontWeight.w600,
+                  color: AppTheme.navyText,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                messages.getMessage('vault.delete_confirmation_content'),
+                style: const TextStyle(color: AppTheme.secondaryText),
+              ),
+            ],
+          ),
+          actions: [
+            OutlinedButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(messages.getMessage('common.cancel')),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.dangerRed,
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(messages.getMessage('common.ok')),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed != true) {
+      return;
+    }
+
+    try {
+      await widget.dependencies.deleteCredential.execute(selected.id);
+      await _loadCredentials();
+
+      if (!mounted) {
+        return;
+      }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(messages.getMessage('vault.delete_success')),
+          backgroundColor: AppTheme.successGreen,
+        ),
+      );
+    } catch (_) {
+      if (!mounted) {
+        return;
+      }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(messages.getMessage('vault.delete_error')),
+          backgroundColor: AppTheme.dangerRed,
+        ),
+      );
+    }
+  }
+
+  void _lockAndReturnToMainMenu() {
+    widget.dependencies.vaultSession.lock();
+    Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) {
+          widget.dependencies.vaultSession.lock();
+        }
+      },
+      child: AnimatedBuilder(
+        animation: widget.languageManager,
+        builder: (context, _) {
+          final MessageProvider messages = widget.messageProvider;
+          final bool hasSelection = _selectedCredential != null;
+
+          return Scaffold(
+            body: Column(
+              children: [
+                AppScreenHeader(
+                  title: messages.getMessage('vault.title'),
+                  showAccentBar: true,
+                ),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 880),
+                        child: Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(22),
+                          decoration: BoxDecoration(
+                            color: AppTheme.surface,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: AppTheme.border),
+                            boxShadow: [
+                              BoxShadow(
+                                color:
+                                    AppTheme.navyText.withValues(alpha: 0.07),
+                                blurRadius: 16,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                messages.getMessage('vault.credentials_title'),
+                                style: const TextStyle(
+                                  fontSize: 19,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppTheme.navyText,
+                                ),
+                              ),
+                              const SizedBox(height: 14),
+                              Expanded(
+                                child: _buildCredentialsBody(messages),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            bottomNavigationBar: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(
+                horizontal: 24,
+                vertical: 16,
+              ),
+              decoration: const BoxDecoration(
+                color: AppTheme.surface,
+                border: Border(
+                  top: BorderSide(color: AppTheme.border),
+                ),
+              ),
+              child: SafeArea(
+                top: false,
+                child: Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    ElevatedButton.icon(
+                      key: const Key('vault_add_button'),
+                      onPressed: _handleAddCredential,
+                      icon: const Icon(Icons.add, size: 18),
+                      label: Text(messages.getMessage('vault.add_button')),
+                    ),
+                    OutlinedButton.icon(
+                      key: const Key('vault_edit_button'),
+                      onPressed: hasSelection ? _handleEditCredential : null,
+                      icon: const Icon(Icons.edit_outlined, size: 18),
+                      label: Text(messages.getMessage('vault.edit_button')),
+                    ),
+                    OutlinedButton.icon(
+                      key: const Key('vault_view_password_button'),
+                      onPressed: hasSelection ? _handleViewPassword : null,
+                      icon: const Icon(Icons.visibility_outlined, size: 18),
+                      label: Text(
+                        messages.getMessage('vault.view_password_button'),
+                      ),
+                    ),
+                    OutlinedButton.icon(
+                      key: const Key('vault_delete_button'),
+                      style: AppTheme.dangerButtonStyle(),
+                      onPressed: hasSelection ? _handleDeleteCredential : null,
+                      icon: const Icon(Icons.delete_outline, size: 18),
+                      label: Text(messages.getMessage('vault.delete_button')),
+                    ),
+                    OutlinedButton.icon(
+                      key: const Key('vault_back_button'),
+                      onPressed: _lockAndReturnToMainMenu,
+                      icon: const Icon(Icons.lock_outline, size: 18),
+                      label: Text(messages.getMessage('vault.back_button')),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildCredentialsBody(MessageProvider messages) {
+    if (_isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    if (_credentials.isEmpty) {
+      return Center(
+        child: Text(
+          messages.getMessage('vault.empty_message'),
+          key: const Key('vault_empty_message'),
+          style: const TextStyle(
+            fontSize: 14,
+            color: AppTheme.secondaryText,
+          ),
+        ),
+      );
+    }
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppTheme.surface,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: AppTheme.border),
+      ),
+      child: ListView.separated(
+        padding: const EdgeInsets.all(6),
+        itemCount: _credentials.length,
+        separatorBuilder: (_, _) => const Divider(
+          height: 1,
+          color: AppTheme.border,
+        ),
+        itemBuilder: (context, index) {
+          final Credential credential = _credentials[index];
+          final bool isSelected = credential.id == _selectedCredentialId;
+          final bool hasNotes =
+              credential.notes != null && credential.notes!.trim().isNotEmpty;
+
+          final Color titleColor = isSelected
+              ? AppTheme.selectedOrangeText
+              : AppTheme.navyText;
+          final Color subtitleColor = isSelected
+              ? AppTheme.selectedOrangeText
+              : AppTheme.secondaryText;
+
+          return Material(
+            color:
+                isSelected ? AppTheme.secondaryBlueFill : Colors.transparent,
+            borderRadius: BorderRadius.circular(6),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(6),
+              onTap: () {
+                setState(() {
+                  _selectedCredentialId = credential.id;
+                });
+              },
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      credential.service,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: titleColor,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${messages.getMessage('vault.username')}: ${credential.username}',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: subtitleColor,
+                      ),
+                    ),
+                    if (hasNotes) ...[
+                      const SizedBox(height: 3),
+                      Text(
+                        '${messages.getMessage('vault.notes')}: ${credential.notes}',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: subtitleColor,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
