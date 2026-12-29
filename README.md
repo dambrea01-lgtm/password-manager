@@ -147,16 +147,14 @@ The architectural goal is to keep core business logic independent of the graphic
 
 | Technology | Purpose |
 |---|---|
-| Java 17 | Existing application implementation |
-| JavaFX | Desktop graphical interface in v0.2.0 |
 | Dart | Main programming language for v0.3.0 |
 | Flutter | Multiplatform application framework |
-| Maven | Java build and dependency management |
-| JUnit 5 | Automated testing for the Java implementation |
-| Flutter Test | Automated testing for the Flutter application |
-| Jackson | JSON serialization and deserialization in the Java implementation |
-| Java Cryptography APIs | Cryptographic operations in the Java implementation |
+| `cryptography` | Authenticated AES-256-GCM encryption and PBKDF2-HMAC-SHA-256 in Dart |
+| `uuid` | UUID v4 unique identifier generation in Dart |
+| Flutter Test | Automated unit and widget testing |
 | Pub | Dart and Flutter dependency management |
+| Java 17 / JavaFX | Legacy implementation preserved in `legacy/java/` (v0.1.0–v0.2.0) |
+| Maven / JUnit 5 / Jackson | Legacy Java build, testing, and JSON tools |
 | Git and GitHub | Version control and project hosting |
 | IntelliJ IDEA | Development environment |
 

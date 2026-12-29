@@ -114,7 +114,7 @@ Los requisitos específicos de cada plataforma, incluidos almacenamiento, permis
 
 ## 3. Tecnologías utilizadas
 
-El stack tecnológico previsto para la v0.3.0 es:
+El stack tecnológico utilizado en la v0.3.0 es:
 
 | Tecnología | Finalidad |
 |---|---|
@@ -122,13 +122,13 @@ El stack tecnológico previsto para la v0.3.0 es:
 | Flutter | Framework de desarrollo multiplataforma |
 | Flutter SDK | Herramientas de desarrollo y compilación |
 | Dart SDK | Herramientas del lenguaje y desarrollo |
-| Flutter Test | Pruebas automatizadas de la aplicación |
+| `cryptography` | Cifrado autenticado AES-256-GCM y derivación PBKDF2-HMAC-SHA-256 |
+| `uuid` | Generación de identificadores únicos UUID v4 |
+| Flutter Test | Pruebas automatizadas unitarias y de widgets |
 | Pub | Gestión de dependencias y paquetes |
 | Git | Control de versiones |
 | GitHub | Alojamiento del código y gestión de versiones |
 | IntelliJ IDEA | Entorno de desarrollo |
-
-Los paquetes adicionales y las integraciones específicas de cada plataforma se seleccionarán conforme se definan los requisitos de implementación.
 
 ---
 
@@ -179,11 +179,13 @@ Las áreas que requieren especial atención incluyen:
 - Tratamiento de información sensible en memoria.
 - Capacidades de almacenamiento seguro específicas de cada plataforma.
 
-La implementación Java anterior incluye mecanismos de seguridad como AES-256-GCM y PBKDF2-HMAC-SHA-256.
+La implementación en Dart incluye y valida mediante pruebas los siguientes mecanismos de seguridad:
 
-Estos mecanismos servirán como referencia durante la migración. Su idoneidad, detalles de implementación y requisitos de compatibilidad se evaluarán antes de seleccionar la implementación correspondiente en Dart.
-
-El comportamiento relacionado con la seguridad deberá validarse mediante pruebas automatizadas y una revisión técnica adecuada.
+- **Derivación de clave maestra (`MasterKeyDeriver`):** PBKDF2-HMAC-SHA-256 con 600 000 iteraciones, salt aleatorio de 16 bytes (`Random.secure()`) y clave de 256 bits.
+- **Verificación de contraseña maestra (`PasswordVerifier`):** PBKDF2-HMAC-SHA-256 con 600 000 iteraciones, separación de dominios (`PASSWORD_MANAGER_AUTH_VERIFIER_V1`) respecto a la clave de cifrado y comparación en tiempo constante.
+- **Cifrado autenticado (`CredentialEncryptor`):** AES-256-GCM con IV aleatorio único de 12 bytes por operación (`Random.secure()`) y tag de autenticación de 16 bytes.
+- **Persistencia segura y compatibilidad:** escritura mediante archivo temporal y reemplazo para `vault.json` y `vault-metadata.json`, limpieza de buffers temporales de texto plano en memoria (`Uint8List`) y compatibilidad de lectura con bóvedas JSON creadas en Java v0.2.0.
+- **Protección de sesión (`VaultSession`):** bloqueo automático de la sesión al salir del espacio de contraseñas y validación de coincidencia de identificadores tras el descifrado.
 
 > Este proyecto no ha sido sometido a una auditoría de seguridad independiente. No debe considerarse certificado para su uso en producción.
 
@@ -226,15 +228,21 @@ El entorno de desarrollo requiere:
 
 ### Ejecutar la aplicación
 
-Una vez inicializado el proyecto Flutter, la aplicación se ejecutará mediante:
+En escritorio Windows, la aplicación se ejecuta mediante:
 
 ```bash
-flutter run
+flutter run -d windows
+```
+
+Para compilar la aplicación en Windows:
+
+```bash
+flutter build windows
 ```
 
 ### Ejecutar pruebas automatizadas
 
-El comando previsto para las pruebas es:
+Las pruebas unitarias y de widgets se ejecutan mediante:
 
 ```bash
 flutter test
@@ -242,7 +250,7 @@ flutter test
 
 ### Analizar el proyecto
 
-El análisis estático se realizará mediante:
+El análisis estático se realiza mediante:
 
 ```bash
 flutter analyze
@@ -264,18 +272,18 @@ La siguiente hoja de ruta describe el trabajo previsto para la v0.3.0.
 |---|---|---|
 | 1 | Preparar y validar el entorno de desarrollo Flutter | Completada |
 | 2 | Archivar el proyecto Java existente en `legacy/java/` | Completada |
-| 3 | Crear el proyecto Flutter en la raíz del repositorio | Planificada |
-| 4 | Establecer la nueva estructura del proyecto Dart | Planificada |
-| 5 | Definir los límites de Clean Architecture | Planificada |
-| 6 | Adaptar los modelos de dominio y las reglas de negocio | Planificada |
-| 7 | Implementar los casos de uso y contratos de repositorio | Planificada |
-| 8 | Evaluar e implementar la persistencia y la criptografía | Planificada |
-| 9 | Desarrollar la nueva interfaz adaptable con Flutter | Planificada |
-| 10 | Integrar la funcionalidad de la aplicación con la interfaz | Planificada |
-| 11 | Implementar pruebas automatizadas y validaciones | Planificada |
-| 12 | Validar las plataformas de escritorio y móviles | Planificada |
+| 3 | Crear el proyecto Flutter en la raíz del repositorio | Completada |
+| 4 | Establecer la nueva estructura del proyecto Dart | Completada |
+| 5 | Definir los límites de Clean Architecture | Completada |
+| 6 | Adaptar los modelos de dominio y las reglas de negocio | Completada |
+| 7 | Implementar los casos de uso y contratos de repositorio | Completada |
+| 8 | Evaluar e implementar la persistencia y la criptografía | Completada |
+| 9 | Desarrollar la nueva interfaz adaptable con Flutter | Completada |
+| 10 | Integrar la funcionalidad de la aplicación con la interfaz | Completada |
+| 11 | Implementar pruebas automatizadas y validaciones | Completada |
+| 12 | Validar las plataformas de escritorio y móviles | En progreso (Windows validado) |
 | 13 | Preparar compilaciones y empaquetado multiplataforma | Planificada |
-| 14 | Completar la documentación y preparar la publicación | Planificada |
+| 14 | Completar la documentación y preparar la publicación | En progreso |
 
 Los estados de la hoja de ruta se actualizarán conforme avance el desarrollo.
 
@@ -322,48 +330,39 @@ Estos módulos son objetivos de desarrollo futuros y no forman parte de la imple
 
 ## 10. Estructura del proyecto
 
-### Estructura actual del repositorio
+### Estructura actual del proyecto Flutter
 
-El repositorio se ha reorganizado para conservar la aplicación Java anterior y preparar el directorio raíz para el desarrollo con Flutter.
+El proyecto Flutter se encuentra implementado en la raíz del repositorio siguiendo Clean Architecture, conservando la aplicación Java anterior en `legacy/java/`.
 
 ```text
 password-manager/
-├── .gitignore
-├── .idea/
-├── data/
+├── assets/
+│   └── images/
 ├── docs/
 │   ├── v0.1.0/
 │   ├── v0.2.0/
 │   └── v0.3.0/
 ├── legacy/
 │   └── java/
-│       ├── src/
-│       └── pom.xml
-├── README.md
-└── README.es.md
-```
-
-El directorio `data/` está reservado para los datos locales de la aplicación y está excluido del control de versiones.
-
-### Estructura prevista del proyecto Flutter
-
-La siguiente estructura representa un objetivo arquitectónico. Se ajustará conforme se cree la aplicación Flutter y se definan mejor sus requisitos.
-
-```text
-password-manager/
-├── docs/
-│   ├── v0.1.0/
-│   ├── v0.2.0/
-│   └── v0.3.0/
-├── legacy/
-│   └── java/
-├── data/
 ├── lib/
-│   ├── core/
 │   ├── domain/
+│   │   ├── entities/
+│   │   └── repositories/
 │   ├── application/
+│   │   ├── ports/
+│   │   ├── services/
+│   │   └── use_cases/
 │   ├── infrastructure/
+│   │   ├── persistence/
+│   │   ├── repositories/
+│   │   └── security/
+│   ├── config/
 │   ├── presentation/
+│   │   ├── localization/
+│   │   ├── screens/
+│   │   ├── theme/
+│   │   └── widgets/
+│   ├── app.dart
 │   └── main.dart
 ├── test/
 ├── android/
@@ -376,9 +375,7 @@ password-manager/
 └── README.es.md
 ```
 
-Los directorios de plataforma y la organización interna de paquetes se generarán o adaptarán según la configuración del proyecto Flutter.
-
-> Estas estructuras son representaciones simplificadas del repositorio y de la arquitectura prevista, no listados exhaustivos de todos los archivos.
+> Esta estructura es una representación simplificada de la organización real del repositorio y de las capas de Clean Architecture.
 
 ---
 

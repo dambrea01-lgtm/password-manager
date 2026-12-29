@@ -147,16 +147,14 @@ El objetivo arquitectónico es mantener la lógica de negocio independiente de l
 
 | Tecnología | Finalidad |
 |---|---|
-| Java 17 | Implementación existente de la aplicación |
-| JavaFX | Interfaz gráfica de escritorio en v0.2.0 |
 | Dart | Lenguaje de programación principal de v0.3.0 |
 | Flutter | Framework de desarrollo multiplataforma |
-| Maven | Compilación y gestión de dependencias Java |
-| JUnit 5 | Pruebas automatizadas de la implementación Java |
-| Flutter Test | Pruebas automatizadas de la aplicación Flutter |
-| Jackson | Serialización y deserialización JSON en la implementación Java |
-| Java Cryptography APIs | Operaciones criptográficas de la implementación Java |
+| `cryptography` | Cifrado autenticado AES-256-GCM y PBKDF2-HMAC-SHA-256 en Dart |
+| `uuid` | Generación de identificadores únicos UUID v4 en Dart |
+| Flutter Test | Pruebas automatizadas unitarias y de widgets |
 | Pub | Gestión de dependencias de Dart y Flutter |
+| Java 17 / JavaFX | Implementación histórica conservada en `legacy/java/` (v0.1.0–v0.2.0) |
+| Maven / JUnit 5 / Jackson | Herramientas y pruebas de la implementación Java heredada |
 | Git y GitHub | Control de versiones y alojamiento del proyecto |
 | IntelliJ IDEA | Entorno de desarrollo |
 
