@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:password_manager/application/ports/vault_storage.dart';
+import 'package:password_manager/infrastructure/persistence/file_permissions.dart';
 import 'package:password_manager/infrastructure/persistence/vault_file.dart';
 import 'package:password_manager/infrastructure/persistence/vault_json_mapper.dart';
 
@@ -73,6 +74,8 @@ class VaultFileStorage implements VaultStorage {
     ).create();
 
     try {
+      await FilePermissions.restrictToOwner(temporaryFile);
+
       await temporaryFile.writeAsString(
         json,
         mode: FileMode.write,
@@ -82,6 +85,7 @@ class VaultFileStorage implements VaultStorage {
       // Rename the completed temporary file to the destination.
       // Both files are located in the same directory.
       await temporaryFile.rename(filePath.path);
+      await FilePermissions.restrictToOwner(filePath);
     } finally {
       // Remove the temporary file if it still exists.
       if (await temporaryFile.exists()) {

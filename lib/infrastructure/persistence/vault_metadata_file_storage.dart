@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:password_manager/application/ports/vault_metadata_storage.dart';
 import 'package:password_manager/domain/entities/vault_metadata.dart';
+import 'package:password_manager/infrastructure/persistence/file_permissions.dart';
 
 /// Provides a file-based implementation of [VaultMetadataStorage].
 ///
@@ -56,6 +57,8 @@ class VaultMetadataFileStorage implements VaultMetadataStorage {
     ).create();
 
     try {
+      await FilePermissions.restrictToOwner(temporaryFile);
+
       await temporaryFile.writeAsString(
         json,
         mode: FileMode.write,
@@ -63,6 +66,7 @@ class VaultMetadataFileStorage implements VaultMetadataStorage {
       );
 
       await temporaryFile.rename(filePath.path);
+      await FilePermissions.restrictToOwner(filePath);
     } finally {
       if (await temporaryFile.exists()) {
         await temporaryFile.delete();

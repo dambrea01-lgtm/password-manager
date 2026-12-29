@@ -14,8 +14,15 @@ const Map<String, String> englishMessages = {
   'common.close': 'Close',
   'common.copy': 'Copy',
   'common.copied': 'Password copied to clipboard.',
+  'common.copied_auto_clear':
+      'Password copied to clipboard (auto-clears in 30s).',
   'common.loading': 'Loading...',
   'common.generate_password': 'Generate',
+
+  // Security messages
+  'security.inactivity_locked': 'Session locked due to inactivity.',
+  'security.too_many_attempts':
+      'Too many failed attempts. Please wait {seconds}s before trying again.',
 
   // Main menu messages
   'main_menu_title': 'MAIN MENU',
@@ -301,8 +308,15 @@ const Map<String, String> spanishMessages = {
   'common.close': 'Cerrar',
   'common.copy': 'Copiar',
   'common.copied': 'Contraseña copiada al portapapeles.',
+  'common.copied_auto_clear':
+      'Contraseña copiada al portapapeles (se borrará en 30 s).',
   'common.loading': 'Cargando...',
   'common.generate_password': 'Generar',
+
+  // Security messages
+  'security.inactivity_locked': 'La sesión se ha bloqueado por inactividad.',
+  'security.too_many_attempts':
+      'Demasiados intentos fallidos. Espera {seconds} s antes de volver a intentarlo.',
 
   // Main menu messages
   'main_menu_title': 'MENÚ PRINCIPAL',

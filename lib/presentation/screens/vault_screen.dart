@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:password_manager/config/application_dependencies.dart';
@@ -6,15 +9,17 @@ import 'package:password_manager/presentation/localization/language_manager.dart
 import 'package:password_manager/presentation/localization/message_provider.dart';
 import 'package:password_manager/presentation/screens/create_credential_screen.dart';
 import 'package:password_manager/presentation/screens/edit_credential_screen.dart';
+import 'package:password_manager/presentation/security/inactivity_monitor.dart';
+import 'package:password_manager/presentation/security/secure_clipboard_service.dart';
 import 'package:password_manager/presentation/theme/app_theme.dart';
 import 'package:password_manager/presentation/widgets/app_layout.dart';
 
 /// Main password space workspace displayed after unlocking the vault.
 ///
-/// Mirrors JavaFX's `VaultController`:
-/// - Lists saved credentials (service, username, optional notes; never shows passwords).
-/// - Supports selecting a credential to view password, edit, or delete (with confirmation).
-/// - Locks the shared `VaultSession` whenever leaving the workspace.
+/// Mirrors JavaFX's `VaultController`, enhanced with:
+/// - Automatic session lock after an inactivity timeout (default 5 minutes).
+/// - Automatic clipboard clearing (default 30 seconds) and immediate clearing
+///   when locking the vault.
 class VaultScreen extends StatefulWidget {
   /// Creates a [VaultScreen].
   const VaultScreen({
@@ -22,11 +27,15 @@ class VaultScreen extends StatefulWidget {
     required this.dependencies,
     required this.languageManager,
     required this.messageProvider,
+    this.inactivityTimeout = InactivityMonitor.defaultTimeout,
+    this.clipboardService,
   });
 
   final ApplicationDependencies dependencies;
   final LanguageManager languageManager;
   final MessageProvider messageProvider;
+  final Duration inactivityTimeout;
+  final SecureClipboardService? clipboardService;
 
   @override
   State<VaultScreen> createState() => _VaultScreenState();
@@ -37,10 +46,68 @@ class _VaultScreenState extends State<VaultScreen> {
   String? _selectedCredentialId;
   bool _isLoading = true;
 
+  late final InactivityMonitor _inactivityMonitor;
+  late final SecureClipboardService _clipboardService;
+  late final bool _ownsClipboardService;
+
   @override
   void initState() {
     super.initState();
+    _ownsClipboardService = widget.clipboardService == null;
+    _clipboardService = widget.clipboardService ?? SecureClipboardService();
+    _inactivityMonitor = InactivityMonitor(
+      timeout: widget.inactivityTimeout,
+      onTimeout: _handleInactivityTimeout,
+    )..start();
+
+    GestureBinding.instance.pointerRouter.addGlobalRoute(_handlePointerEvent);
+    HardwareKeyboard.instance.addHandler(_handleKeyEvent);
+
     _loadCredentials();
+  }
+
+  @override
+  void dispose() {
+    GestureBinding.instance.pointerRouter.removeGlobalRoute(
+      _handlePointerEvent,
+    );
+    HardwareKeyboard.instance.removeHandler(_handleKeyEvent);
+    _inactivityMonitor.dispose();
+    if (_ownsClipboardService) {
+      _clipboardService.dispose();
+    }
+    super.dispose();
+  }
+
+  void _handlePointerEvent(PointerEvent event) {
+    _inactivityMonitor.reset();
+  }
+
+  bool _handleKeyEvent(KeyEvent event) {
+    _inactivityMonitor.reset();
+    return false;
+  }
+
+  void _handleInactivityTimeout() {
+    _inactivityMonitor.stop();
+    unawaited(_clipboardService.clearIfUnchanged());
+    widget.dependencies.vaultSession.lock();
+
+    if (!mounted) {
+      return;
+    }
+
+    final ScaffoldMessengerState? messenger = ScaffoldMessenger.maybeOf(context);
+    messenger?.showSnackBar(
+      SnackBar(
+        content: Text(
+          widget.messageProvider.getMessage('security.inactivity_locked'),
+        ),
+        backgroundColor: AppTheme.navyText,
+      ),
+    );
+
+    Navigator.of(context).popUntil((Route<dynamic> route) => route.isFirst);
   }
 
   Credential? get _selectedCredential {
@@ -197,19 +264,20 @@ class _VaultScreenState extends State<VaultScreen> {
           ),
           actions: [
             OutlinedButton.icon(
+              key: const Key('vault_copy_password_button'),
               icon: const Icon(Icons.copy, size: 16),
               label: Text(messages.getMessage('common.copy')),
               onPressed: () async {
-                await Clipboard.setData(
-                  ClipboardData(text: selected.password),
-                );
+                await _clipboardService.copySensitiveText(selected.password);
                 if (!mounted) {
                   return;
                 }
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: Text(messages.getMessage('common.copied')),
-                    duration: const Duration(seconds: 2),
+                    content: Text(
+                      messages.getMessage('common.copied_auto_clear'),
+                    ),
+                    duration: const Duration(seconds: 3),
                   ),
                 );
               },
@@ -312,8 +380,14 @@ class _VaultScreenState extends State<VaultScreen> {
     }
   }
 
-  void _lockAndReturnToMainMenu() {
+  void _lockSessionAndCleanup() {
+    _inactivityMonitor.stop();
+    unawaited(_clipboardService.clearIfUnchanged());
     widget.dependencies.vaultSession.lock();
+  }
+
+  void _lockAndReturnToMainMenu() {
+    _lockSessionAndCleanup();
     Navigator.of(context).pop();
   }
 
@@ -322,7 +396,7 @@ class _VaultScreenState extends State<VaultScreen> {
     return PopScope(
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) {
-          widget.dependencies.vaultSession.lock();
+          _lockSessionAndCleanup();
         }
       },
       child: AnimatedBuilder(

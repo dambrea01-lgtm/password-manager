@@ -11,6 +11,8 @@ import 'package:password_manager/presentation/screens/create_vault_screen.dart';
 import 'package:password_manager/presentation/screens/delete_vault_screen.dart';
 import 'package:password_manager/presentation/screens/unlock_vault_screen.dart';
 import 'package:password_manager/presentation/screens/vault_screen.dart';
+import 'package:password_manager/presentation/security/inactivity_monitor.dart';
+import 'package:password_manager/presentation/security/secure_clipboard_service.dart';
 import 'package:password_manager/presentation/theme/app_theme.dart';
 import 'package:password_manager/presentation/widgets/app_layout.dart';
 
@@ -29,12 +31,16 @@ class MainScreen extends StatefulWidget {
     required this.languageManager,
     required this.messageProvider,
     this.onExit,
+    this.inactivityTimeout = InactivityMonitor.defaultTimeout,
+    this.clipboardService,
   });
 
   final ApplicationDependencies dependencies;
   final LanguageManager languageManager;
   final MessageProvider messageProvider;
   final VoidCallback? onExit;
+  final Duration inactivityTimeout;
+  final SecureClipboardService? clipboardService;
 
   @override
   State<MainScreen> createState() => _MainScreenState();
@@ -125,6 +131,8 @@ class _MainScreenState extends State<MainScreen> {
           dependencies: widget.dependencies,
           languageManager: widget.languageManager,
           messageProvider: widget.messageProvider,
+          inactivityTimeout: widget.inactivityTimeout,
+          clipboardService: widget.clipboardService,
         ),
       ),
     );

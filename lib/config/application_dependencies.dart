@@ -1,3 +1,4 @@
+import 'package:password_manager/application/services/authentication_throttler.dart';
 import 'package:password_manager/application/services/master_password_service.dart';
 import 'package:password_manager/application/services/vault_service.dart';
 import 'package:password_manager/application/services/vault_session.dart';
@@ -14,7 +15,7 @@ import 'package:password_manager/application/use_cases/update_credential.dart';
 /// across the application.
 class ApplicationDependencies {
   /// Creates an [ApplicationDependencies] container.
-  const ApplicationDependencies({
+  ApplicationDependencies({
     required this.vaultService,
     required this.vaultSession,
     required this.masterPasswordService,
@@ -23,7 +24,9 @@ class ApplicationDependencies {
     required this.findAllCredentials,
     required this.findCredentialById,
     required this.updateCredential,
-  });
+    AuthenticationThrottler? authenticationThrottler,
+  }) : authenticationThrottler =
+            authenticationThrottler ?? AuthenticationThrottler();
 
   /// Service responsible for vault creation, unlocking, and deletion.
   final VaultService vaultService;
@@ -48,4 +51,7 @@ class ApplicationDependencies {
 
   /// Use case for updating an existing credential.
   final UpdateCredential updateCredential;
+
+  /// Shared throttler enforcing progressive cooldowns on failed master password attempts.
+  final AuthenticationThrottler authenticationThrottler;
 }

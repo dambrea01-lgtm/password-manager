@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -10,7 +11,8 @@ import 'package:password_manager/presentation/widgets/password_text_field.dart';
 
 /// Screen for unlocking an existing password vault with the master password.
 ///
-/// Mirrors JavaFX's `unlock-vault-view.fxml` and `UnlockVaultController`.
+/// Mirrors JavaFX's `unlock-vault-view.fxml` and `UnlockVaultController`,
+/// enhanced with progressive cooldown throttling after repeated failed attempts.
 class UnlockVaultScreen extends StatefulWidget {
   /// Creates an [UnlockVaultScreen].
   const UnlockVaultScreen({
@@ -31,17 +33,73 @@ class UnlockVaultScreen extends StatefulWidget {
 class _UnlockVaultScreenState extends State<UnlockVaultScreen> {
   final TextEditingController _passwordController = TextEditingController();
 
+  Timer? _lockoutTimer;
   bool _isSubmitting = false;
   String? _statusMessage;
 
   @override
+  void initState() {
+    super.initState();
+    if (widget.dependencies.authenticationThrottler.isLockedOut) {
+      _startLockoutCountdown();
+    }
+  }
+
+  @override
   void dispose() {
+    _lockoutTimer?.cancel();
     _passwordController.dispose();
     super.dispose();
   }
 
+  bool get _isLockedOut =>
+      widget.dependencies.authenticationThrottler.isLockedOut;
+
+  int get _remainingLockoutSeconds {
+    final Duration remaining =
+        widget.dependencies.authenticationThrottler.remainingLockout;
+    if (remaining <= Duration.zero) {
+      return 0;
+    }
+    return (remaining.inMilliseconds / 1000).ceil();
+  }
+
+  void _startLockoutCountdown() {
+    _lockoutTimer?.cancel();
+    _lockoutTimer = Timer.periodic(const Duration(seconds: 1), (Timer timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+
+      if (!_isLockedOut) {
+        timer.cancel();
+        _lockoutTimer = null;
+        setState(() {
+          _statusMessage = null;
+        });
+      } else {
+        setState(() {});
+      }
+    });
+  }
+
+  String _lockoutMessage(MessageProvider messages) {
+    final int seconds = _remainingLockoutSeconds;
+    return messages
+        .getMessage('security.too_many_attempts')
+        .replaceAll('{seconds}', '$seconds');
+  }
+
   Future<void> _handleUnlock() async {
     final MessageProvider messages = widget.messageProvider;
+
+    if (_isLockedOut) {
+      _startLockoutCountdown();
+      setState(() {});
+      return;
+    }
+
     final String masterPassword = _passwordController.text;
 
     if (masterPassword.isEmpty) {
@@ -58,6 +116,7 @@ class _UnlockVaultScreenState extends State<UnlockVaultScreen> {
 
     try {
       await widget.dependencies.vaultService.unlockVault(masterPassword);
+      widget.dependencies.authenticationThrottler.recordSuccess();
 
       _passwordController.clear();
 
@@ -70,14 +129,26 @@ class _UnlockVaultScreenState extends State<UnlockVaultScreen> {
       if (!mounted) {
         return;
       }
-      setState(() {
-        if (error.message == 'Incorrect master password.') {
-          _statusMessage =
-              messages.getMessage('unlock_vault.incorrect_password');
+
+      if (error.message == 'Incorrect master password.') {
+        final Duration cooldown =
+            widget.dependencies.authenticationThrottler.recordFailure();
+        if (cooldown > Duration.zero) {
+          _startLockoutCountdown();
+          setState(() {
+            _statusMessage = null;
+          });
         } else {
-          _statusMessage = messages.getMessage('unlock_vault.general_error');
+          setState(() {
+            _statusMessage =
+                messages.getMessage('unlock_vault.incorrect_password');
+          });
         }
-      });
+      } else {
+        setState(() {
+          _statusMessage = messages.getMessage('unlock_vault.general_error');
+        });
+      }
     } on ArgumentError {
       if (!mounted) {
         return;
@@ -126,6 +197,9 @@ class _UnlockVaultScreenState extends State<UnlockVaultScreen> {
       animation: widget.languageManager,
       builder: (context, _) {
         final MessageProvider messages = widget.messageProvider;
+        final bool lockedOut = _isLockedOut;
+        final String? displayedStatus =
+            lockedOut ? _lockoutMessage(messages) : _statusMessage;
 
         return Scaffold(
           body: Center(
@@ -176,12 +250,11 @@ class _UnlockVaultScreenState extends State<UnlockVaultScreen> {
                           PasswordTextField(
                             key: const Key('unlock_vault_password'),
                             controller: _passwordController,
-                            labelText: '',
                             hintText: messages
                                 .getMessage('unlock_vault.password_prompt'),
                             toggleTooltip: messages
                                 .getMessage('unlock_vault.password_tooltip'),
-                            enabled: !_isSubmitting,
+                            enabled: !_isSubmitting && !lockedOut,
                             textInputAction: TextInputAction.done,
                             onChanged: (_) {
                               if (_statusMessage != null) {
@@ -191,15 +264,15 @@ class _UnlockVaultScreenState extends State<UnlockVaultScreen> {
                               }
                             },
                             onSubmitted: (_) {
-                              if (!_isSubmitting) {
+                              if (!_isSubmitting && !lockedOut) {
                                 _handleUnlock();
                               }
                             },
                           ),
-                          if (_statusMessage != null) ...[
+                          if (displayedStatus != null) ...[
                             const SizedBox(height: 14),
                             Text(
-                              _statusMessage!,
+                              displayedStatus,
                               key: const Key('unlock_vault_status'),
                               style: const TextStyle(
                                 fontSize: 13,
@@ -214,7 +287,9 @@ class _UnlockVaultScreenState extends State<UnlockVaultScreen> {
                             style: ElevatedButton.styleFrom(
                               minimumSize: const Size(double.infinity, 46),
                             ),
-                            onPressed: _isSubmitting ? null : _handleUnlock,
+                            onPressed: (_isSubmitting || lockedOut)
+                                ? null
+                                : _handleUnlock,
                             child: _isSubmitting
                                 ? const SizedBox(
                                     height: 20,

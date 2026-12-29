@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -10,10 +11,8 @@ import 'package:password_manager/presentation/widgets/password_text_field.dart';
 
 /// Screen for authenticating and permanently deleting the password vault.
 ///
-/// Mirrors JavaFX's `delete-vault-view.fxml` and `DeleteVaultController`:
-/// 1. Displays a permanent deletion warning banner inside the card.
-/// 2. Authenticates the master password before showing confirmation.
-/// 3. Immediately locks the temporary session, asks for confirmation, and deletes.
+/// Mirrors JavaFX's `delete-vault-view.fxml` and `DeleteVaultController`,
+/// enhanced with progressive cooldown throttling after repeated failed attempts.
 class DeleteVaultScreen extends StatefulWidget {
   /// Creates a [DeleteVaultScreen].
   const DeleteVaultScreen({
@@ -34,17 +33,73 @@ class DeleteVaultScreen extends StatefulWidget {
 class _DeleteVaultScreenState extends State<DeleteVaultScreen> {
   final TextEditingController _passwordController = TextEditingController();
 
+  Timer? _lockoutTimer;
   bool _isSubmitting = false;
   String? _statusMessage;
 
   @override
+  void initState() {
+    super.initState();
+    if (widget.dependencies.authenticationThrottler.isLockedOut) {
+      _startLockoutCountdown();
+    }
+  }
+
+  @override
   void dispose() {
+    _lockoutTimer?.cancel();
     _passwordController.dispose();
     super.dispose();
   }
 
+  bool get _isLockedOut =>
+      widget.dependencies.authenticationThrottler.isLockedOut;
+
+  int get _remainingLockoutSeconds {
+    final Duration remaining =
+        widget.dependencies.authenticationThrottler.remainingLockout;
+    if (remaining <= Duration.zero) {
+      return 0;
+    }
+    return (remaining.inMilliseconds / 1000).ceil();
+  }
+
+  void _startLockoutCountdown() {
+    _lockoutTimer?.cancel();
+    _lockoutTimer = Timer.periodic(const Duration(seconds: 1), (Timer timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+
+      if (!_isLockedOut) {
+        timer.cancel();
+        _lockoutTimer = null;
+        setState(() {
+          _statusMessage = null;
+        });
+      } else {
+        setState(() {});
+      }
+    });
+  }
+
+  String _lockoutMessage(MessageProvider messages) {
+    final int seconds = _remainingLockoutSeconds;
+    return messages
+        .getMessage('security.too_many_attempts')
+        .replaceAll('{seconds}', '$seconds');
+  }
+
   Future<void> _handleDeleteVault() async {
     final MessageProvider messages = widget.messageProvider;
+
+    if (_isLockedOut) {
+      _startLockoutCountdown();
+      setState(() {});
+      return;
+    }
+
     final String masterPassword = _passwordController.text;
 
     if (masterPassword.trim().isEmpty) {
@@ -63,6 +118,7 @@ class _DeleteVaultScreenState extends State<DeleteVaultScreen> {
       final session =
           await widget.dependencies.vaultService.unlockVault(masterPassword);
       session.lock();
+      widget.dependencies.authenticationThrottler.recordSuccess();
 
       if (!mounted) {
         return;
@@ -107,14 +163,26 @@ class _DeleteVaultScreenState extends State<DeleteVaultScreen> {
       if (!mounted) {
         return;
       }
-      setState(() {
-        if (error.message == 'Incorrect master password.') {
-          _statusMessage =
-              messages.getMessage('delete_vault.incorrect_password');
+
+      if (error.message == 'Incorrect master password.') {
+        final Duration cooldown =
+            widget.dependencies.authenticationThrottler.recordFailure();
+        if (cooldown > Duration.zero) {
+          _startLockoutCountdown();
+          setState(() {
+            _statusMessage = null;
+          });
         } else {
-          _statusMessage = messages.getMessage('delete_vault.general_error');
+          setState(() {
+            _statusMessage =
+                messages.getMessage('delete_vault.incorrect_password');
+          });
         }
-      });
+      } else {
+        setState(() {
+          _statusMessage = messages.getMessage('delete_vault.general_error');
+        });
+      }
     } on ArgumentError {
       if (!mounted) {
         return;
@@ -223,6 +291,9 @@ class _DeleteVaultScreenState extends State<DeleteVaultScreen> {
       animation: widget.languageManager,
       builder: (context, _) {
         final MessageProvider messages = widget.messageProvider;
+        final bool lockedOut = _isLockedOut;
+        final String? displayedStatus =
+            lockedOut ? _lockoutMessage(messages) : _statusMessage;
 
         return Scaffold(
           body: Center(
@@ -304,12 +375,11 @@ class _DeleteVaultScreenState extends State<DeleteVaultScreen> {
                     PasswordTextField(
                       key: const Key('delete_vault_password'),
                       controller: _passwordController,
-                      labelText: '',
                       hintText:
                           messages.getMessage('delete_vault.password_prompt'),
                       toggleTooltip:
                           messages.getMessage('delete_vault.password_tooltip'),
-                      enabled: !_isSubmitting,
+                      enabled: !_isSubmitting && !lockedOut,
                       textInputAction: TextInputAction.done,
                       onChanged: (_) {
                         if (_statusMessage != null) {
@@ -319,15 +389,15 @@ class _DeleteVaultScreenState extends State<DeleteVaultScreen> {
                         }
                       },
                       onSubmitted: (_) {
-                        if (!_isSubmitting) {
+                        if (!_isSubmitting && !lockedOut) {
                           _handleDeleteVault();
                         }
                       },
                     ),
-                    if (_statusMessage != null) ...[
+                    if (displayedStatus != null) ...[
                       const SizedBox(height: 14),
                       Text(
-                        _statusMessage!,
+                        displayedStatus,
                         key: const Key('delete_vault_status'),
                         style: const TextStyle(
                           fontSize: 13,
@@ -344,7 +414,9 @@ class _DeleteVaultScreenState extends State<DeleteVaultScreen> {
                           Size(double.infinity, 44),
                         ),
                       ),
-                      onPressed: _isSubmitting ? null : _handleDeleteVault,
+                      onPressed: (_isSubmitting || lockedOut)
+                          ? null
+                          : _handleDeleteVault,
                       child: _isSubmitting
                           ? const SizedBox(
                               height: 20,

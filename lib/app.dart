@@ -5,6 +5,8 @@ import 'package:password_manager/domain/entities/language.dart';
 import 'package:password_manager/presentation/localization/language_manager.dart';
 import 'package:password_manager/presentation/localization/message_provider.dart';
 import 'package:password_manager/presentation/screens/main_screen.dart';
+import 'package:password_manager/presentation/security/inactivity_monitor.dart';
+import 'package:password_manager/presentation/security/secure_clipboard_service.dart';
 import 'package:password_manager/presentation/theme/app_theme.dart';
 
 /// Root widget of the Password Manager application.
@@ -21,6 +23,8 @@ class PasswordManagerApp extends StatefulWidget {
     this.languageManager,
     this.messageProvider,
     this.onExit,
+    this.inactivityTimeout = InactivityMonitor.defaultTimeout,
+    this.clipboardService,
   });
 
   /// Optional pre-configured dependencies (used in tests or custom setups).
@@ -34,6 +38,12 @@ class PasswordManagerApp extends StatefulWidget {
 
   /// Optional callback invoked when the user presses the exit button.
   final VoidCallback? onExit;
+
+  /// Inactivity duration after which an unlocked vault session auto-locks.
+  final Duration inactivityTimeout;
+
+  /// Optional clipboard service override for automated testing.
+  final SecureClipboardService? clipboardService;
 
   @override
   State<PasswordManagerApp> createState() => _PasswordManagerAppState();
@@ -79,6 +89,8 @@ class _PasswordManagerAppState extends State<PasswordManagerApp> {
             languageManager: _languageManager,
             messageProvider: _messageProvider,
             onExit: widget.onExit,
+            inactivityTimeout: widget.inactivityTimeout,
+            clipboardService: widget.clipboardService,
           ),
         );
       },
