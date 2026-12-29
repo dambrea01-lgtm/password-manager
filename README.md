@@ -6,6 +6,8 @@ A personal information protection application focused on secure password managem
 
 The project is developed incrementally, with each version introducing new functionality and improvements while maintaining an emphasis on software engineering principles, security, and maintainability.
 
+Starting with v0.3.0, the project is transitioning from Java and JavaFX to Flutter and Dart, with the goal of establishing a multiplatform application for desktop and mobile devices.
+
 ## 🎯 Project purpose
 
 The purpose of this project is to develop an application for protecting personal information while applying software engineering principles, including:
@@ -26,8 +28,8 @@ The application is developed through versioned milestones. Each version has its 
 | Version | Status | Description | Documentation |
 |---|---|---|---|
 | **v0.1.0** | Released | Initial functional Java console application. | [English](./docs/v0.1.0/README.md) · [Español](./docs/v0.1.0/README.es.md) |
-| **v0.2.0** | Completed | JavaFX desktop application with password-space management and portable Windows packaging. | [English](./docs/v0.2.0/README.md) · [Español](./docs/v0.2.0/README.es.md) |
-| **v0.3.0** | In development | Migration to Flutter and development of a multiplatform graphical application. | Documentation pending. |
+| **v0.2.0** | Released | JavaFX desktop application with password-space management and portable Windows packaging. | [English](./docs/v0.2.0/README.md) · [Español](./docs/v0.2.0/README.es.md) |
+| **v0.3.0** | Released | Multiplatform Flutter/Dart password manager with multi-vault support, runtime security controls, encrypted backups, and Windows/Android builds. | [English](./docs/v0.3.0/README.md) · [Español](./docs/v0.3.0/README.es.md) |
 | **v0.4.0** | Planned | Encrypted image storage module. | Documentation pending. |
 | **v0.5.0** | Planned | Encrypted document storage module. | Documentation pending. |
 | **v0.6.0** | Planned | Private encrypted journal and notes module. | Documentation pending. |
@@ -80,19 +82,25 @@ For screenshots, setup instructions, technical details, and distribution informa
 
 ### v0.3.0 — Multiplatform evolution with Flutter
 
-The third development stage focuses on adapting the existing application to Flutter and Dart.
+This release completes the technological and architectural transition from Java and JavaFX to Flutter and Dart, establishing a maintainable multiplatform foundation for desktop and mobile devices while preserving the previous Java implementation under `legacy/java/`.
 
-The main objectives are:
+Implemented functionality includes:
 
-- Replace the JavaFX presentation layer with a Flutter-based interface.
-- Adapt the existing application functionality to the new architecture.
-- Preserve established business rules and security foundations wherever possible.
-- Develop a consistent graphical experience across supported platforms.
-- Prepare the architecture for future independent application modules.
+- Complete Flutter and Dart migration organized around Clean Architecture.
+- Multi-vault management with custom vault names, cryptographic isolation per vault, automatic migration from legacy single-vault files, vault renaming, optional master password rotation, and confirmed name-match force-deletion.
+- Real-time credential search (without indexing passwords), sorting, credential counters, and one-click username/password copy.
+- Configurable password generator (16–64 characters) and live password strength indicator.
+- Encrypted vault backup export and import (`.pmvault.json`) with master password authorization and native OS file pickers (accessible from both the main menu and inside an unlocked vault).
+- Runtime security protections: 5-minute inactivity auto-lock, 30-second clipboard auto-clear (and clear on lock), progressive cooldown after 3 consecutive failed master password attempts, and owner-only POSIX file permissions (`chmod 600`).
+- Live English and Spanish localization and automated unit and widget tests (`flutter test`).
+- Release builds validated for Windows desktop (`flutter build windows --release`) and Android (`flutter build apk --release`).
 
-The goal is to evolve from a Windows desktop application into a multiplatform application while maintaining a clear separation between presentation, business logic, and infrastructure.
+<details>
+<summary>More about v0.3.0</summary>
 
-Documentation for this version will be added as development progresses.
+For the migration details, architecture, security model, technology stack, build instructions, and roadmap, see the [v0.3.0 documentation](./docs/v0.3.0/README.md).
+
+</details>
 
 ## 🔮 Future modules
 
@@ -113,14 +121,17 @@ These modules represent the initial development roadmap and may evolve as the pr
 
 The project follows Clean Architecture principles to separate business rules from application services, infrastructure, and user interaction.
 
-The main architectural layers are:
+The main architectural responsibilities are:
 
 - **Domain:** Core business models, rules, and repository contracts.
 - **Application:** Application services and use cases.
 - **Infrastructure:** Persistence, cryptographic implementations, and external dependencies.
 - **Presentation:** User interface and interaction.
+- **Configuration:** Dependency creation and application initialization.
 
-The original implementation uses Java and JavaFX. Starting with v0.3.0, the presentation layer will be adapted to Flutter.
+The original implementation uses Java and JavaFX. Starting with v0.3.0, the application is being migrated to Dart and Flutter.
+
+The new architecture will adapt the existing responsibilities to the conventions of the Dart and Flutter ecosystem.
 
 The architectural goal is to keep core business logic independent of the graphical interface and facilitate the gradual integration of new modules.
 
@@ -128,17 +139,20 @@ The architectural goal is to keep core business logic independent of the graphic
 
 | Technology | Purpose |
 |---|---|
-| Java 17 | Existing application implementation |
-| JavaFX | Desktop graphical interface in v0.2.0 |
-| Flutter and Dart | Multiplatform application development in v0.3.0 |
-| Maven | Java build and dependency management |
-| JUnit 5 | Automated testing |
-| Jackson | JSON serialization and deserialization |
-| Java Cryptography APIs | Cryptographic operations in the Java implementation |
+| Dart | Main programming language for v0.3.0 |
+| Flutter | Multiplatform application framework |
+| `cryptography` | Authenticated AES-256-GCM encryption and PBKDF2-HMAC-SHA-256 in Dart |
+| `uuid` | UUID v4 unique identifier generation in Dart |
+| `file_selector` | Native OS file dialogs for encrypted backup export and import |
+| `path_provider` | Persistent platform-specific application storage on mobile devices |
+| Flutter Test | Automated unit and widget testing |
+| Pub | Dart and Flutter dependency management |
+| Java 17 / JavaFX | Legacy implementation preserved in `legacy/java/` (v0.1.0–v0.2.0) |
+| Maven / JUnit 5 / Jackson | Legacy Java build, testing, and JSON tools |
 | Git and GitHub | Version control and project hosting |
 | IntelliJ IDEA | Development environment |
 
-The technology stack will evolve as the application is adapted to Flutter.
+The technology stack will evolve as the application is migrated to Flutter.
 
 ## 🗺️ Development direction
 
@@ -146,7 +160,7 @@ The current development roadmap is:
 
 - **v0.1.0:** Establish the core password-management functionality and console workflows.
 - **v0.2.0:** Develop the JavaFX desktop application and provide portable Windows packaging.
-- **v0.3.0:** Adapt the existing application to Flutter and develop a multiplatform graphical interface.
+- **v0.3.0:** Migrate the application to Flutter and Dart, develop an adaptive multiplatform interface, and establish the new architecture.
 - **v0.4.0:** Introduce encrypted image management.
 - **v0.5.0:** Introduce encrypted document management.
 - **v0.6.0:** Introduce a private encrypted journal and notes.
@@ -162,7 +176,7 @@ Each version has its own English and Spanish README files, allowing implementati
 
 - [v0.1.0 — English](./docs/v0.1.0/README.md) · [Español](./docs/v0.1.0/README.es.md)
 - [v0.2.0 — English](./docs/v0.2.0/README.md) · [Español](./docs/v0.2.0/README.es.md)
-- v0.3.0 — Documentation pending.
+- [v0.3.0 — English](./docs/v0.3.0/README.md) · [Español](./docs/v0.3.0/README.es.md)
 
 ## ⚠️ Disclaimer
 
