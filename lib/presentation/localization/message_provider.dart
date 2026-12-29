@@ -43,6 +43,20 @@ class MessageProvider {
     return message;
   }
 
+  /// Stored name assigned to vaults automatically migrated from legacy v0.2.0.
+  static const String legacyDefaultVaultName = 'Default Vault';
+
+  /// Returns a localized display name for [storedName].
+  ///
+  /// If [storedName] matches [legacyDefaultVaultName], returns the localized
+  /// `vault.default_name` translation; otherwise returns [storedName] unchanged.
+  String getVaultDisplayName(String storedName) {
+    if (storedName == legacyDefaultVaultName) {
+      return getMessage('vault.default_name');
+    }
+    return storedName;
+  }
+
   Language get _currentLanguage {
     if (_languageManager != null) {
       return _languageManager.currentLanguage;

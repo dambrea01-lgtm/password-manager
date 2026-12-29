@@ -2,19 +2,18 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:password_manager/config/application_dependencies.dart';
+import 'package:password_manager/domain/entities/vault_profile.dart';
 import 'package:password_manager/presentation/localization/language_manager.dart';
 import 'package:password_manager/presentation/localization/message_provider.dart';
 import 'package:password_manager/presentation/theme/app_theme.dart';
 import 'package:password_manager/presentation/widgets/app_layout.dart';
 import 'package:password_manager/presentation/widgets/password_text_field.dart';
 
-/// Screen for creating a new password-protected vault.
+/// Screen for creating a new named, password-protected vault.
 ///
-/// Mirrors JavaFX's `create-vault-view.fxml` and `CreateVaultController`:
-/// - Displays live password requirement indicators delegated to `VaultService`.
-/// - Collects and confirms the master password with visibility toggles and a
-///   built-in secure password generator shortcut.
-/// - Creates and unlocks the vault, returning `true` to navigate to the vault screen.
+/// Collects a custom vault name, displays live master password requirement
+/// indicators, supports generating a compliant master password, and returns
+/// the newly created `(profile, scope)` record on success.
 class CreateVaultScreen extends StatefulWidget {
   /// Creates a [CreateVaultScreen].
   const CreateVaultScreen({
@@ -33,6 +32,7 @@ class CreateVaultScreen extends StatefulWidget {
 }
 
 class _CreateVaultScreenState extends State<CreateVaultScreen> {
+  final TextEditingController _nameController = TextEditingController();
   final TextEditingController _masterPasswordController =
       TextEditingController();
   final TextEditingController _confirmPasswordController =
@@ -42,7 +42,6 @@ class _CreateVaultScreenState extends State<CreateVaultScreen> {
   bool _isSubmitting = false;
   bool _revealGenerated = false;
   String? _statusMessage;
-  bool _statusIsSuccess = false;
 
   static const _requirements = <({String errorMessage, String translationKey})>[
     (
@@ -76,13 +75,15 @@ class _CreateVaultScreenState extends State<CreateVaultScreen> {
 
   @override
   void dispose() {
+    _nameController.dispose();
     _masterPasswordController.dispose();
     _confirmPasswordController.dispose();
     super.dispose();
   }
 
   List<String> _currentValidationErrors() {
-    return widget.dependencies.vaultService.getMasterPasswordValidationErrors(
+    return widget.dependencies.vaultManagerService
+        .getMasterPasswordValidationErrors(
       _masterPasswordController.text,
     );
   }
@@ -111,11 +112,18 @@ class _CreateVaultScreenState extends State<CreateVaultScreen> {
     setState(() {
       _failedAttempts++;
       _statusMessage = null;
-      _statusIsSuccess = false;
     });
 
+    final String vaultName = _nameController.text.trim();
     final String masterPassword = _masterPasswordController.text;
     final String confirmPassword = _confirmPasswordController.text;
+
+    if (vaultName.isEmpty) {
+      setState(() {
+        _statusMessage = messages.getMessage('create_vault.empty_name');
+      });
+      return;
+    }
 
     if (masterPassword.isEmpty || confirmPassword.isEmpty) {
       setState(() {
@@ -131,10 +139,8 @@ class _CreateVaultScreenState extends State<CreateVaultScreen> {
       return;
     }
 
-    final List<String> errors =
-        widget.dependencies.vaultService.getMasterPasswordValidationErrors(
-      masterPassword,
-    );
+    final List<String> errors = widget.dependencies.vaultManagerService
+        .getMasterPasswordValidationErrors(masterPassword);
 
     if (errors.isNotEmpty) {
       setState(() {
@@ -148,9 +154,10 @@ class _CreateVaultScreenState extends State<CreateVaultScreen> {
     });
 
     try {
-      await widget.dependencies.vaultService
-          .createPasswordProtectedVault(masterPassword);
-      await widget.dependencies.vaultService.unlockVault(masterPassword);
+      final created = await widget.dependencies.vaultManagerService.createVault(
+        name: vaultName,
+        masterPassword: masterPassword,
+      );
 
       _clearFields();
 
@@ -158,7 +165,7 @@ class _CreateVaultScreenState extends State<CreateVaultScreen> {
         return;
       }
 
-      Navigator.of(context).pop(true);
+      Navigator.of(context).pop(created);
     } on FileSystemException {
       if (!mounted) {
         return;
@@ -178,7 +185,11 @@ class _CreateVaultScreenState extends State<CreateVaultScreen> {
         return;
       }
       setState(() {
-        _statusMessage = error.message;
+        if (error.message == 'A vault with this name already exists.') {
+          _statusMessage = messages.getMessage('create_vault.duplicate_name');
+        } else {
+          _statusMessage = error.message;
+        }
       });
     } catch (_) {
       if (!mounted) {
@@ -197,13 +208,14 @@ class _CreateVaultScreenState extends State<CreateVaultScreen> {
   }
 
   void _clearFields() {
+    _nameController.clear();
     _masterPasswordController.clear();
     _confirmPasswordController.clear();
   }
 
   void _handleCancel() {
     _clearFields();
-    Navigator.of(context).pop(false);
+    Navigator.of(context).pop(null);
   }
 
   @override
@@ -236,6 +248,29 @@ class _CreateVaultScreenState extends State<CreateVaultScreen> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         mainAxisSize: MainAxisSize.min,
                         children: [
+                          Text(
+                            messages.getMessage('create_vault.vault_name'),
+                            style: const TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.bold,
+                              color: AppTheme.navyText,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          TextField(
+                            key: const Key('create_vault_name'),
+                            controller: _nameController,
+                            enabled: !_isSubmitting,
+                            maxLength: VaultProfile.maxNameLength,
+                            textInputAction: TextInputAction.next,
+                            decoration: InputDecoration(
+                              fillColor: AppTheme.surface,
+                              counterText: '',
+                              hintText: messages
+                                  .getMessage('create_vault.vault_name_prompt'),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
                           Container(
                             padding: const EdgeInsets.all(14),
                             decoration: BoxDecoration(
@@ -268,7 +303,7 @@ class _CreateVaultScreenState extends State<CreateVaultScreen> {
                               ],
                             ),
                           ),
-                          const SizedBox(height: 20),
+                          const SizedBox(height: 18),
                           Text(
                             messages.getMessage('create_vault.master_password'),
                             style: const TextStyle(
@@ -281,7 +316,6 @@ class _CreateVaultScreenState extends State<CreateVaultScreen> {
                           PasswordTextField(
                             key: const Key('create_vault_master_password'),
                             controller: _masterPasswordController,
-                            labelText: '',
                             hintText:
                                 messages.getMessage('create_vault.master_password'),
                             toggleTooltip: messages.getMessage(
@@ -317,7 +351,6 @@ class _CreateVaultScreenState extends State<CreateVaultScreen> {
                           PasswordTextField(
                             key: const Key('create_vault_confirm_password'),
                             controller: _confirmPasswordController,
-                            labelText: '',
                             hintText: messages
                                 .getMessage('create_vault.confirm_password'),
                             toggleTooltip: messages.getMessage(
@@ -337,12 +370,10 @@ class _CreateVaultScreenState extends State<CreateVaultScreen> {
                             Text(
                               _statusMessage!,
                               key: const Key('create_vault_status'),
-                              style: TextStyle(
+                              style: const TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w500,
-                                color: _statusIsSuccess
-                                    ? AppTheme.successGreen
-                                    : AppTheme.dangerRed,
+                                color: AppTheme.dangerRed,
                               ),
                             ),
                           ],

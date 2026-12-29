@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:password_manager/application/services/vault_scope.dart';
 import 'package:password_manager/config/application_dependencies.dart';
 import 'package:password_manager/domain/entities/credential.dart';
 import 'package:password_manager/presentation/localization/language_manager.dart';
@@ -17,12 +18,14 @@ class EditCredentialScreen extends StatefulWidget {
   const EditCredentialScreen({
     super.key,
     required this.credential,
+    required this.vaultScope,
     required this.dependencies,
     required this.languageManager,
     required this.messageProvider,
   });
 
   final Credential credential;
+  final VaultScope vaultScope;
   final ApplicationDependencies dependencies;
   final LanguageManager languageManager;
   final MessageProvider messageProvider;
@@ -103,7 +106,7 @@ class _EditCredentialScreenState extends State<EditCredentialScreen> {
     });
 
     try {
-      await widget.dependencies.updateCredential.execute(
+      await widget.vaultScope.updateCredential.execute(
         id: widget.credential.id,
         service: service,
         username: username,

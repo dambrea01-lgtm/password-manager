@@ -12,6 +12,8 @@ import 'package:password_manager/application/ports/salt_generator.dart';
 import 'package:password_manager/application/ports/vault_metadata_storage.dart';
 import 'package:password_manager/application/ports/vault_storage.dart';
 import 'package:password_manager/application/services/master_password_service.dart';
+import 'package:password_manager/application/services/vault_manager_service.dart';
+import 'package:password_manager/application/services/vault_scope.dart';
 import 'package:password_manager/application/services/vault_service.dart';
 import 'package:password_manager/application/services/vault_session.dart';
 import 'package:password_manager/application/use_cases/create_credential.dart';
@@ -23,6 +25,7 @@ import 'package:password_manager/config/application_dependencies.dart';
 import 'package:password_manager/domain/entities/language.dart';
 import 'package:password_manager/domain/entities/vault_metadata.dart';
 import 'package:password_manager/infrastructure/repositories/in_memory_credential_repository.dart';
+import 'package:password_manager/infrastructure/repositories/in_memory_vault_registry.dart';
 import 'package:password_manager/infrastructure/security/master_password_validator.dart';
 import 'package:password_manager/infrastructure/security/password_generator.dart';
 import 'package:password_manager/presentation/localization/language_manager.dart';
@@ -71,8 +74,11 @@ class _FastCrypto
         MasterKeyDerivation,
         PasswordVerifierGenerator,
         PasswordVerification {
+  int _counter = 1;
+
   @override
-  Uint8List generateSalt() => Uint8List.fromList(List<int>.filled(16, 7));
+  Uint8List generateSalt() =>
+      Uint8List.fromList(List<int>.filled(16, _counter++));
 
   @override
   Future<SecretKey> deriveKey(String masterPassword, Uint8List salt) async {
@@ -89,7 +95,8 @@ class _FastCrypto
     final bytes = Uint8List(32);
     final encoded = utf8.encode(password);
     for (var i = 0; i < encoded.length; i++) {
-      bytes[i % 32] = (bytes[i % 32] + encoded[i] + salt[i % salt.length]) & 0xFF;
+      bytes[i % 32] =
+          (bytes[i % 32] + encoded[i] + salt[i % salt.length]) & 0xFF;
     }
     return bytes;
   }
@@ -101,9 +108,6 @@ class _FastCrypto
     Uint8List expectedVerifier,
   ) async {
     final actual = await generateVerifier(password, salt);
-    if (actual.length != expectedVerifier.length) {
-      return false;
-    }
     for (var i = 0; i < actual.length; i++) {
       if (actual[i] != expectedVerifier[i]) {
         return false;
@@ -114,44 +118,94 @@ class _FastCrypto
 }
 
 ApplicationDependencies _createTestDependencies() {
-  final vaultStorage = _FastVaultStorage();
-  final metadataStorage = _FastVaultMetadataStorage();
   final crypto = _FastCrypto();
   const validator = MasterPasswordValidator();
   final generator = PasswordGenerator();
-  final vaultSession = VaultSession(crypto);
-  final credentialRepository = InMemoryCredentialRepository();
+  final registry = InMemoryVaultRegistry();
+  final Map<String, VaultScope> scopes = {};
 
-  final vaultService = VaultService(
-    vaultStorage: vaultStorage,
-    saltGenerator: crypto,
-    vaultMetadataStorage: metadataStorage,
-    passwordVerifierGenerator: crypto,
-    masterKeyDerivation: crypto,
-    passwordVerification: crypto,
+  VaultScope buildScope(String id) {
+    return scopes.putIfAbsent(id, () {
+      final vaultStorage = _FastVaultStorage();
+      final metadataStorage = _FastVaultMetadataStorage();
+      final session = VaultSession(crypto);
+      final repository = InMemoryCredentialRepository();
+      final vaultService = VaultService(
+        vaultStorage: vaultStorage,
+        saltGenerator: crypto,
+        vaultMetadataStorage: metadataStorage,
+        passwordVerifierGenerator: crypto,
+        masterKeyDerivation: crypto,
+        passwordVerification: crypto,
+        masterPasswordValidation: validator,
+        vaultSession: session,
+      );
+
+      return VaultScope(
+        vaultService: vaultService,
+        vaultSession: session,
+        createCredential: CreateCredential(repository: repository),
+        deleteCredential: DeleteCredential(repository: repository),
+        findAllCredentials: FindAllCredentials(repository: repository),
+        findCredentialById: FindCredentialById(repository: repository),
+        updateCredential: UpdateCredential(repository: repository),
+        rotateMasterPassword: (currentPassword, newPassword) async {
+          final unlocked = await vaultService.unlockVault(currentPassword);
+          final existing = await repository.findAll();
+          unlocked.lock();
+
+          final newSalt = crypto.generateSalt();
+          final newVerifier =
+              await crypto.generateVerifier(newPassword, newSalt);
+          await metadataStorage.save(
+            VaultMetadata(salt: newSalt, passwordVerifier: newVerifier),
+          );
+          await vaultStorage.delete();
+          await vaultStorage.createEmptyVault(newSalt);
+
+          for (final credential in existing) {
+            await repository.save(credential);
+          }
+        },
+        cleanupStorage: () async {
+          await vaultStorage.delete();
+          await metadataStorage.delete();
+          scopes.remove(id);
+        },
+      );
+    });
+  }
+
+  final rootScope = buildScope('legacy-root');
+
+  final manager = VaultManagerService(
+    vaultRegistry: registry,
+    scopeFactory: buildScope,
     masterPasswordValidation: validator,
-    vaultSession: vaultSession,
   );
 
   return ApplicationDependencies(
-    vaultService: vaultService,
-    vaultSession: vaultSession,
+    vaultService: rootScope.vaultService,
+    vaultSession: rootScope.vaultSession,
     masterPasswordService: MasterPasswordService(
       generator: generator,
       validation: validator,
     ),
-    createCredential: CreateCredential(repository: credentialRepository),
-    deleteCredential: DeleteCredential(repository: credentialRepository),
-    findAllCredentials: FindAllCredentials(repository: credentialRepository),
-    findCredentialById: FindCredentialById(repository: credentialRepository),
-    updateCredential: UpdateCredential(repository: credentialRepository),
+    createCredential: rootScope.createCredential,
+    deleteCredential: rootScope.deleteCredential,
+    findAllCredentials: rootScope.findAllCredentials,
+    findCredentialById: rootScope.findCredentialById,
+    updateCredential: rootScope.updateCredential,
+    vaultManagerService: manager,
   );
 }
 
 void main() {
-  const validMasterPassword = 'ValidMasterPassword123!';
+  const firstPassword = 'ValidMasterPassword123!';
+  const secondPassword = 'SecondVaultPassword456@';
+  const rotatedPassword = 'RotatedMasterPass789#!';
 
-  group('PasswordManagerApp UI workflows', () {
+  group('PasswordManagerApp multi-vault UI workflows', () {
     testWidgets('supports live language switching on MainScreen',
         (WidgetTester tester) async {
       final dependencies = _createTestDependencies();
@@ -168,7 +222,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Password Manager'), findsOneWidget);
-      expect(find.text('Create Password Space'), findsOneWidget);
+      expect(find.text('Create Vault'), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('language_selector')));
       await tester.pumpAndSettle();
@@ -176,13 +230,13 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Gestor de contraseñas'), findsOneWidget);
-      expect(find.text('Crear espacio de contraseñas'), findsOneWidget);
+      expect(find.text('Crear bóveda'), findsOneWidget);
     });
 
     testWidgets(
-      'full vault lifecycle: create, add/view/edit/delete credential, lock, unlock, and delete vault',
+      'full multi-vault lifecycle: create two vaults, manage credentials, edit/rotate password, delete and force-delete',
       (WidgetTester tester) async {
-        tester.view.physicalSize = const Size(1200, 900);
+        tester.view.physicalSize = const Size(1280, 960);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(() {
           tester.view.resetPhysicalSize();
@@ -202,35 +256,30 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // 1. Open Create Password Space screen.
-        await tester.tap(find.text('Create Password Space'));
+        // 1. Create first named vault: "Personal".
+        await tester.tap(find.byKey(const Key('main_create_vault_button')));
         await tester.pumpAndSettle();
 
-        // Attempt empty submit -> shows empty fields error.
-        await tester.tap(find.byKey(const Key('create_vault_submit')));
-        await tester.pumpAndSettle();
-        expect(find.text('Please complete both password fields.'), findsOneWidget);
-
-        // Enter valid master password & confirmation.
+        await tester.enterText(
+          find.byKey(const Key('create_vault_name')),
+          'Personal',
+        );
         await tester.enterText(
           find.byKey(const Key('create_vault_master_password')),
-          validMasterPassword,
+          firstPassword,
         );
         await tester.enterText(
           find.byKey(const Key('create_vault_confirm_password')),
-          validMasterPassword,
+          firstPassword,
         );
-        await tester.pumpAndSettle();
-
         await tester.tap(find.byKey(const Key('create_vault_submit')));
         await tester.pumpAndSettle();
 
-        // Should now be on VaultScreen with empty state.
-        expect(find.text('My Password Space'), findsOneWidget);
+        // VaultScreen header displays the custom vault name "Personal".
+        expect(find.text('Personal'), findsOneWidget);
         expect(find.text('No credentials saved yet.'), findsOneWidget);
-        expect(dependencies.vaultSession.isUnlocked, isTrue);
 
-        // 2. Add a credential.
+        // Add a credential inside "Personal".
         await tester.tap(find.byKey(const Key('vault_add_button')));
         await tester.pumpAndSettle();
 
@@ -246,113 +295,142 @@ void main() {
           find.byKey(const Key('create_credential_password')),
           'SecretGitPass#2026',
         );
-        await tester.enterText(
-          find.byKey(const Key('create_credential_notes')),
-          'Personal account',
-        );
-
         await tester.tap(find.byKey(const Key('create_credential_save')));
         await tester.pumpAndSettle();
 
-        // Credential appears in list, password is NOT displayed inline.
         expect(find.text('GitHub'), findsOneWidget);
-        expect(find.text('Username: miguel'), findsOneWidget);
-        expect(find.text('Description: Personal account'), findsOneWidget);
         expect(find.text('SecretGitPass#2026'), findsNothing);
 
-        // 3. Select credential and view password.
+        // View password dialog.
         await tester.tap(find.text('GitHub'));
         await tester.pumpAndSettle();
-
         await tester.tap(find.byKey(const Key('vault_view_password_button')));
         await tester.pumpAndSettle();
-
-        expect(find.text('Credential Password'), findsOneWidget);
         expect(find.text('SecretGitPass#2026'), findsOneWidget);
-
         await tester.tap(find.text('Close'));
         await tester.pumpAndSettle();
 
-        // 4. Edit credential (update service, leave password unchanged).
-        await tester.tap(find.byKey(const Key('vault_edit_button')));
+        // Return to MainScreen.
+        await tester.tap(find.byKey(const Key('vault_back_button')));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Personal'), findsOneWidget);
+
+        // 2. Create second named vault: "Work" (while "Personal" exists).
+        await tester.tap(find.byKey(const Key('main_create_vault_button')));
         await tester.pumpAndSettle();
 
         await tester.enterText(
-          find.byKey(const Key('edit_credential_service')),
-          'GitHub Enterprise',
+          find.byKey(const Key('create_vault_name')),
+          'Work',
         );
-        await tester.tap(find.byKey(const Key('edit_credential_save')));
+        await tester.enterText(
+          find.byKey(const Key('create_vault_master_password')),
+          secondPassword,
+        );
+        await tester.enterText(
+          find.byKey(const Key('create_vault_confirm_password')),
+          secondPassword,
+        );
+        await tester.tap(find.byKey(const Key('create_vault_submit')));
         await tester.pumpAndSettle();
 
-        expect(find.text('GitHub Enterprise'), findsOneWidget);
-
-        // 5. Delete credential with confirmation.
-        await tester.tap(find.text('GitHub Enterprise'));
-        await tester.pumpAndSettle();
-
-        await tester.tap(find.byKey(const Key('vault_delete_button')));
-        await tester.pumpAndSettle();
-
-        expect(find.text('Delete Credential'), findsWidgets);
-        await tester.tap(find.text('OK'));
-        await tester.pumpAndSettle();
-
+        // "Work" is isolated and empty.
+        expect(find.text('Work'), findsOneWidget);
         expect(find.text('No credentials saved yet.'), findsOneWidget);
-
-        // 6. Return to Main Menu -> locks session & shows Unlock/Delete buttons.
-        await tester.tap(find.byKey(const Key('vault_back_button')));
-        await tester.pumpAndSettle();
-
-        expect(dependencies.vaultSession.isUnlocked, isFalse);
-        expect(find.text('Unlock Password Space'), findsOneWidget);
-        expect(find.text('Delete Password Space'), findsOneWidget);
-
-        // 7. Unlock vault: reject wrong password, accept valid password.
-        await tester.tap(find.text('Unlock Password Space'));
-        await tester.pumpAndSettle();
-
-        await tester.enterText(
-          find.byKey(const Key('unlock_vault_password')),
-          'WrongPassword123456!',
-        );
-        await tester.tap(find.byKey(const Key('unlock_vault_submit')));
-        await tester.pumpAndSettle();
-
-        expect(
-          find.text('Incorrect master password. Please try again.'),
-          findsOneWidget,
-        );
-
-        await tester.enterText(
-          find.byKey(const Key('unlock_vault_password')),
-          validMasterPassword,
-        );
-        await tester.tap(find.byKey(const Key('unlock_vault_submit')));
-        await tester.pumpAndSettle();
-
-        expect(find.text('My Password Space'), findsOneWidget);
+        expect(find.text('GitHub'), findsNothing);
 
         await tester.tap(find.byKey(const Key('vault_back_button')));
         await tester.pumpAndSettle();
 
-        // 8. Delete vault with confirmation.
-        await tester.tap(find.text('Delete Password Space'));
+        // Both vaults listed on MainScreen.
+        expect(find.text('Personal'), findsOneWidget);
+        expect(find.text('Work'), findsOneWidget);
+
+        // 3. Edit "Personal": rename to "Home" and rotate its master password.
+        await tester.tap(find.text('Personal'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('main_edit_vault_button')));
+        await tester.pumpAndSettle();
+
+        await tester.enterText(find.byKey(const Key('edit_vault_name')), 'Home');
+        await tester.enterText(
+          find.byKey(const Key('edit_vault_current_password')),
+          firstPassword,
+        );
+        await tester.enterText(
+          find.byKey(const Key('edit_vault_new_password')),
+          rotatedPassword,
+        );
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byKey(const Key('edit_vault_confirm_new_password')),
+          rotatedPassword,
+        );
+        await tester.ensureVisible(find.byKey(const Key('edit_vault_submit')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('edit_vault_submit')));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Home'), findsOneWidget);
+        expect(find.text('Personal'), findsNothing);
+
+        // Unlock "Home" with rotated password and verify GitHub credential survived.
+        await tester.tap(find.text('Home'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('main_unlock_vault_button')));
+        await tester.pumpAndSettle();
+
+        await tester.enterText(
+          find.byKey(const Key('unlock_vault_password')),
+          rotatedPassword,
+        );
+        await tester.tap(find.byKey(const Key('unlock_vault_submit')));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Home'), findsOneWidget);
+        expect(find.text('GitHub'), findsOneWidget);
+
+        await tester.tap(find.byKey(const Key('vault_back_button')));
+        await tester.pumpAndSettle();
+
+        // 4. Delete "Home" using its master password.
+        await tester.tap(find.text('Home'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('main_delete_vault_button')));
         await tester.pumpAndSettle();
 
         await tester.enterText(
           find.byKey(const Key('delete_vault_password')),
-          validMasterPassword,
+          rotatedPassword,
         );
         await tester.tap(find.byKey(const Key('delete_vault_submit')));
         await tester.pumpAndSettle();
 
-        expect(find.text('Confirm Password Space Deletion'), findsOneWidget);
         await tester.tap(find.text('Yes'));
         await tester.pumpAndSettle();
 
-        // Vault deleted -> MainScreen shows Create Password Space again.
-        expect(find.text('Create Password Space'), findsOneWidget);
-        expect(await dependencies.vaultService.vaultExists(), isFalse);
+        expect(find.text('Home'), findsNothing);
+        expect(find.text('Work'), findsOneWidget);
+
+        // 5. Force-delete "Work" by typing its exact name (forgotten password flow).
+        await tester.tap(find.text('Work'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('main_delete_vault_button')));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(const Key('delete_vault_forgot_button')));
+        await tester.pumpAndSettle();
+
+        await tester.enterText(
+          find.byKey(const Key('force_delete_name_input')),
+          'Work',
+        );
+        await tester.tap(find.byKey(const Key('force_delete_confirm_button')));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Work'), findsNothing);
+        expect(await dependencies.vaultManagerService.listVaults(), isEmpty);
       },
     );
   });

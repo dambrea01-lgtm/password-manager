@@ -3,12 +3,15 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:password_manager/application/services/vault_scope.dart';
 import 'package:password_manager/config/application_dependencies.dart';
 import 'package:password_manager/domain/entities/language.dart';
+import 'package:password_manager/domain/entities/vault_profile.dart';
 import 'package:password_manager/presentation/localization/language_manager.dart';
 import 'package:password_manager/presentation/localization/message_provider.dart';
 import 'package:password_manager/presentation/screens/create_vault_screen.dart';
 import 'package:password_manager/presentation/screens/delete_vault_screen.dart';
+import 'package:password_manager/presentation/screens/edit_vault_screen.dart';
 import 'package:password_manager/presentation/screens/unlock_vault_screen.dart';
 import 'package:password_manager/presentation/screens/vault_screen.dart';
 import 'package:password_manager/presentation/security/inactivity_monitor.dart';
@@ -16,13 +19,11 @@ import 'package:password_manager/presentation/security/secure_clipboard_service.
 import 'package:password_manager/presentation/theme/app_theme.dart';
 import 'package:password_manager/presentation/widgets/app_layout.dart';
 
-/// Main welcome screen of the Password Manager application.
+/// Main welcome screen supporting multiple named password vaults.
 ///
-/// Mirrors the JavaFX v0.2.0 `main-view.fxml` layout and `MainController`:
-/// - Top header bar with live language selector (English / Español).
-/// - Centered welcome card featuring the orange accent indicator, title,
-///   subtitle, fingerprint logo, vault status, and primary/destructive/exit actions.
-/// - Bottom footer displaying the application version.
+/// Allows creating new vaults at any time, selecting any existing vault to
+/// open, edit (rename or change master password), or delete, and switching
+/// application language live.
 class MainScreen extends StatefulWidget {
   /// Creates a [MainScreen].
   const MainScreen({
@@ -47,36 +48,67 @@ class MainScreen extends StatefulWidget {
 }
 
 class _MainScreenState extends State<MainScreen> {
-  bool? _vaultExists;
+  List<VaultProfile>? _vaults;
+  String? _selectedVaultId;
 
   @override
   void initState() {
     super.initState();
-    _refreshVaultStatus();
+    _refreshVaults();
   }
 
-  Future<void> _refreshVaultStatus() async {
+  VaultProfile? get _selectedVault {
+    final List<VaultProfile>? vaults = _vaults;
+    final String? id = _selectedVaultId;
+    if (vaults == null || id == null) {
+      return null;
+    }
+
+    for (final VaultProfile vault in vaults) {
+      if (vault.id == id) {
+        return vault;
+      }
+    }
+
+    return null;
+  }
+
+  Future<void> _refreshVaults({String? preferredSelectionId}) async {
     try {
-      final bool exists = await widget.dependencies.vaultService.vaultExists();
+      final List<VaultProfile> vaults =
+          await widget.dependencies.vaultManagerService.listVaults();
       if (!mounted) {
         return;
       }
+
+      String? nextSelectedId = preferredSelectionId ?? _selectedVaultId;
+      final bool selectionExists =
+          nextSelectedId != null && vaults.any((v) => v.id == nextSelectedId);
+
+      if (!selectionExists) {
+        nextSelectedId = vaults.isNotEmpty ? vaults.first.id : null;
+      }
+
       setState(() {
-        _vaultExists = exists;
+        _vaults = vaults;
+        _selectedVaultId = nextSelectedId;
       });
     } catch (_) {
       if (!mounted) {
         return;
       }
       setState(() {
-        _vaultExists = false;
+        _vaults = const [];
+        _selectedVaultId = null;
       });
     }
   }
 
   Future<void> _openCreateVault() async {
-    final bool? created = await Navigator.of(context).push<bool>(
-      MaterialPageRoute<bool>(
+    final ({VaultProfile profile, VaultScope scope})? created =
+        await Navigator.of(context)
+            .push<({VaultProfile profile, VaultScope scope})>(
+      MaterialPageRoute(
         builder: (_) => CreateVaultScreen(
           dependencies: widget.dependencies,
           languageManager: widget.languageManager,
@@ -85,17 +117,25 @@ class _MainScreenState extends State<MainScreen> {
       ),
     );
 
-    if (created == true && mounted) {
-      await _openVaultScreen();
+    if (created != null && mounted) {
+      await _openVaultScreen(created.profile, created.scope);
+      await _refreshVaults(preferredSelectionId: created.profile.id);
     } else {
-      await _refreshVaultStatus();
+      await _refreshVaults();
     }
   }
 
-  Future<void> _openUnlockVault() async {
-    final bool? unlocked = await Navigator.of(context).push<bool>(
-      MaterialPageRoute<bool>(
+  Future<void> _openUnlockVault([VaultProfile? target]) async {
+    final VaultProfile? vault = target ?? _selectedVault;
+    if (vault == null) {
+      return;
+    }
+
+    final VaultScope? unlockedScope =
+        await Navigator.of(context).push<VaultScope>(
+      MaterialPageRoute<VaultScope>(
         builder: (_) => UnlockVaultScreen(
+          vaultProfile: vault,
           dependencies: widget.dependencies,
           languageManager: widget.languageManager,
           messageProvider: widget.messageProvider,
@@ -103,17 +143,43 @@ class _MainScreenState extends State<MainScreen> {
       ),
     );
 
-    if (unlocked == true && mounted) {
-      await _openVaultScreen();
-    } else {
-      await _refreshVaultStatus();
+    if (unlockedScope != null && mounted) {
+      await _openVaultScreen(vault, unlockedScope);
     }
+
+    await _refreshVaults(preferredSelectionId: vault.id);
+  }
+
+  Future<void> _openEditVault() async {
+    final VaultProfile? vault = _selectedVault;
+    if (vault == null) {
+      return;
+    }
+
+    await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => EditVaultScreen(
+          vaultProfile: vault,
+          dependencies: widget.dependencies,
+          languageManager: widget.languageManager,
+          messageProvider: widget.messageProvider,
+        ),
+      ),
+    );
+
+    await _refreshVaults(preferredSelectionId: vault.id);
   }
 
   Future<void> _openDeleteVault() async {
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
+    final VaultProfile? vault = _selectedVault;
+    if (vault == null) {
+      return;
+    }
+
+    await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
         builder: (_) => DeleteVaultScreen(
+          vaultProfile: vault,
           dependencies: widget.dependencies,
           languageManager: widget.languageManager,
           messageProvider: widget.messageProvider,
@@ -121,13 +187,18 @@ class _MainScreenState extends State<MainScreen> {
       ),
     );
 
-    await _refreshVaultStatus();
+    await _refreshVaults();
   }
 
-  Future<void> _openVaultScreen() async {
+  Future<void> _openVaultScreen(
+    VaultProfile profile,
+    VaultScope scope,
+  ) async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
         builder: (_) => VaultScreen(
+          vaultProfile: profile,
+          vaultScope: scope,
           dependencies: widget.dependencies,
           languageManager: widget.languageManager,
           messageProvider: widget.messageProvider,
@@ -136,8 +207,6 @@ class _MainScreenState extends State<MainScreen> {
         ),
       ),
     );
-
-    await _refreshVaultStatus();
   }
 
   void _handleExit() {
@@ -146,7 +215,8 @@ class _MainScreenState extends State<MainScreen> {
       return;
     }
 
-    if (!kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
+    if (!kIsWeb &&
+        (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
       exit(0);
     }
 
@@ -159,12 +229,13 @@ class _MainScreenState extends State<MainScreen> {
       animation: widget.languageManager,
       builder: (context, _) {
         final MessageProvider messages = widget.messageProvider;
-        final bool? vaultExists = _vaultExists;
+        final List<VaultProfile>? vaults = _vaults;
+        final bool hasVaults = vaults != null && vaults.isNotEmpty;
+        final bool hasSelection = _selectedVault != null;
 
         return Scaffold(
           body: Column(
             children: [
-              // Top bar with language selector aligned right (matching JavaFX main-view).
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(
@@ -192,29 +263,29 @@ class _MainScreenState extends State<MainScreen> {
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 24,
-                      vertical: 24,
+                      vertical: 20,
                     ),
                     child: AppCard(
-                      maxWidth: 520,
+                      maxWidth: 560,
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 42,
-                        vertical: 30,
+                        horizontal: 36,
+                        vertical: 28,
                       ),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           const AccentBar(),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: 14),
                           Text(
                             messages.getMessage('main.title'),
                             textAlign: TextAlign.center,
                             style: const TextStyle(
-                              fontSize: 27,
+                              fontSize: 26,
                               fontWeight: FontWeight.bold,
                               color: AppTheme.navyText,
                             ),
                           ),
-                          const SizedBox(height: 6),
+                          const SizedBox(height: 4),
                           Text(
                             messages.getMessage('main.subtitle'),
                             textAlign: TextAlign.center,
@@ -223,41 +294,31 @@ class _MainScreenState extends State<MainScreen> {
                               color: AppTheme.secondaryText,
                             ),
                           ),
-                          const SizedBox(height: 18),
+                          const SizedBox(height: 14),
                           Image.asset(
                             'assets/images/fingerprint-logo.png',
-                            width: 125,
-                            height: 125,
+                            width: 88,
+                            height: 88,
                             fit: BoxFit.contain,
                             errorBuilder: (_, _, _) => Container(
-                              width: 100,
-                              height: 100,
+                              width: 76,
+                              height: 76,
                               decoration: BoxDecoration(
                                 color: AppTheme.secondaryBlueFill,
-                                borderRadius: BorderRadius.circular(50),
+                                borderRadius: BorderRadius.circular(38),
                               ),
                               child: const Icon(
                                 Icons.fingerprint,
                                 color: AppTheme.primaryBlue,
-                                size: 60,
+                                size: 46,
                               ),
                             ),
                           ),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: 12),
                           Text(
-                            messages.getMessage('main.welcome'),
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 21,
-                              fontWeight: FontWeight.bold,
-                              color: AppTheme.navyText,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            vaultExists == null
+                            vaults == null
                                 ? messages.getMessage('common.loading')
-                                : vaultExists
+                                : hasVaults
                                     ? messages.getMessage('main.vault_found')
                                     : messages.getMessage(
                                         'main.vault_not_found',
@@ -266,64 +327,193 @@ class _MainScreenState extends State<MainScreen> {
                             style: const TextStyle(
                               fontSize: 13.5,
                               color: AppTheme.secondaryText,
-                              height: 1.4,
+                              height: 1.35,
                             ),
                           ),
-                          const SizedBox(height: 20),
+                          const SizedBox(height: 18),
+                          if (vaults == null)
+                            const Padding(
+                              padding: EdgeInsets.symmetric(vertical: 16),
+                              child: CircularProgressIndicator(),
+                            )
+                          else if (hasVaults) ...[
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                messages.getMessage('main.vaults_title'),
+                                style: const TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppTheme.navyText,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            ConstrainedBox(
+                              constraints: const BoxConstraints(maxHeight: 200),
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  color: AppTheme.background,
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(color: AppTheme.border),
+                                ),
+                                child: ListView.separated(
+                                  shrinkWrap: true,
+                                  padding: const EdgeInsets.all(6),
+                                  itemCount: vaults.length,
+                                  separatorBuilder: (_, _) =>
+                                      const SizedBox(height: 4),
+                                  itemBuilder: (context, index) {
+                                    final VaultProfile vault = vaults[index];
+                                    final bool isSelected =
+                                        vault.id == _selectedVaultId;
+
+                                    return Material(
+                                      color: isSelected
+                                          ? AppTheme.secondaryBlueFill
+                                          : AppTheme.surface,
+                                      borderRadius: BorderRadius.circular(8),
+                                      child: InkWell(
+                                        key: Key('vault_item_${vault.id}'),
+                                        borderRadius: BorderRadius.circular(8),
+                                        onTap: () {
+                                          setState(() {
+                                            _selectedVaultId = vault.id;
+                                          });
+                                        },
+                                        child: Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 14,
+                                            vertical: 12,
+                                          ),
+                                          child: Row(
+                                            children: [
+                                              Icon(
+                                                Icons.lock_outline,
+                                                size: 19,
+                                                color: isSelected
+                                                    ? AppTheme
+                                                        .selectedOrangeText
+                                                    : AppTheme.primaryBlue,
+                                              ),
+                                              const SizedBox(width: 12),
+                                              Expanded(
+                                                child: Text(
+                                                  messages.getVaultDisplayName(
+                                                    vault.name,
+                                                  ),
+                                                  style: TextStyle(
+                                                    fontSize: 15,
+                                                    fontWeight: FontWeight.w600,
+                                                    color: isSelected
+                                                        ? AppTheme
+                                                            .selectedOrangeText
+                                                        : AppTheme.navyText,
+                                                  ),
+                                                ),
+                                              ),
+                                              if (isSelected)
+                                                const Icon(
+                                                  Icons.check_circle_outline,
+                                                  size: 18,
+                                                  color: AppTheme
+                                                      .selectedOrangeText,
+                                                ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            Wrap(
+                              alignment: WrapAlignment.center,
+                              spacing: 10,
+                              runSpacing: 10,
+                              children: [
+                                ElevatedButton.icon(
+                                  key: const Key('main_unlock_vault_button'),
+                                  onPressed: hasSelection
+                                      ? () => _openUnlockVault()
+                                      : null,
+                                  icon: const Icon(
+                                    Icons.lock_open_outlined,
+                                    size: 18,
+                                  ),
+                                  label: Text(
+                                    messages.getMessage('main.unlock_button'),
+                                  ),
+                                ),
+                                OutlinedButton.icon(
+                                  key: const Key('main_edit_vault_button'),
+                                  onPressed:
+                                      hasSelection ? _openEditVault : null,
+                                  icon: const Icon(
+                                    Icons.edit_outlined,
+                                    size: 18,
+                                  ),
+                                  label: Text(
+                                    messages.getMessage('main.edit_button'),
+                                  ),
+                                ),
+                                OutlinedButton.icon(
+                                  key: const Key('main_delete_vault_button'),
+                                  style: AppTheme.dangerButtonStyle(),
+                                  onPressed:
+                                      hasSelection ? _openDeleteVault : null,
+                                  icon: const Icon(
+                                    Icons.delete_outline,
+                                    size: 18,
+                                  ),
+                                  label: Text(
+                                    messages.getMessage('main.delete_button'),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 14),
+                          ],
                           ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 300),
+                            constraints: const BoxConstraints(maxWidth: 320),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                if (vaultExists == null)
-                                  const Padding(
-                                    padding: EdgeInsets.symmetric(vertical: 12),
-                                    child: Center(
-                                      child: CircularProgressIndicator(),
+                                if (hasVaults)
+                                  OutlinedButton.icon(
+                                    key: const Key('main_create_vault_button'),
+                                    onPressed: _openCreateVault,
+                                    style: OutlinedButton.styleFrom(
+                                      minimumSize:
+                                          const Size(double.infinity, 44),
+                                    ),
+                                    icon: const Icon(Icons.add, size: 18),
+                                    label: Text(
+                                      messages.getMessage('main.create_button'),
                                     ),
                                   )
-                                else if (!vaultExists)
-                                  ElevatedButton(
+                                else if (vaults != null)
+                                  ElevatedButton.icon(
+                                    key: const Key('main_create_vault_button'),
                                     onPressed: _openCreateVault,
                                     style: ElevatedButton.styleFrom(
                                       minimumSize:
                                           const Size(double.infinity, 46),
                                     ),
-                                    child: Text(
+                                    icon: const Icon(Icons.add, size: 18),
+                                    label: Text(
                                       messages.getMessage('main.create_button'),
                                     ),
-                                  )
-                                else ...[
-                                  ElevatedButton(
-                                    onPressed: _openUnlockVault,
-                                    style: ElevatedButton.styleFrom(
-                                      minimumSize:
-                                          const Size(double.infinity, 46),
-                                    ),
-                                    child: Text(
-                                      messages.getMessage('main.unlock_button'),
-                                    ),
                                   ),
-                                  const SizedBox(height: 12),
-                                  OutlinedButton(
-                                    style: AppTheme.dangerButtonStyle().copyWith(
-                                      minimumSize: const WidgetStatePropertyAll(
-                                        Size(double.infinity, 46),
-                                      ),
-                                    ),
-                                    onPressed: _openDeleteVault,
-                                    child: Text(
-                                      messages.getMessage('main.delete_button'),
-                                    ),
-                                  ),
-                                ],
-                                const SizedBox(height: 12),
+                                const SizedBox(height: 10),
                                 OutlinedButton(
                                   key: const Key('main_exit_button'),
                                   onPressed: _handleExit,
                                   style: OutlinedButton.styleFrom(
                                     minimumSize:
-                                        const Size(double.infinity, 46),
+                                        const Size(double.infinity, 42),
                                     backgroundColor: const Color(0xFFEBEFF5),
                                     foregroundColor: AppTheme.navyText,
                                     side: const BorderSide(

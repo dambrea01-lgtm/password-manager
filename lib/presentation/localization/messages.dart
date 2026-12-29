@@ -36,22 +36,26 @@ const Map<String, String> englishMessages = {
   'main.title': 'Password Manager',
   'main.subtitle': 'Securely manage your passwords and credentials.',
   'main.welcome': 'Welcome to Password Manager',
-  'main.create_button': 'Create Password Space',
-  'main.unlock_button': 'Unlock Password Space',
-  'main.delete_button': 'Delete Password Space',
+  'main.vaults_title': 'Your Vaults',
+  'main.create_button': 'Create Vault',
+  'main.unlock_button': 'Open Vault',
+  'main.edit_button': 'Edit Vault',
+  'main.delete_button': 'Delete Vault',
   'main.language_prompt': 'Language',
-  'main.vault_found':
-      'An existing password space was found. Unlock it to continue.',
-  'main.vault_not_found':
-      'No password space found. Create a new password space to get started.',
+  'main.vault_found': 'Select a vault to open, edit, or delete, or create a new one.',
+  'main.vault_not_found': 'No vaults found. Create a new vault to get started.',
   'main.footer': 'Password Manager  |  v0.3.0',
 
-  // Create password space screen messages
-  'create_vault.title': 'Password Space Creation',
+  // Create vault screen messages
+  'create_vault.title': 'Create New Vault',
   'create_vault.description':
-      'Choose a master password to protect your password space.',
+      'Choose a name and a strong master password to protect your vault.',
+  'create_vault.vault_name': 'Vault Name',
+  'create_vault.vault_name_prompt': 'e.g. Personal, Work, Family',
+  'create_vault.empty_name': 'Please enter a name for the vault.',
+  'create_vault.duplicate_name': 'A vault with this name already exists.',
   'create_vault.requirements_title': 'PASSWORD REQUIREMENTS',
-  'create_vault.create_button': 'Create Password Space',
+  'create_vault.create_button': 'Create Vault',
   'create_vault.cancel_button': 'Cancel',
   'create_vault.master_password': 'Master Password',
   'create_vault.confirm_password': 'Confirm Master Password',
@@ -67,28 +71,49 @@ const Map<String, String> englishMessages = {
       'No whitespace at the beginning or end',
   'create_vault.empty_fields': 'Please complete both password fields.',
   'create_vault.password_mismatch': 'The passwords do not match.',
-  'create_vault.success': 'Password space created successfully.',
+  'create_vault.success': 'Vault created successfully.',
   'create_vault.service_error': 'Application service is not initialized.',
   'create_vault.persistence_error':
-      'Unable to create the password space. Please try again.',
+      'Unable to create the vault. Please try again.',
 
-  // Unlock password space screen messages
-  'unlock_vault.title': 'Open Password Space',
+  // Edit vault screen messages
+  'edit_vault.title': 'Edit Vault',
+  'edit_vault.description':
+      'Authenticate with your current master password to rename the vault or change its master password.',
+  'edit_vault.current_password': 'Current Master Password',
+  'edit_vault.current_password_prompt': 'Enter current master password',
+  'edit_vault.new_password': 'New Master Password (optional)',
+  'edit_vault.new_password_prompt': 'Leave blank to keep the current password',
+  'edit_vault.confirm_new_password': 'Confirm New Master Password',
+  'edit_vault.confirm_new_password_prompt': 'Confirm the new master password',
+  'edit_vault.save_button': 'Save Changes',
+  'edit_vault.cancel_button': 'Cancel',
+  'edit_vault.empty_current_password':
+      'Please enter your current master password.',
+  'edit_vault.incorrect_password':
+      'Incorrect master password. Please try again.',
+  'edit_vault.password_mismatch': 'The new passwords do not match.',
+  'edit_vault.success': 'Vault updated successfully.',
+  'edit_vault.persistence_error':
+      'Unable to update the vault. Please try again.',
+
+  // Unlock vault screen messages
+  'unlock_vault.title': 'Open Vault',
   'unlock_vault.description': 'Enter your master password to continue.',
   'unlock_vault.master_password': 'Master Password',
   'unlock_vault.password_prompt': 'Enter your master password',
   'unlock_vault.password_tooltip': 'Show or hide master password.',
-  'unlock_vault.unlock_button': 'Unlock Password Space',
+  'unlock_vault.unlock_button': 'Unlock Vault',
   'unlock_vault.cancel_button': 'Back to Main Menu',
   'unlock_vault.incorrect_password':
       'Incorrect master password. Please try again.',
   'unlock_vault.empty_password': 'Please enter your master password.',
   'unlock_vault.service_error': 'Application service is not initialized.',
   'unlock_vault.persistence_error':
-      'Unable to open the password space. Please try again.',
+      'Unable to open the vault. Please try again.',
   'unlock_vault.general_error':
       'An unexpected error occurred. Please try again.',
-  'unlock_vault.success': 'Password space opened successfully.',
+  'unlock_vault.success': 'Vault opened successfully.',
 
   // Password space menu messages
   'password_space_menu_title': 'PASSWORD SPACE MENU',
@@ -205,13 +230,13 @@ const Map<String, String> englishMessages = {
   'vault_deleted':
       'Your password space has been deleted successfully. You can create a new one whenever you want.',
 
-  // Delete password space screen messages
-  'delete_vault.title': 'Delete Password Space',
+  // Delete vault screen messages
+  'delete_vault.title': 'Delete Vault',
   'delete_vault.description':
-      'Enter your master password to permanently delete your password space.',
+      'Enter your master password to permanently delete this vault.',
   'delete_vault.password_prompt': 'Enter your master password',
   'delete_vault.password_tooltip': 'Show or hide master password.',
-  'delete_vault.delete_button': 'Delete Password Space',
+  'delete_vault.delete_button': 'Delete Vault',
   'delete_vault.cancel_button': 'Back to Main Menu',
   'delete_vault.empty_password': 'Please enter your master password.',
   'delete_vault.incorrect_password':
@@ -219,20 +244,29 @@ const Map<String, String> englishMessages = {
   'delete_vault.general_error':
       'An unexpected error occurred. Please try again.',
   'delete_vault.persistence_error':
-      'Unable to delete the password space. Please try again.',
+      'Unable to delete the vault. Please try again.',
   'delete_vault.service_error': 'Application service is not initialized.',
-  'delete_vault.success': 'Password space deleted successfully.',
-  'delete_vault.confirmation_title': 'Confirm Password Space Deletion',
+  'delete_vault.success': 'Vault deleted successfully.',
+  'delete_vault.confirmation_title': 'Confirm Vault Deletion',
   'delete_vault.confirmation_header': 'Permanent deletion warning',
   'delete_vault.confirmation_message':
-      'Are you sure you want to permanently delete your entire password space and all your saved passwords?',
+      'Are you sure you want to permanently delete this vault and all its saved passwords?',
   'delete_vault.confirmation_yes': 'Yes',
   'delete_vault.confirmation_no': 'No',
   'delete_vault.warning_title': 'Permanent deletion',
   'delete_vault.warning_description':
       'This operation cannot be undone. Make sure you understand the consequences before continuing.',
+  'delete_vault.forgot_password_button':
+      'Forgot master password? Delete by confirming vault name',
+  'delete_vault.force_title': 'Delete Vault Without Password',
+  'delete_vault.force_message':
+      'If you forgot your master password, type the exact vault name "{name}" to permanently delete it and all its credentials.',
+  'delete_vault.force_input_hint': 'Type exact vault name',
+  'delete_vault.force_name_mismatch':
+      'The entered name does not match the vault name.',
 
   // Password space screen messages
+  'vault.default_name': 'Default Vault',
   'vault.title': 'My Password Space',
   'vault.credentials_title': 'Saved Credentials',
   'vault.empty_message': 'No credentials saved yet.',
@@ -331,22 +365,28 @@ const Map<String, String> spanishMessages = {
   'main.subtitle':
       'Gestiona tus contraseñas y credenciales de forma segura.',
   'main.welcome': 'Bienvenido a Gestor de contraseñas',
-  'main.create_button': 'Crear espacio de contraseñas',
-  'main.unlock_button': 'Abrir espacio de contraseñas',
-  'main.delete_button': 'Eliminar espacio de contraseñas',
+  'main.vaults_title': 'Tus bóvedas',
+  'main.create_button': 'Crear bóveda',
+  'main.unlock_button': 'Abrir bóveda',
+  'main.edit_button': 'Editar bóveda',
+  'main.delete_button': 'Eliminar bóveda',
   'main.language_prompt': 'Idioma',
   'main.vault_found':
-      'Se ha encontrado un espacio de contraseñas. Desbloquéalo para continuar.',
+      'Selecciona una bóveda para abrirla, editarla o eliminarla, o crea una nueva.',
   'main.vault_not_found':
-      'No se ha encontrado ningún espacio de contraseñas. Crea uno nuevo para comenzar.',
+      'No hay ninguna bóveda creada. Crea una nueva bóveda para comenzar.',
   'main.footer': 'Gestor de contraseñas  |  v0.3.0',
 
-  // Create password space screen messages
-  'create_vault.title': 'Creación de espacio de contraseñas',
+  // Create vault screen messages
+  'create_vault.title': 'Crear nueva bóveda',
   'create_vault.description':
-      'Elige una contraseña maestra para proteger tu espacio de contraseñas.',
+      'Elige un nombre y una contraseña maestra segura para proteger tu bóveda.',
+  'create_vault.vault_name': 'Nombre de la bóveda',
+  'create_vault.vault_name_prompt': 'Ej. Personal, Trabajo, Familia',
+  'create_vault.empty_name': 'Introduce un nombre para la bóveda.',
+  'create_vault.duplicate_name': 'Ya existe una bóveda con ese nombre.',
   'create_vault.requirements_title': 'REQUISITOS DE CONTRASEÑA',
-  'create_vault.create_button': 'Crear espacio de contraseñas',
+  'create_vault.create_button': 'Crear bóveda',
   'create_vault.cancel_button': 'Cancelar',
   'create_vault.master_password': 'Contraseña maestra',
   'create_vault.confirm_password': 'Confirmar contraseña maestra',
@@ -363,19 +403,42 @@ const Map<String, String> spanishMessages = {
       'Sin espacios al principio ni al final',
   'create_vault.empty_fields': 'Completa ambos campos de contraseña.',
   'create_vault.password_mismatch': 'Las contraseñas no coinciden.',
-  'create_vault.success': 'Espacio de contraseñas creado correctamente.',
+  'create_vault.success': 'Bóveda creada correctamente.',
   'create_vault.service_error':
       'El servicio de la aplicación no está inicializado.',
   'create_vault.persistence_error':
-      'No se pudo crear el espacio de contraseñas. Inténtalo de nuevo.',
+      'No se pudo crear la bóveda. Inténtalo de nuevo.',
 
-  // Unlock password space screen messages
-  'unlock_vault.title': 'Abrir espacio de contraseñas',
+  // Edit vault screen messages
+  'edit_vault.title': 'Editar bóveda',
+  'edit_vault.description':
+      'Introduce tu contraseña maestra actual para cambiar el nombre o la contraseña maestra de la bóveda.',
+  'edit_vault.current_password': 'Contraseña maestra actual',
+  'edit_vault.current_password_prompt': 'Introduce la contraseña maestra actual',
+  'edit_vault.new_password': 'Nueva contraseña maestra (opcional)',
+  'edit_vault.new_password_prompt':
+      'Déjalo vacío para conservar la contraseña actual',
+  'edit_vault.confirm_new_password': 'Confirmar nueva contraseña maestra',
+  'edit_vault.confirm_new_password_prompt':
+      'Confirma la nueva contraseña maestra',
+  'edit_vault.save_button': 'Guardar cambios',
+  'edit_vault.cancel_button': 'Cancelar',
+  'edit_vault.empty_current_password':
+      'Introduce tu contraseña maestra actual.',
+  'edit_vault.incorrect_password':
+      'Contraseña maestra incorrecta. Inténtalo de nuevo.',
+  'edit_vault.password_mismatch': 'Las nuevas contraseñas no coinciden.',
+  'edit_vault.success': 'Bóveda actualizada correctamente.',
+  'edit_vault.persistence_error':
+      'No se pudo actualizar la bóveda. Inténtalo de nuevo.',
+
+  // Unlock vault screen messages
+  'unlock_vault.title': 'Abrir bóveda',
   'unlock_vault.description': 'Introduce tu contraseña maestra para continuar.',
   'unlock_vault.master_password': 'Contraseña maestra',
   'unlock_vault.password_prompt': 'Introduce tu contraseña maestra',
   'unlock_vault.password_tooltip': 'Mostrar u ocultar la contraseña maestra.',
-  'unlock_vault.unlock_button': 'Abrir espacio de contraseñas',
+  'unlock_vault.unlock_button': 'Abrir bóveda',
   'unlock_vault.cancel_button': 'Volver al menú principal',
   'unlock_vault.incorrect_password':
       'Contraseña maestra incorrecta. Inténtalo de nuevo.',
@@ -383,10 +446,10 @@ const Map<String, String> spanishMessages = {
   'unlock_vault.service_error':
       'El servicio de la aplicación no está inicializado.',
   'unlock_vault.persistence_error':
-      'No se pudo abrir el espacio de contraseñas. Inténtalo de nuevo.',
+      'No se pudo abrir la bóveda. Inténtalo de nuevo.',
   'unlock_vault.general_error':
       'Se ha producido un error inesperado. Inténtalo de nuevo.',
-  'unlock_vault.success': 'Espacio de contraseñas abierto correctamente.',
+  'unlock_vault.success': 'Bóveda abierta correctamente.',
 
   // Password space menu messages
   'password_space_menu_title': 'MENÚ DEL ESPACIO DE CONTRASEÑAS',
@@ -506,13 +569,13 @@ const Map<String, String> spanishMessages = {
   'vault_deleted':
       'Tu espacio de contraseñas se ha eliminado correctamente. Ya puedes crear otro cuando quieras.',
 
-  // Delete password space screen messages
-  'delete_vault.title': 'Eliminar espacio de contraseñas',
+  // Delete vault screen messages
+  'delete_vault.title': 'Eliminar bóveda',
   'delete_vault.description':
-      'Introduce tu contraseña maestra para eliminar permanentemente tu espacio de contraseñas.',
+      'Introduce tu contraseña maestra para eliminar permanentemente esta bóveda.',
   'delete_vault.password_prompt': 'Introduce tu contraseña maestra',
   'delete_vault.password_tooltip': 'Mostrar u ocultar la contraseña maestra.',
-  'delete_vault.delete_button': 'Eliminar espacio de contraseñas',
+  'delete_vault.delete_button': 'Eliminar bóveda',
   'delete_vault.cancel_button': 'Volver al menú principal',
   'delete_vault.empty_password': 'Introduce tu contraseña maestra.',
   'delete_vault.incorrect_password':
@@ -520,22 +583,30 @@ const Map<String, String> spanishMessages = {
   'delete_vault.general_error':
       'Se ha producido un error inesperado. Inténtalo de nuevo.',
   'delete_vault.persistence_error':
-      'No se pudo eliminar el espacio de contraseñas. Inténtalo de nuevo.',
+      'No se pudo eliminar la bóveda. Inténtalo de nuevo.',
   'delete_vault.service_error':
       'El servicio de la aplicación no está inicializado.',
-  'delete_vault.success': 'Espacio de contraseñas eliminado correctamente.',
-  'delete_vault.confirmation_title':
-      'Confirmar eliminación del espacio de contraseñas',
+  'delete_vault.success': 'Bóveda eliminada correctamente.',
+  'delete_vault.confirmation_title': 'Confirmar eliminación de la bóveda',
   'delete_vault.confirmation_header': 'Advertencia: eliminación permanente',
   'delete_vault.confirmation_message':
-      '¿Estás seguro de que quieres eliminar permanentemente todo tu espacio de contraseñas y todas las contraseñas guardadas?',
+      '¿Estás seguro de que quieres eliminar permanentemente esta bóveda y todas sus contraseñas guardadas?',
   'delete_vault.confirmation_yes': 'Sí',
   'delete_vault.confirmation_no': 'No',
   'delete_vault.warning_title': 'Eliminación permanente',
   'delete_vault.warning_description':
       'Esta operación no se puede deshacer. Asegúrate de entender las consecuencias antes de continuar.',
+  'delete_vault.forgot_password_button':
+      '¿Olvidaste la contraseña maestra? Eliminar confirmando el nombre',
+  'delete_vault.force_title': 'Eliminar bóveda sin contraseña',
+  'delete_vault.force_message':
+      'Si olvidaste tu contraseña maestra, escribe el nombre exacto de la bóveda "{name}" para eliminarla permanentemente junto con todas sus credenciales.',
+  'delete_vault.force_input_hint': 'Escribe el nombre exacto de la bóveda',
+  'delete_vault.force_name_mismatch':
+      'El nombre introducido no coincide con el nombre de la bóveda.',
 
   // Password space screen messages
+  'vault.default_name': 'Bóveda predeterminada',
   'vault.title': 'Mi espacio de contraseñas',
   'vault.credentials_title': 'Credenciales guardadas',
   'vault.empty_message': 'Todavía no hay credenciales guardadas.',

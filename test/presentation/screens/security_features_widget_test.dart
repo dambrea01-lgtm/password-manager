@@ -13,6 +13,8 @@ import 'package:password_manager/application/ports/vault_metadata_storage.dart';
 import 'package:password_manager/application/ports/vault_storage.dart';
 import 'package:password_manager/application/services/authentication_throttler.dart';
 import 'package:password_manager/application/services/master_password_service.dart';
+import 'package:password_manager/application/services/vault_manager_service.dart';
+import 'package:password_manager/application/services/vault_scope.dart';
 import 'package:password_manager/application/services/vault_service.dart';
 import 'package:password_manager/application/services/vault_session.dart';
 import 'package:password_manager/application/use_cases/create_credential.dart';
@@ -24,6 +26,7 @@ import 'package:password_manager/config/application_dependencies.dart';
 import 'package:password_manager/domain/entities/language.dart';
 import 'package:password_manager/domain/entities/vault_metadata.dart';
 import 'package:password_manager/infrastructure/repositories/in_memory_credential_repository.dart';
+import 'package:password_manager/infrastructure/repositories/in_memory_vault_registry.dart';
 import 'package:password_manager/infrastructure/security/master_password_validator.dart';
 import 'package:password_manager/infrastructure/security/password_generator.dart';
 import 'package:password_manager/presentation/localization/language_manager.dart';
@@ -91,7 +94,8 @@ class _FastCrypto
     final bytes = Uint8List(32);
     final encoded = utf8.encode(password);
     for (var i = 0; i < encoded.length; i++) {
-      bytes[i % 32] = (bytes[i % 32] + encoded[i] + salt[i % salt.length]) & 0xFF;
+      bytes[i % 32] =
+          (bytes[i % 32] + encoded[i] + salt[i % salt.length]) & 0xFF;
     }
     return bytes;
   }
@@ -112,45 +116,84 @@ class _FastCrypto
   }
 }
 
-Future<ApplicationDependencies> _createSeededDependencies({
+Future<({ApplicationDependencies dependencies, VaultScope vaultScope})>
+    _createSeededDependencies({
+  required String vaultName,
   required String masterPassword,
   AuthenticationThrottler? throttler,
 }) async {
-  final vaultStorage = _FastVaultStorage();
-  final metadataStorage = _FastVaultMetadataStorage();
   final crypto = _FastCrypto();
   const validator = MasterPasswordValidator();
   final generator = PasswordGenerator();
-  final vaultSession = VaultSession(crypto);
-  final credentialRepository = InMemoryCredentialRepository();
+  final registry = InMemoryVaultRegistry();
+  final Map<String, VaultScope> scopes = {};
 
-  final vaultService = VaultService(
-    vaultStorage: vaultStorage,
-    saltGenerator: crypto,
-    vaultMetadataStorage: metadataStorage,
-    passwordVerifierGenerator: crypto,
-    masterKeyDerivation: crypto,
-    passwordVerification: crypto,
+  VaultScope buildScope(String id) {
+    return scopes.putIfAbsent(id, () {
+      final vaultStorage = _FastVaultStorage();
+      final metadataStorage = _FastVaultMetadataStorage();
+      final session = VaultSession(crypto);
+      final repository = InMemoryCredentialRepository();
+      final vaultService = VaultService(
+        vaultStorage: vaultStorage,
+        saltGenerator: crypto,
+        vaultMetadataStorage: metadataStorage,
+        passwordVerifierGenerator: crypto,
+        masterKeyDerivation: crypto,
+        passwordVerification: crypto,
+        masterPasswordValidation: validator,
+        vaultSession: session,
+      );
+
+      return VaultScope(
+        vaultService: vaultService,
+        vaultSession: session,
+        createCredential: CreateCredential(repository: repository),
+        deleteCredential: DeleteCredential(repository: repository),
+        findAllCredentials: FindAllCredentials(repository: repository),
+        findCredentialById: FindCredentialById(repository: repository),
+        updateCredential: UpdateCredential(repository: repository),
+        rotateMasterPassword: (_, _) async {},
+        cleanupStorage: () async {
+          await vaultStorage.delete();
+          await metadataStorage.delete();
+          scopes.remove(id);
+        },
+      );
+    });
+  }
+
+  final manager = VaultManagerService(
+    vaultRegistry: registry,
+    scopeFactory: buildScope,
     masterPasswordValidation: validator,
-    vaultSession: vaultSession,
   );
 
-  await vaultService.createPasswordProtectedVault(masterPassword);
+  final created = await manager.createVault(
+    name: vaultName,
+    masterPassword: masterPassword,
+  );
+  created.scope.vaultSession.lock();
 
-  return ApplicationDependencies(
-    vaultService: vaultService,
-    vaultSession: vaultSession,
+  final rootScope = buildScope('legacy-root');
+
+  final dependencies = ApplicationDependencies(
+    vaultService: rootScope.vaultService,
+    vaultSession: rootScope.vaultSession,
     masterPasswordService: MasterPasswordService(
       generator: generator,
       validation: validator,
     ),
-    createCredential: CreateCredential(repository: credentialRepository),
-    deleteCredential: DeleteCredential(repository: credentialRepository),
-    findAllCredentials: FindAllCredentials(repository: credentialRepository),
-    findCredentialById: FindCredentialById(repository: credentialRepository),
-    updateCredential: UpdateCredential(repository: credentialRepository),
+    createCredential: rootScope.createCredential,
+    deleteCredential: rootScope.deleteCredential,
+    findAllCredentials: rootScope.findAllCredentials,
+    findCredentialById: rootScope.findCredentialById,
+    updateCredential: rootScope.updateCredential,
+    vaultManagerService: manager,
     authenticationThrottler: throttler,
   );
+
+  return (dependencies: dependencies, vaultScope: created.scope);
 }
 
 void main() {
@@ -166,7 +209,8 @@ void main() {
         tester.view.resetDevicePixelRatio();
       });
 
-      final dependencies = await _createSeededDependencies(
+      final seeded = await _createSeededDependencies(
+        vaultName: 'Personal',
         masterPassword: validPassword,
       );
       final languageManager = LanguageManager(Language.english);
@@ -174,7 +218,7 @@ void main() {
 
       await tester.pumpWidget(
         PasswordManagerApp(
-          dependencies: dependencies,
+          dependencies: seeded.dependencies,
           languageManager: languageManager,
           messageProvider: messageProvider,
           inactivityTimeout: const Duration(seconds: 2),
@@ -183,7 +227,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Unlock vault.
-      await tester.tap(find.text('Unlock Password Space'));
+      await tester.tap(find.byKey(const Key('main_unlock_vault_button')));
       await tester.pumpAndSettle();
       await tester.enterText(
         find.byKey(const Key('unlock_vault_password')),
@@ -192,16 +236,16 @@ void main() {
       await tester.tap(find.byKey(const Key('unlock_vault_submit')));
       await tester.pumpAndSettle();
 
-      expect(find.text('My Password Space'), findsOneWidget);
-      expect(dependencies.vaultSession.isUnlocked, isTrue);
+      expect(find.text('Personal'), findsOneWidget);
+      expect(seeded.vaultScope.vaultSession.isUnlocked, isTrue);
 
       // Remain idle past the inactivity timeout.
       await tester.pump(const Duration(seconds: 3));
       await tester.pumpAndSettle();
 
       // Should have locked and popped back to MainScreen.
-      expect(dependencies.vaultSession.isUnlocked, isFalse);
-      expect(find.text('Unlock Password Space'), findsOneWidget);
+      expect(seeded.vaultScope.vaultSession.isUnlocked, isFalse);
+      expect(find.byKey(const Key('main_unlock_vault_button')), findsOneWidget);
       expect(find.text('Session locked due to inactivity.'), findsOneWidget);
     });
 
@@ -214,16 +258,17 @@ void main() {
         tester.view.resetDevicePixelRatio();
       });
 
-      final dependencies = await _createSeededDependencies(
+      final seeded = await _createSeededDependencies(
+        vaultName: 'Personal',
         masterPassword: validPassword,
       );
-      await dependencies.vaultService.unlockVault(validPassword);
-      await dependencies.createCredential.execute(
+      await seeded.vaultScope.vaultService.unlockVault(validPassword);
+      await seeded.vaultScope.createCredential.execute(
         service: 'GitHub',
         username: 'dev',
         password: 'SuperSecretPassword!99',
       );
-      dependencies.vaultSession.lock();
+      seeded.vaultScope.vaultSession.lock();
 
       String fakeClipboard = '';
       final clipboardService = SecureClipboardService(
@@ -238,7 +283,7 @@ void main() {
 
       await tester.pumpWidget(
         PasswordManagerApp(
-          dependencies: dependencies,
+          dependencies: seeded.dependencies,
           languageManager: languageManager,
           messageProvider: messageProvider,
           clipboardService: clipboardService,
@@ -246,7 +291,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Unlock Password Space'));
+      await tester.tap(find.byKey(const Key('main_unlock_vault_button')));
       await tester.pumpAndSettle();
       await tester.enterText(
         find.byKey(const Key('unlock_vault_password')),
@@ -289,7 +334,8 @@ void main() {
           clock: () => now,
           cooldownSchedule: const [Duration(seconds: 2)],
         );
-        final dependencies = await _createSeededDependencies(
+        final seeded = await _createSeededDependencies(
+          vaultName: 'Personal',
           masterPassword: validPassword,
           throttler: throttler,
         );
@@ -298,14 +344,14 @@ void main() {
 
         await tester.pumpWidget(
           PasswordManagerApp(
-            dependencies: dependencies,
+            dependencies: seeded.dependencies,
             languageManager: languageManager,
             messageProvider: messageProvider,
           ),
         );
         await tester.pumpAndSettle();
 
-        await tester.tap(find.text('Unlock Password Space'));
+        await tester.tap(find.byKey(const Key('main_unlock_vault_button')));
         await tester.pumpAndSettle();
 
         // 3 consecutive wrong passwords.
@@ -343,7 +389,7 @@ void main() {
         await tester.tap(find.byKey(const Key('unlock_vault_submit')));
         await tester.pumpAndSettle();
 
-        expect(find.text('My Password Space'), findsOneWidget);
+        expect(find.text('Personal'), findsOneWidget);
         expect(throttler.failedAttempts, 0);
       },
     );

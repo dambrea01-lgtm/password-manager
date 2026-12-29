@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:password_manager/application/services/vault_scope.dart';
 import 'package:password_manager/config/application_dependencies.dart';
 import 'package:password_manager/domain/entities/credential.dart';
+import 'package:password_manager/domain/entities/vault_profile.dart';
 import 'package:password_manager/presentation/localization/language_manager.dart';
 import 'package:password_manager/presentation/localization/message_provider.dart';
 import 'package:password_manager/presentation/screens/create_credential_screen.dart';
@@ -14,16 +16,17 @@ import 'package:password_manager/presentation/security/secure_clipboard_service.
 import 'package:password_manager/presentation/theme/app_theme.dart';
 import 'package:password_manager/presentation/widgets/app_layout.dart';
 
-/// Main password space workspace displayed after unlocking the vault.
+/// Main workspace displayed after unlocking a specific named vault.
 ///
-/// Mirrors JavaFX's `VaultController`, enhanced with:
-/// - Automatic session lock after an inactivity timeout (default 5 minutes).
-/// - Automatic clipboard clearing (default 30 seconds) and immediate clearing
-///   when locking the vault.
+/// Displays the user's custom vault name as the screen title, operates strictly
+/// against the unlocked [vaultScope], auto-locks after inactivity, and clears
+/// copied passwords automatically from the clipboard.
 class VaultScreen extends StatefulWidget {
   /// Creates a [VaultScreen].
   const VaultScreen({
     super.key,
+    required this.vaultProfile,
+    required this.vaultScope,
     required this.dependencies,
     required this.languageManager,
     required this.messageProvider,
@@ -31,6 +34,8 @@ class VaultScreen extends StatefulWidget {
     this.clipboardService,
   });
 
+  final VaultProfile vaultProfile;
+  final VaultScope vaultScope;
   final ApplicationDependencies dependencies;
   final LanguageManager languageManager;
   final MessageProvider messageProvider;
@@ -91,7 +96,7 @@ class _VaultScreenState extends State<VaultScreen> {
   void _handleInactivityTimeout() {
     _inactivityMonitor.stop();
     unawaited(_clipboardService.clearIfUnchanged());
-    widget.dependencies.vaultSession.lock();
+    widget.vaultScope.vaultSession.lock();
 
     if (!mounted) {
       return;
@@ -126,7 +131,7 @@ class _VaultScreenState extends State<VaultScreen> {
   }
 
   Future<void> _loadCredentials() async {
-    if (!widget.dependencies.vaultSession.isUnlocked) {
+    if (!widget.vaultScope.vaultSession.isUnlocked) {
       if (!mounted) {
         return;
       }
@@ -144,7 +149,7 @@ class _VaultScreenState extends State<VaultScreen> {
 
     try {
       final List<Credential> credentials =
-          await widget.dependencies.findAllCredentials.execute();
+          await widget.vaultScope.findAllCredentials.execute();
 
       if (!mounted) {
         return;
@@ -176,6 +181,7 @@ class _VaultScreenState extends State<VaultScreen> {
     final bool? created = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
         builder: (_) => CreateCredentialScreen(
+          vaultScope: widget.vaultScope,
           dependencies: widget.dependencies,
           languageManager: widget.languageManager,
           messageProvider: widget.messageProvider,
@@ -198,6 +204,7 @@ class _VaultScreenState extends State<VaultScreen> {
       MaterialPageRoute<bool>(
         builder: (_) => EditCredentialScreen(
           credential: selected,
+          vaultScope: widget.vaultScope,
           dependencies: widget.dependencies,
           languageManager: widget.languageManager,
           messageProvider: widget.messageProvider,
@@ -353,7 +360,7 @@ class _VaultScreenState extends State<VaultScreen> {
     }
 
     try {
-      await widget.dependencies.deleteCredential.execute(selected.id);
+      await widget.vaultScope.deleteCredential.execute(selected.id);
       await _loadCredentials();
 
       if (!mounted) {
@@ -383,7 +390,7 @@ class _VaultScreenState extends State<VaultScreen> {
   void _lockSessionAndCleanup() {
     _inactivityMonitor.stop();
     unawaited(_clipboardService.clearIfUnchanged());
-    widget.dependencies.vaultSession.lock();
+    widget.vaultScope.vaultSession.lock();
   }
 
   void _lockAndReturnToMainMenu() {
@@ -409,7 +416,7 @@ class _VaultScreenState extends State<VaultScreen> {
             body: Column(
               children: [
                 AppScreenHeader(
-                  title: messages.getMessage('vault.title'),
+                  title: messages.getVaultDisplayName(widget.vaultProfile.name),
                   showAccentBar: true,
                 ),
                 Expanded(

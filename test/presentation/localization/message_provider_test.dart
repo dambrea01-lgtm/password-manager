@@ -53,5 +53,22 @@ void main() {
         equals(spanishMessages.keys.toSet()),
       );
     });
+
+    test('should localize legacy Default Vault name and preserve custom names',
+        () {
+      final manager = LanguageManager(Language.english);
+      final provider = MessageProvider(manager);
+
+      expect(provider.getVaultDisplayName('Default Vault'), 'Default Vault');
+      expect(provider.getVaultDisplayName('Personal'), 'Personal');
+
+      manager.setLanguage(Language.spanish);
+
+      expect(
+        provider.getVaultDisplayName('Default Vault'),
+        'Bóveda predeterminada',
+      );
+      expect(provider.getVaultDisplayName('Personal'), 'Personal');
+    });
   });
 }

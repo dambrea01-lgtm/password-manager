@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:password_manager/application/services/vault_scope.dart';
 import 'package:password_manager/config/application_dependencies.dart';
 import 'package:password_manager/presentation/localization/language_manager.dart';
 import 'package:password_manager/presentation/localization/message_provider.dart';
@@ -13,11 +14,13 @@ class CreateCredentialScreen extends StatefulWidget {
   /// Creates a [CreateCredentialScreen].
   const CreateCredentialScreen({
     super.key,
+    required this.vaultScope,
     required this.dependencies,
     required this.languageManager,
     required this.messageProvider,
   });
 
+  final VaultScope vaultScope;
   final ApplicationDependencies dependencies;
   final LanguageManager languageManager;
   final MessageProvider messageProvider;
@@ -86,7 +89,7 @@ class _CreateCredentialScreenState extends State<CreateCredentialScreen> {
     });
 
     try {
-      await widget.dependencies.createCredential.execute(
+      await widget.vaultScope.createCredential.execute(
         service: service,
         username: username,
         password: password,

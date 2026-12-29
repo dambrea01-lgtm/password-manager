@@ -2,26 +2,30 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:password_manager/application/services/vault_scope.dart';
 import 'package:password_manager/config/application_dependencies.dart';
+import 'package:password_manager/domain/entities/vault_profile.dart';
 import 'package:password_manager/presentation/localization/language_manager.dart';
 import 'package:password_manager/presentation/localization/message_provider.dart';
 import 'package:password_manager/presentation/theme/app_theme.dart';
 import 'package:password_manager/presentation/widgets/app_layout.dart';
 import 'package:password_manager/presentation/widgets/password_text_field.dart';
 
-/// Screen for unlocking an existing password vault with the master password.
+/// Screen for unlocking a selected named vault with its master password.
 ///
-/// Mirrors JavaFX's `unlock-vault-view.fxml` and `UnlockVaultController`,
-/// enhanced with progressive cooldown throttling after repeated failed attempts.
+/// Displays the selected vault's custom name, enforces progressive cooldowns
+/// on failed attempts, and returns the unlocked [VaultScope] on success.
 class UnlockVaultScreen extends StatefulWidget {
   /// Creates an [UnlockVaultScreen].
   const UnlockVaultScreen({
     super.key,
+    required this.vaultProfile,
     required this.dependencies,
     required this.languageManager,
     required this.messageProvider,
   });
 
+  final VaultProfile vaultProfile;
   final ApplicationDependencies dependencies;
   final LanguageManager languageManager;
   final MessageProvider messageProvider;
@@ -115,7 +119,11 @@ class _UnlockVaultScreenState extends State<UnlockVaultScreen> {
     });
 
     try {
-      await widget.dependencies.vaultService.unlockVault(masterPassword);
+      final VaultScope unlockedScope =
+          await widget.dependencies.vaultManagerService.unlockVault(
+        vaultId: widget.vaultProfile.id,
+        masterPassword: masterPassword,
+      );
       widget.dependencies.authenticationThrottler.recordSuccess();
 
       _passwordController.clear();
@@ -124,7 +132,7 @@ class _UnlockVaultScreenState extends State<UnlockVaultScreen> {
         return;
       }
 
-      Navigator.of(context).pop(true);
+      Navigator.of(context).pop(unlockedScope);
     } on StateError catch (error) {
       if (!mounted) {
         return;
@@ -188,7 +196,7 @@ class _UnlockVaultScreenState extends State<UnlockVaultScreen> {
 
   void _handleCancel() {
     _passwordController.clear();
-    Navigator.of(context).pop(false);
+    Navigator.of(context).pop(null);
   }
 
   @override
@@ -219,7 +227,40 @@ class _UnlockVaultScreenState extends State<UnlockVaultScreen> {
                         color: AppTheme.navyText,
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppTheme.secondaryBlueFill,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: AppTheme.secondaryBlueBorder),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.lock_outline,
+                            size: 16,
+                            color: AppTheme.primaryBlue,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            messages.getVaultDisplayName(
+                              widget.vaultProfile.name,
+                            ),
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: AppTheme.navyText,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 10),
                     Text(
                       messages.getMessage('unlock_vault.description'),
                       textAlign: TextAlign.center,
