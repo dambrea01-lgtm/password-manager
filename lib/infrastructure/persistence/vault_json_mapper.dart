@@ -177,9 +177,7 @@ class VaultJsonMapper {
         ..username = decoded['username'] as String?
         ..password = decoded['password'] as String?
         ..notes = decoded['notes'] as String?
-        ..createdAt = decoded['createdAt'] == null
-            ? null
-            : DateTime.parse(decoded['createdAt'] as String);
+        ..createdAt = _parseCreatedAt(decoded['createdAt']);
 
       return credentialData;
     } catch (exception) {
@@ -188,5 +186,45 @@ class VaultJsonMapper {
         exception,
       );
     }
+  }
+
+  /// Parses `createdAt` from either an ISO-8601 string or a Jackson
+  /// `JavaTimeModule` LocalDateTime array `[year, month, day, hour, minute, ...]`.
+  DateTime? _parseCreatedAt(dynamic rawValue) {
+    if (rawValue == null) {
+      return null;
+    }
+
+    if (rawValue is String) {
+      return DateTime.parse(rawValue);
+    }
+
+    if (rawValue is List && rawValue.length >= 3) {
+      final int year = (rawValue[0] as num).toInt();
+      final int month = (rawValue[1] as num).toInt();
+      final int day = (rawValue[2] as num).toInt();
+      final int hour = rawValue.length > 3 ? (rawValue[3] as num).toInt() : 0;
+      final int minute =
+          rawValue.length > 4 ? (rawValue[4] as num).toInt() : 0;
+      final int second =
+          rawValue.length > 5 ? (rawValue[5] as num).toInt() : 0;
+      final int nanos =
+          rawValue.length > 6 ? (rawValue[6] as num).toInt() : 0;
+      final int millisecond = nanos ~/ 1000000;
+      final int microsecond = (nanos % 1000000) ~/ 1000;
+
+      return DateTime(
+        year,
+        month,
+        day,
+        hour,
+        minute,
+        second,
+        millisecond,
+        microsecond,
+      );
+    }
+
+    throw const FormatException('Unsupported createdAt JSON format.');
   }
 }

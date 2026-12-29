@@ -439,6 +439,28 @@ void main() {
         );
       });
 
+      test('shouldDeserializeJacksonLocalDateTimeArrayCreatedAt', () {
+        // Arrange
+        const String json = '''
+        {
+          "id": "legacy-java-id",
+          "service": "GitHub",
+          "username": "miguel",
+          "password": "LegacyPassword123!",
+          "notes": "From Java v0.2.0",
+          "createdAt": [2026, 12, 23, 2, 27, 15, 500000000]
+        }
+        ''';
+
+        // Act
+        final CredentialData result = mapper.credentialDataFromJson(json);
+
+        // Assert
+        expect(result.id, 'legacy-java-id');
+        expect(result.service, 'GitHub');
+        expect(result.createdAt, DateTime(2026, 12, 23, 2, 27, 15, 500));
+      });
+
       test('shouldRejectMalformedJsonWhenDeserializingCredentialData', () {
         // Arrange
         const String malformedJson = '{';
