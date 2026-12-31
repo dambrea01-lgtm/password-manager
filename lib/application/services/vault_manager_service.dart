@@ -61,10 +61,14 @@ class VaultManagerService {
   Future<({VaultProfile profile, VaultScope scope})> createVault({
     required String name,
     required String masterPassword,
+    String? avatarId,
   }) async {
     await _ensureLegacyMigrated();
 
-    final VaultProfile profile = VaultProfile(name: name);
+    final VaultProfile profile = VaultProfile(
+      name: name,
+      avatarId: avatarId,
+    );
     await _ensureUniqueName(profile.name);
 
     _masterPasswordValidation.validate(masterPassword);
@@ -122,6 +126,7 @@ class VaultManagerService {
     required String currentMasterPassword,
     required String newName,
     String? newMasterPassword,
+    String? newAvatarId,
   }) async {
     await _ensureLegacyMigrated();
 
@@ -130,7 +135,10 @@ class VaultManagerService {
       throw StateError('Vault not found.');
     }
 
-    final VaultProfile updatedProfile = existing.copyWith(name: newName);
+    final VaultProfile updatedProfile = existing.copyWith(
+      name: newName,
+      avatarId: newAvatarId,
+    );
     await _ensureUniqueName(updatedProfile.name, excludeVaultId: vaultId);
 
     final bool shouldRotatePassword =

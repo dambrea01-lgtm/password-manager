@@ -90,5 +90,40 @@ void main() {
         throwsFormatException,
       );
     });
+
+    test('strips EXIF/GPS metadata when requested and preserves exact bytes when disabled',
+        () {
+      final img.Image canvas = img.Image(width: 64, height: 48);
+      for (int y = 0; y < 48; y++) {
+        for (int x = 0; x < 64; x++) {
+          canvas.setPixelRgba(x, y, 220, 120, 40, 255);
+        }
+      }
+      canvas.exif.imageIfd['Make'] = 'SecretCamera';
+      canvas.exif.gpsIfd.gpsLatitude = 40.4168;
+      canvas.exif.gpsIfd.gpsLongitude = -3.7038;
+
+      final Uint8List jpgWithExif = Uint8List.fromList(img.encodeJpg(canvas));
+      final img.Image? checkBefore = img.decodeJpg(jpgWithExif);
+      expect(checkBefore!.exif.isEmpty, isFalse);
+
+      // Stripping enabled -> EXIF/GPS removed from sanitizedBytes.
+      final PreparedVaultImage stripped = generator.prepare(
+        imageBytes: jpgWithExif,
+        fileName: 'photo.jpg',
+        stripExifMetadata: true,
+      );
+      final img.Image? checkAfter = img.decodeJpg(stripped.sanitizedBytes);
+      expect(checkAfter, isNotNull);
+      expect(checkAfter!.exif.isEmpty, isTrue);
+
+      // Stripping disabled -> original bytes preserved verbatim (required for PNG LSB).
+      final PreparedVaultImage untouched = generator.prepare(
+        imageBytes: jpgWithExif,
+        fileName: 'photo.jpg',
+        stripExifMetadata: false,
+      );
+      expect(untouched.sanitizedBytes, equals(jpgWithExif));
+    });
   });
 }

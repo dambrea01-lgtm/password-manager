@@ -274,6 +274,8 @@ void main() {
           find.byKey(const Key('create_vault_confirm_password')),
           firstPassword,
         );
+        await tester.ensureVisible(find.byKey(const Key('create_vault_submit')));
+        await tester.pumpAndSettle();
         await tester.tap(find.byKey(const Key('create_vault_submit')));
         await tester.pumpAndSettle();
 
@@ -343,6 +345,8 @@ void main() {
           find.byKey(const Key('create_vault_confirm_password')),
           secondPassword,
         );
+        await tester.ensureVisible(find.byKey(const Key('create_vault_submit')));
+        await tester.pumpAndSettle();
         await tester.tap(find.byKey(const Key('create_vault_submit')));
         await tester.pumpAndSettle();
 
@@ -362,20 +366,42 @@ void main() {
         expect(find.text('Personal'), findsOneWidget);
         expect(find.text('Work'), findsOneWidget);
 
-        // 3. Edit "Personal": rename to "Home" and rotate its master password.
+        // 3. Edit "Personal" from INSIDE the unlocked vault (footer Edit button):
+        //    rename to "Home" and rotate its master password.
         await tester.tap(find.text('Personal'));
         await tester.pumpAndSettle();
-        await tester.tap(find.byKey(const Key('main_edit_vault_button')));
+        await tester.tap(find.byKey(const Key('main_unlock_vault_button')));
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byKey(const Key('unlock_vault_password')),
+          firstPassword,
+        );
+        await tester.tap(find.byKey(const Key('unlock_vault_submit')));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(const Key('footer_edit_vault_button')));
         await tester.pumpAndSettle();
 
         await tester.enterText(find.byKey(const Key('edit_vault_name')), 'Home');
+        await tester.ensureVisible(
+          find.byKey(const Key('edit_vault_current_password')),
+        );
+        await tester.pumpAndSettle();
         await tester.enterText(
           find.byKey(const Key('edit_vault_current_password')),
           firstPassword,
         );
+        await tester.ensureVisible(
+          find.byKey(const Key('edit_vault_new_password')),
+        );
+        await tester.pumpAndSettle();
         await tester.enterText(
           find.byKey(const Key('edit_vault_new_password')),
           rotatedPassword,
+        );
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(
+          find.byKey(const Key('edit_vault_confirm_new_password')),
         );
         await tester.pumpAndSettle();
         await tester.enterText(
@@ -385,6 +411,12 @@ void main() {
         await tester.ensureVisible(find.byKey(const Key('edit_vault_submit')));
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const Key('edit_vault_submit')));
+        await tester.pumpAndSettle();
+
+        // Exit updated vault back to MainScreen to verify name change and rotated login.
+        await tester.tap(find.byKey(const Key('vault_back_button')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('vault_exit_confirm_yes')));
         await tester.pumpAndSettle();
 
         expect(find.text('Home'), findsOneWidget);

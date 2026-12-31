@@ -53,6 +53,7 @@ class VaultRegistryFileStorage implements VaultRegistry {
         final dynamic id = item['id'];
         final dynamic name = item['name'];
         final dynamic createdAt = item['createdAt'];
+        final dynamic avatarId = item['avatarId'];
 
         if (id is! String || name is! String || createdAt is! String) {
           throw const FormatException('Invalid vault profile fields.');
@@ -62,6 +63,7 @@ class VaultRegistryFileStorage implements VaultRegistry {
           VaultProfile.restore(
             id: id,
             name: name,
+            avatarId: avatarId is String ? avatarId : null,
             createdAt: DateTime.parse(createdAt),
           ),
         );
@@ -120,6 +122,7 @@ class VaultRegistryFileStorage implements VaultRegistry {
             (profile) => {
               'id': profile.id,
               'name': profile.name,
+              'avatarId': profile.avatarId,
               'createdAt': profile.createdAt.toUtc().toIso8601String(),
             },
           )

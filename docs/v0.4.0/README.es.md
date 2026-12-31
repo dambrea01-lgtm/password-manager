@@ -34,26 +34,30 @@ A partir de esta versión, el proyecto se distribuye bajo la licencia libre copy
   - Gatito durmiendo sobre candado `Zzz` (estados vacíos y descanso).
 
 ### Bóveda modular por secciones y pie de menú felino
-Al abrir o crear una bóveda, Felink abre directamente la vista **Inicio** en cuadrícula de **2 secciones por fila**, preparada para ir incorporando nuevos módulos en futuras versiones, acompañada de un **pie de menú fijo** con 4 iconos del mundo felino y la ciberseguridad (**Inicio**, **Exportar bóveda**, **Editar bóveda** y **Menú principal / Bloquear**):
-1. **Credenciales:** tarjetas modernas de contraseñas cifradas con búsqueda (sin indexar contraseñas), ordenación, copia rápida (auto-borrado en 30 s), generador configurable (16–64 caracteres) y medidor de fortaleza.
-2. **Imágenes privadas:** galería de fotografías cifradas con **AES-256-GCM** y exportación/importación exclusivamente cifrada (`.flkimg`).
-3. **Mensajes ocultos:** dos canales de privacidad — archivos de texto cifrados (`.flkmsg`) y esteganografía en píxeles PNG sin pérdida.
+Al abrir o crear una bóveda, Felink abre directamente la vista **Inicio** en cuadrícula de **2 secciones por fila**, preparada para incorporar nuevos módulos en futuras versiones, acompañada de un **pie de menú fijo** con 4 iconos del mundo felino y la ciberseguridad (**Inicio**, **Exportar bóveda** sin volver a pedir clave al estar ya desbloqueada, **Editar bóveda** y **Menú principal** con confirmación Sí/No antes de bloquear la sesión):
+1. **Credenciales:** tarjetas modernas de contraseñas cifradas con **banner de salud de contraseñas**, insignias de **fortaleza y contraseñas repetidas**, **vista rápida** en cada tarjeta, búsqueda (sin indexar contraseñas), ordenación, copia rápida (auto-borrado en 30 s) y generador configurable (16–64 caracteres).
+2. **Imágenes privadas:** galería de fotografías cifradas con **AES-256-GCM**, **limpieza automática de metadatos EXIF/GPS** al importar, **visor tipo carrusel** (Anterior/Siguiente y teclas de dirección) y exportación/importación cifrada `.flkimg` vinculada a la clave maestra de la bóveda origen.
+3. **Mensajes ocultos:** dos canales diferenciados por color con pasos numerados — archivos secretos cifrados (`.flkmsg`) y texto oculto en píxeles PNG con generador de claves, verificación automática de integridad y botón de limpieza rápida.
 
 ### Módulo de Imágenes Privadas Cifradas
-- Importación de imágenes (PNG, JPG, WebP) desde el dispositivo y de paquetes cifrados **`.flkimg`** para reconstruir imágenes dentro de la galería privada.
+- Importación de imágenes (PNG, JPG, WebP) desde el dispositivo con **eliminación de metadatos EXIF y ubicación GPS** activada por defecto (horneando la orientación para conservar fotos verticales intactas), así como importación de paquetes cifrados **`.flkimg`** para reconstruir imágenes en la galería privada.
 - Cifrado completo con la clave maestra de la bóveda (**AES-256-GCM**, IV aleatorio único de 12 bytes y tag de autenticación de 16 bytes):
   - Metadatos cifrados (`images-index.json`, incluyendo título, notas y nombre original).
   - Imagen completa cifrada (`<id>.img.enc`) y miniatura cifrada (`<id>.thumb.enc`) dentro de `vaults/<vaultId>/images/`.
-  - **Cero imágenes visibles fuera de Felink:** al exportar una imagen al exterior se genera siempre un archivo **`.flkimg`** cifrado con PBKDF2-HMAC-SHA-256 + AES-256-GCM y clave secreta, imposible de abrir como fotografía fuera de Felink.
-- Visor seguro integrado con zoom (`InteractiveViewer`), edición de título y notas, acceso directo a esteganografía, eliminación con confirmación y exportación cifrada `.flkimg`.
+  - **Exportación `.flkimg` v2 vinculada a la bóveda:** cifra píxeles y metadatos directamente con la **clave maestra y el *salt* de la bóveda origen** (PBKDF2-HMAC-SHA-256, 600 000 iteraciones + AES-256-GCM). Ningún visor externo puede abrir el archivo `.flkimg`, e importarlo en cualquier bóveda siempre exige **la contraseña maestra de la bóveda que cifró la imagen**.
+- Visor seguro integrado tipo **carrusel** con zoom (`InteractiveViewer`, botones Anterior/Siguiente, flechas de teclado y borrado de memoria al cambiar o cerrar), edición de título y notas, acceso directo a esteganografía, eliminación con confirmación y exportación cifrada `.flkimg`.
 - Totalmente integrado con la **rotación de contraseña maestra** (re-cifra también todas las imágenes) y con las **copias de seguridad cifradas v2** (`.pmvault.json`, retrocompatibles con copias v1 de v0.3.0).
 
 ### Módulo de Mensajes Ocultos (`.flkmsg` y Esteganografía en Píxeles)
-- **Canal 1 — Archivo cifrado (`.flkmsg`):** crea un texto secreto, lo cifra con PBKDF2-HMAC-SHA-256 + AES-256-GCM y lo exporta como archivo `.flkmsg` ilegible fuera de Felink; permite importar cualquier `.flkmsg` y descifrar el texto con su clave secreta.
-- **Canal 2 — Oculto en píxeles de una imagen (PNG LSB + AES-256-GCM):** oculta texto en los bits menos significativos (**LSB**) de los canales RGB sobre formato **PNG sin pérdida** (firma mágica `FLK1` + longitud + **CRC-32** + cifrado opcional con clave secreta) para que solo se vea una imagen normal y Felink pueda descifrar el texto oculto.
-- Cálculo en vivo de capacidad máxima en bytes según la resolución de la imagen.
-- Posibilidad de elegir imágenes tanto desde el dispositivo como desde tus **Imágenes privadas**, exportar el resultado como `.png` o guardarlo directamente cifrado dentro de la bóveda.
-- Detección automática e inspección de mensajes ocultos al importar una imagen PNG, con copia segura del mensaje recuperado (limpieza automática del portapapeles en 30 s).
+- **Canal 1 — Archivo secreto (`.flkmsg`):** crea un texto secreto, lo cifra con PBKDF2-HMAC-SHA-256 + AES-256-GCM y lo exporta como archivo `.flkmsg` ilegible fuera de Felink; permite importar cualquier `.flkmsg` y descifrarlo con su clave secreta.
+- **Canal 2 — Texto en imagen (PNG LSB + AES-256-GCM):** oculta texto en los bits menos significativos (**LSB**) de los canales RGB sobre formato **PNG sin pérdida** (firma mágica `FLK1` + longitud + **CRC-32** + cifrado AES-256-GCM recomendado) para que solo se vea una foto normal y Felink pueda descifrar el texto oculto.
+- **Generador de clave fuerte integrado**, copia rápida de clave con auto-borrado de 30 s, barra de capacidad en píxeles en vivo, **verificación automática de integridad tras generar el PNG** y botón **Limpiar** para borrar el resultado recuperado.
+- Permite elegir imágenes desde el dispositivo o desde tus **Imágenes privadas**, exportar el resultado como `.png` o guardarlo directamente cifrado dentro de la bóveda.
+
+### Protecciones de plataforma y sesión
+- **Android `FLAG_SECURE`:** bloquea capturas de pantalla, grabación de pantalla y vistas previas sensibles en el selector de apps recientes de Android.
+- **Tamaño mínimo de ventana en escritorio:** mínimo de `400×680` píxeles lógicos en Windows para mantener toda la interfaz legible y sin recortes.
+- **Higiene de sesión:** bloqueo automático por 5 minutos de inactividad, diálogo de confirmación al salir, limpieza del portapapeles en 30 s y retardo progresivo ante intentos fallidos.
 
 > **Consejo al compartir imágenes con mensaje oculto:** envíalas siempre como **Archivo / Documento** (sin compresión JPEG) en WhatsApp, Telegram u otras apps de mensajería para mantener intactos los bits de los píxeles.
 

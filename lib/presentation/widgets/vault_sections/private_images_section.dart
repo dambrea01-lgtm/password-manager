@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:password_manager/application/services/vault_scope.dart';
 import 'package:password_manager/domain/entities/vault_image.dart';
 import 'package:password_manager/infrastructure/persistence/file_permissions.dart';
@@ -152,14 +152,15 @@ class _PrivateImagesSectionState extends State<PrivateImagesSection> {
       }
 
       final String defaultTitle = _titleFromFileName(picked.fileName);
-      final ({String title, String? notes})? details =
-          await showDialog<({String title, String? notes})>(
+      final ({String title, String? notes, bool stripExif})? details =
+          await showDialog<({String title, String? notes, bool stripExif})>(
         context: context,
         builder: (_) => _ImageMetadataDialog(
           dialogTitle: messages.getMessage('images.import_dialog_title'),
           initialTitle: defaultTitle,
           initialNotes: '',
           confirmLabel: messages.getMessage('images.import_button'),
+          showStripExifOption: true,
           messages: messages,
         ),
       );
@@ -175,6 +176,7 @@ class _PrivateImagesSectionState extends State<PrivateImagesSection> {
         originalFileName: picked.fileName,
         imageBytes: picked.bytes,
         notes: details.notes,
+        stripExifMetadata: details.stripExif,
       );
 
       await _loadImages();
@@ -302,65 +304,71 @@ class _PrivateImagesSectionState extends State<PrivateImagesSection> {
 
   Future<void> _openImageViewer(VaultImage image) async {
     final MessageProvider messages = widget.messageProvider;
-    final Uint8List? fullBytes =
-        await widget.vaultScope.loadVaultImageBytes.loadFull(image.id);
-    if (fullBytes == null || !mounted) {
+    final List<VaultImage> galleryList = _filteredImages;
+    final int initialIndex =
+        galleryList.indexWhere((VaultImage item) => item.id == image.id);
+    if (initialIndex < 0 || !mounted) {
       return;
     }
 
-    try {
-      final bool? shouldReload = await showDialog<bool>(
-        context: context,
-        builder: (BuildContext dialogContext) => _EncryptedImageViewerDialog(
-          image: image,
-          imageBytes: fullBytes,
-          messages: messages,
-          onEdit: () async {
-            final ({String title, String? notes})? updated =
-                await showDialog<({String title, String? notes})>(
-              context: dialogContext,
-              builder: (_) => _ImageMetadataDialog(
-                dialogTitle: messages.getMessage('images.edit_title'),
-                initialTitle: image.title,
-                initialNotes: image.notes ?? '',
-                confirmLabel: messages.getMessage('edit_vault.save_button'),
-                messages: messages,
-              ),
-            );
-            if (updated == null) return false;
-            await widget.vaultScope.updateVaultImage.execute(
-              image.copyWith(
-                title: updated.title,
-                notes: updated.notes,
-                clearNotes: updated.notes == null,
-              ),
-            );
-            if (mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(messages.getMessage('images.update_success')),
-                  backgroundColor: AppTheme.successGreen,
-                ),
-              );
-            }
-            return true;
-          },
-          onExportEncrypted: () =>
-              _handleExportEncryptedFlkimg(image, fullBytes),
-          onDelete: () => _handleDeleteImage(image),
-          onSendToStego: () {
-            final Uint8List copyForStego = Uint8List.fromList(fullBytes);
-            Navigator.of(dialogContext).pop(false);
-            widget.onSendToSteganography(image, copyForStego);
-          },
-        ),
-      );
+    final Uint8List? initialBytes =
+        await widget.vaultScope.loadVaultImageBytes.loadFull(image.id);
+    if (initialBytes == null || !mounted) {
+      return;
+    }
 
-      if (shouldReload == true && mounted) {
-        await _loadImages();
-      }
-    } finally {
-      fullBytes.fillRange(0, fullBytes.length, 0);
+    final bool? shouldReload = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) => _EncryptedImageViewerDialog(
+        images: galleryList,
+        initialIndex: initialIndex,
+        initialBytes: initialBytes,
+        loadFullBytes: (String id) =>
+            widget.vaultScope.loadVaultImageBytes.loadFull(id),
+        messages: messages,
+        onEdit: (VaultImage currentImage) async {
+          final ({String title, String? notes, bool stripExif})? updated =
+              await showDialog<({String title, String? notes, bool stripExif})>(
+            context: dialogContext,
+            builder: (_) => _ImageMetadataDialog(
+              dialogTitle: messages.getMessage('images.edit_title'),
+              initialTitle: currentImage.title,
+              initialNotes: currentImage.notes ?? '',
+              confirmLabel: messages.getMessage('edit_vault.save_button'),
+              showStripExifOption: false,
+              messages: messages,
+            ),
+          );
+          if (updated == null) return null;
+          final VaultImage newMeta = currentImage.copyWith(
+            title: updated.title,
+            notes: updated.notes,
+            clearNotes: updated.notes == null,
+          );
+          await widget.vaultScope.updateVaultImage.execute(newMeta);
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(messages.getMessage('images.update_success')),
+                backgroundColor: AppTheme.successGreen,
+              ),
+            );
+          }
+          return newMeta;
+        },
+        onExportEncrypted: (VaultImage currentImage, Uint8List bytes) =>
+            _handleExportEncryptedFlkimg(currentImage, bytes),
+        onDelete: (VaultImage currentImage) => _handleDeleteImage(currentImage),
+        onSendToStego: (VaultImage currentImage, Uint8List bytes) {
+          final Uint8List copyForStego = Uint8List.fromList(bytes);
+          Navigator.of(dialogContext).pop(false);
+          widget.onSendToSteganography(currentImage, copyForStego);
+        },
+      ),
+    );
+
+    if (shouldReload == true && mounted) {
+      await _loadImages();
     }
   }
 
@@ -1054,6 +1062,7 @@ class _ImageMetadataDialog extends StatefulWidget {
     required this.initialTitle,
     required this.initialNotes,
     required this.confirmLabel,
+    required this.showStripExifOption,
     required this.messages,
   });
 
@@ -1061,6 +1070,7 @@ class _ImageMetadataDialog extends StatefulWidget {
   final String initialTitle;
   final String initialNotes;
   final String confirmLabel;
+  final bool showStripExifOption;
   final MessageProvider messages;
 
   @override
@@ -1070,6 +1080,7 @@ class _ImageMetadataDialog extends StatefulWidget {
 class _ImageMetadataDialogState extends State<_ImageMetadataDialog> {
   late final TextEditingController _titleController;
   late final TextEditingController _notesController;
+  bool _stripExif = true;
   String? _error;
 
   @override
@@ -1098,6 +1109,7 @@ class _ImageMetadataDialogState extends State<_ImageMetadataDialog> {
     Navigator.of(context).pop((
       title: title,
       notes: notes.isEmpty ? null : notes,
+      stripExif: _stripExif,
     ));
   }
 
@@ -1162,6 +1174,42 @@ class _ImageMetadataDialogState extends State<_ImageMetadataDialog> {
                   hintText: messages.getMessage('images.notes_hint'),
                 ),
               ),
+              if (widget.showStripExifOption) ...[
+                const SizedBox(height: 12),
+                Container(
+                  decoration: BoxDecoration(
+                    color: AppTheme.secondaryBlueFill,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppTheme.secondaryBlueBorder),
+                  ),
+                  child: CheckboxListTile(
+                    key: const Key('image_strip_exif_checkbox'),
+                    value: _stripExif,
+                    activeColor: AppTheme.primaryBlue,
+                    dense: true,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    title: Text(
+                      messages.getMessage('images.strip_exif_label'),
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.navyText,
+                      ),
+                    ),
+                    subtitle: Text(
+                      messages.getMessage('images.strip_exif_subtitle'),
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        color: AppTheme.secondaryText,
+                        height: 1.3,
+                      ),
+                    ),
+                    onChanged: (bool? value) {
+                      setState(() => _stripExif = value ?? true);
+                    },
+                  ),
+                ),
+              ],
               if (_error != null) ...[
                 const SizedBox(height: 8),
                 Text(
@@ -1205,10 +1253,15 @@ class _ImageMetadataDialogState extends State<_ImageMetadataDialog> {
   }
 }
 
-class _EncryptedImageViewerDialog extends StatelessWidget {
+/// Interactive encrypted image viewer with carousel navigation (Previous/Next
+/// buttons and keyboard arrow keys) that decrypts each photo on demand and
+/// wipes plaintext image buffers when switching images or closing.
+class _EncryptedImageViewerDialog extends StatefulWidget {
   const _EncryptedImageViewerDialog({
-    required this.image,
-    required this.imageBytes,
+    required this.images,
+    required this.initialIndex,
+    required this.initialBytes,
+    required this.loadFullBytes,
     required this.messages,
     required this.onEdit,
     required this.onExportEncrypted,
@@ -1216,135 +1269,353 @@ class _EncryptedImageViewerDialog extends StatelessWidget {
     required this.onSendToStego,
   });
 
-  final VaultImage image;
-  final Uint8List imageBytes;
+  final List<VaultImage> images;
+  final int initialIndex;
+  final Uint8List initialBytes;
+  final Future<Uint8List?> Function(String id) loadFullBytes;
   final MessageProvider messages;
-  final Future<bool> Function() onEdit;
-  final Future<void> Function() onExportEncrypted;
-  final Future<bool> Function() onDelete;
-  final VoidCallback onSendToStego;
+  final Future<VaultImage?> Function(VaultImage image) onEdit;
+  final Future<void> Function(VaultImage image, Uint8List bytes)
+      onExportEncrypted;
+  final Future<bool> Function(VaultImage image) onDelete;
+  final void Function(VaultImage image, Uint8List bytes) onSendToStego;
+
+  @override
+  State<_EncryptedImageViewerDialog> createState() =>
+      _EncryptedImageViewerDialogState();
+}
+
+class _EncryptedImageViewerDialogState
+    extends State<_EncryptedImageViewerDialog> {
+  late List<VaultImage> _images;
+  late int _currentIndex;
+  Uint8List? _currentBytes;
+  bool _isLoadingImage = false;
+  bool _changedAny = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _images = List<VaultImage>.from(widget.images);
+    _currentIndex = widget.initialIndex;
+    _currentBytes = widget.initialBytes;
+  }
+
+  @override
+  void dispose() {
+    _wipeCurrentBytes();
+    super.dispose();
+  }
+
+  void _wipeCurrentBytes() {
+    final Uint8List? bytes = _currentBytes;
+    if (bytes != null) {
+      bytes.fillRange(0, bytes.length, 0);
+      _currentBytes = null;
+    }
+  }
+
+  Future<void> _navigateToIndex(int targetIndex) async {
+    if (_isLoadingImage ||
+        targetIndex < 0 ||
+        targetIndex >= _images.length ||
+        targetIndex == _currentIndex) {
+      return;
+    }
+
+    setState(() => _isLoadingImage = true);
+
+    final Uint8List? loaded =
+        await widget.loadFullBytes(_images[targetIndex].id);
+    if (!mounted) {
+      loaded?.fillRange(0, loaded.length, 0);
+      return;
+    }
+
+    if (loaded != null) {
+      _wipeCurrentBytes();
+      setState(() {
+        _currentIndex = targetIndex;
+        _currentBytes = loaded;
+        _isLoadingImage = false;
+      });
+    } else {
+      setState(() => _isLoadingImage = false);
+    }
+  }
+
+  Future<void> _handleDeleteCurrent() async {
+    final VaultImage current = _images[_currentIndex];
+    final bool deleted = await widget.onDelete(current);
+    if (!deleted || !mounted) return;
+
+    _changedAny = true;
+    _images.removeAt(_currentIndex);
+    if (_images.isEmpty) {
+      Navigator.of(context).pop(true);
+      return;
+    }
+
+    final int nextIndex =
+        _currentIndex >= _images.length ? _images.length - 1 : _currentIndex;
+    setState(() => _isLoadingImage = true);
+    final Uint8List? loaded = await widget.loadFullBytes(_images[nextIndex].id);
+    if (!mounted) {
+      loaded?.fillRange(0, loaded.length, 0);
+      return;
+    }
+
+    _wipeCurrentBytes();
+    setState(() {
+      _currentIndex = nextIndex;
+      _currentBytes = loaded;
+      _isLoadingImage = false;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Dialog(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 760, maxHeight: 680),
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
+    final VaultImage image = _images[_currentIndex];
+    final Uint8List? bytes = _currentBytes;
+    final MessageProvider messages = widget.messages;
+    final bool hasMultiple = _images.length > 1;
+    final bool canGoPrev = _currentIndex > 0;
+    final bool canGoNext = _currentIndex < _images.length - 1;
+
+    return CallbackShortcuts(
+      bindings: <ShortcutActivator, VoidCallback>{
+        const SingleActivator(LogicalKeyboardKey.arrowLeft): () {
+          if (canGoPrev) _navigateToIndex(_currentIndex - 1);
+        },
+        const SingleActivator(LogicalKeyboardKey.arrowRight): () {
+          if (canGoNext) _navigateToIndex(_currentIndex + 1);
+        },
+      },
+      child: Focus(
+        autofocus: true,
+        child: Dialog(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 780, maxHeight: 700),
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Wrap(
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              spacing: 8,
+                              children: [
+                                Text(
+                                  image.title,
+                                  key: const Key('viewer_image_title'),
+                                  style: const TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                    color: AppTheme.navyText,
+                                  ),
+                                ),
+                                if (hasMultiple)
+                                  Container(
+                                    key: const Key('viewer_carousel_counter'),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 2.5,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppTheme.secondaryBlueFill,
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Text(
+                                      '${_currentIndex + 1} / ${_images.length}',
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppTheme.primaryBlue,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              '${image.originalFileName}  •  ${image.width}×${image.height}',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: AppTheme.secondaryText,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.close),
+                        onPressed: () => Navigator.of(context).pop(_changedAny),
+                      ),
+                    ],
+                  ),
+                  if (image.notes != null && image.notes!.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      image.notes!,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: AppTheme.secondaryText,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 12),
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    child: Stack(
                       children: [
-                        Text(
-                          image.title,
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: AppTheme.navyText,
+                        Container(
+                          width: double.infinity,
+                          height: double.infinity,
+                          decoration: BoxDecoration(
+                            color: AppTheme.background,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: AppTheme.border),
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(11),
+                            child: _isLoadingImage || bytes == null
+                                ? const Center(
+                                    child: CircularProgressIndicator(),
+                                  )
+                                : InteractiveViewer(
+                                    minScale: 0.5,
+                                    maxScale: 4.0,
+                                    child: Center(
+                                      child: Image.memory(
+                                        bytes,
+                                        fit: BoxFit.contain,
+                                      ),
+                                    ),
+                                  ),
                           ),
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          '${image.originalFileName}  •  ${image.width}×${image.height}',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: AppTheme.secondaryText,
+                        if (hasMultiple && canGoPrev)
+                          Positioned(
+                            left: 10,
+                            top: 0,
+                            bottom: 0,
+                            child: Center(
+                              child: Tooltip(
+                                message: messages.getMessage(
+                                  'images.viewer_prev_tooltip',
+                                ),
+                                child: Material(
+                                  color: AppTheme.navyText
+                                      .withValues(alpha: 0.72),
+                                  shape: const CircleBorder(),
+                                  child: IconButton(
+                                    key: const Key('viewer_prev_image_button'),
+                                    icon: const Icon(
+                                      Icons.chevron_left_rounded,
+                                      color: Colors.white,
+                                      size: 26,
+                                    ),
+                                    onPressed: _isLoadingImage
+                                        ? null
+                                        : () =>
+                                            _navigateToIndex(_currentIndex - 1),
+                                  ),
+                                ),
+                              ),
+                            ),
                           ),
-                        ),
+                        if (hasMultiple && canGoNext)
+                          Positioned(
+                            right: 10,
+                            top: 0,
+                            bottom: 0,
+                            child: Center(
+                              child: Tooltip(
+                                message: messages.getMessage(
+                                  'images.viewer_next_tooltip',
+                                ),
+                                child: Material(
+                                  color: AppTheme.navyText
+                                      .withValues(alpha: 0.72),
+                                  shape: const CircleBorder(),
+                                  child: IconButton(
+                                    key: const Key('viewer_next_image_button'),
+                                    icon: const Icon(
+                                      Icons.chevron_right_rounded,
+                                      color: Colors.white,
+                                      size: 26,
+                                    ),
+                                    onPressed: _isLoadingImage
+                                        ? null
+                                        : () =>
+                                            _navigateToIndex(_currentIndex + 1),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
                       ],
                     ),
                   ),
-                  IconButton(
-                    icon: const Icon(Icons.close),
-                    onPressed: () => Navigator.of(context).pop(false),
-                  ),
-                ],
-              ),
-              if (image.notes != null && image.notes!.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                Text(
-                  image.notes!,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: AppTheme.secondaryText,
-                  ),
-                ),
-              ],
-              const SizedBox(height: 12),
-              Expanded(
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: AppTheme.background,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppTheme.border),
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(11),
-                    child: InteractiveViewer(
-                      minScale: 0.5,
-                      maxScale: 4.0,
-                      child: Center(
-                        child: Image.memory(
-                          imageBytes,
-                          fit: BoxFit.contain,
-                        ),
+                  const SizedBox(height: 14),
+                  Wrap(
+                    alignment: WrapAlignment.end,
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      OutlinedButton.icon(
+                        key: const Key('viewer_send_to_stego_button'),
+                        onPressed: bytes == null
+                            ? null
+                            : () => widget.onSendToStego(image, bytes),
+                        icon: const Icon(Icons.search_outlined, size: 17),
+                        label: Text(messages.getMessage('images.stego_action')),
                       ),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 14),
-              Wrap(
-                alignment: WrapAlignment.end,
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  OutlinedButton.icon(
-                    key: const Key('viewer_send_to_stego_button'),
-                    onPressed: onSendToStego,
-                    icon: const Icon(Icons.search_outlined, size: 17),
-                    label: Text(messages.getMessage('images.stego_action')),
-                  ),
-                  OutlinedButton.icon(
-                    key: const Key('viewer_edit_image_button'),
-                    onPressed: () async {
-                      final bool changed = await onEdit();
-                      if (changed && context.mounted) {
-                        Navigator.of(context).pop(true);
-                      }
-                    },
-                    icon: const Icon(Icons.edit_outlined, size: 17),
-                    label: Text(messages.getMessage('images.edit_button')),
-                  ),
-                  ElevatedButton.icon(
-                    key: const Key('viewer_export_image_button'),
-                    onPressed: onExportEncrypted,
-                    icon: const Icon(
-                      Icons.enhanced_encryption_outlined,
-                      size: 17,
-                    ),
-                    label: Text(messages.getMessage('images.export_button')),
-                  ),
-                  OutlinedButton.icon(
-                    key: const Key('viewer_delete_image_button'),
-                    style: AppTheme.dangerButtonStyle(),
-                    onPressed: () async {
-                      final bool deleted = await onDelete();
-                      if (deleted && context.mounted) {
-                        Navigator.of(context).pop(true);
-                      }
-                    },
-                    icon: const Icon(Icons.delete_outline, size: 17),
-                    label: Text(messages.getMessage('images.delete_button')),
+                      OutlinedButton.icon(
+                        key: const Key('viewer_edit_image_button'),
+                        onPressed: () async {
+                          final VaultImage? updated =
+                              await widget.onEdit(image);
+                          if (updated != null && mounted) {
+                            setState(() {
+                              _images[_currentIndex] = updated;
+                              _changedAny = true;
+                            });
+                          }
+                        },
+                        icon: const Icon(Icons.edit_outlined, size: 17),
+                        label: Text(messages.getMessage('images.edit_button')),
+                      ),
+                      ElevatedButton.icon(
+                        key: const Key('viewer_export_image_button'),
+                        onPressed: bytes == null
+                            ? null
+                            : () => widget.onExportEncrypted(image, bytes),
+                        icon: const Icon(
+                          Icons.enhanced_encryption_outlined,
+                          size: 17,
+                        ),
+                        label:
+                            Text(messages.getMessage('images.export_button')),
+                      ),
+                      OutlinedButton.icon(
+                        key: const Key('viewer_delete_image_button'),
+                        style: AppTheme.dangerButtonStyle(),
+                        onPressed: _handleDeleteCurrent,
+                        icon: const Icon(Icons.delete_outline, size: 17),
+                        label:
+                            Text(messages.getMessage('images.delete_button')),
+                      ),
+                    ],
                   ),
                 ],
               ),
-            ],
+            ),
           ),
         ),
       ),

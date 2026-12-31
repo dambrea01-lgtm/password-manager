@@ -34,26 +34,30 @@ Starting with this release, the project is licensed under the strong copyleft **
   - Sleeping kitten on padlock cushion with `Zzz` (empty states & rest).
 
 ### Modular Vault Sections & Feline Footer Bar
-Opening or creating a vault lands directly on the **Overview** hub with a **2-per-row** section grid designed to scale across upcoming versions, paired with a fixed 4-icon feline-cybersecurity footer bar (**Home**, **Export Vault**, **Edit Vault**, and **Main Menu / Lock**):
-1. **Credentials:** modern encrypted credential cards with password-safe search, sorting, quick copy (30s clipboard auto-clear), configurable 16–64 char generator, and strength meter.
-2. **Private Images:** AES-256-GCM encrypted personal photo gallery with strictly encrypted `.flkimg` export and import.
-3. **Hidden Messages:** two privacy channels—encrypted `.flkmsg` secret text files and lossless PNG pixel steganography.
+Opening or creating a vault lands directly on the **Overview** hub with a **2-per-row** section grid designed to scale across upcoming versions, paired with a fixed 4-icon feline-cybersecurity footer bar (**Home**, **Export Vault** without re-entering the master password while unlocked, **Edit Vault**, and **Main Menu** with explicit Yes/No exit confirmation before locking):
+1. **Credentials:** modern encrypted credential cards with an in-memory **password health banner**, per-card **strength & reused-password badges**, one-click **quick view**, password-safe search, sorting, quick copy (30s clipboard auto-clear), and configurable 16–64 char generator.
+2. **Private Images:** AES-256-GCM encrypted personal photo gallery with optional **EXIF & GPS metadata stripping** on import, interactive **carousel viewer** (Previous/Next + keyboard arrows), and vault-bound encrypted `.flkimg` export/import.
+3. **Hidden Messages:** two color-coded privacy channels with numbered steps—encrypted `.flkmsg` secret text files and lossless PNG pixel steganography with integrated strong-key generator, post-embed integrity verification, and one-tap result clearing.
 
 ### Encrypted Private Images Module
-- Native file-picker import for PNG, JPG, and WebP images as well as encrypted **`.flkimg`** files to reconstruct images inside the private gallery.
+- Native file-picker import for PNG, JPG, and WebP images (with **EXIF/GPS location metadata stripping** enabled by default and automatic orientation baking) as well as encrypted **`.flkimg`** files to reconstruct images inside the private gallery.
 - Full **AES-256-GCM** encryption using the vault's master key (unique 12-byte random IV + 16-byte authentication tag per encrypted asset):
   - Encrypted metadata index (`images-index.json`, including title, notes, and original filename).
   - Encrypted full binary (`<id>.img.enc`) and encrypted thumbnail (`<id>.thumb.enc`) under `vaults/<vaultId>/images/`.
-  - **Zero plaintext images outside Felink:** exporting an image always creates a passphrase-protected **`.flkimg`** encrypted package (PBKDF2-HMAC-SHA-256 + AES-256-GCM) that cannot be opened as a photo outside Felink.
-- Built-in zoomable viewer (`InteractiveViewer`), metadata editing, one-click send to steganography, confirmed deletion, and encrypted `.flkimg` export.
+  - **Vault-bound `.flkimg` v2 export:** exporting an image encrypts all pixels and metadata directly with the **originating vault's master key and KDF salt** (PBKDF2-HMAC-SHA-256, 600,000 iterations + AES-256-GCM). External image viewers cannot open `.flkimg` files, and importing one into any vault always requires the **master password of the vault that encrypted it**.
+- Built-in zoomable **carousel viewer** (`InteractiveViewer` + Previous/Next buttons + keyboard Left/Right arrows + automatic memory zeroing), metadata editing, one-click send to steganography, confirmed deletion, and vault-bound `.flkimg` export.
 - Integrated with **master password rotation** (re-encrypts all images alongside credentials) and **v2 encrypted vault backups** (`.pmvault.json`, backward-compatible with v1 v0.3.0 backups).
 
 ### Hidden Messages Module (`.flkmsg` & Pixel Steganography)
-- **Channel 1 — Encrypted File (`.flkmsg`):** encrypts secret text with PBKDF2-HMAC-SHA-256 + AES-256-GCM into a portable `.flkmsg` file, and imports/decrypts `.flkmsg` files inside Felink.
-- **Channel 2 — Hidden in Image Pixels (PNG LSB + AES-256-GCM):** embeds text inside RGB LSBs of lossless **PNG** images (`FLK1` magic header + length + **CRC-32** + optional passphrase encryption) so only an ordinary photo is visible while Felink can extract and decrypt the hidden text.
-- Live pixel capacity calculation based on image dimensions.
+- **Channel 1 — Secret File (`.flkmsg`):** encrypts secret text with PBKDF2-HMAC-SHA-256 + AES-256-GCM into a portable `.flkmsg` file, and imports/decrypts `.flkmsg` files inside Felink.
+- **Channel 2 — Text in Image (PNG LSB + AES-256-GCM):** embeds text inside RGB LSBs of lossless **PNG** images (`FLK1` magic header + length + **CRC-32** + recommended AES-256-GCM encryption) so only an ordinary photo is visible while Felink can extract and decrypt the hidden text.
+- **Integrated strong-key generator wand**, secure clipboard copy for sharing keys out-of-band, live pixel capacity bar, **post-embed integrity verification**, and one-click **Clear** for recovered secrets.
 - Supports picking cover or target images from either the device or **Private Images**, exporting directly to `.png` or saving encrypted inside the vault.
-- Automatic detection and extraction of hidden Felink messages with secure clipboard copy (30-second auto-clear).
+
+### Platform Security Controls
+- **Android `FLAG_SECURE`:** blocks screenshots, screen recording, and sensitive app-switcher previews on Android devices.
+- **Desktop minimum window size:** enforces a `400×680` logical pixel minimum on Windows so layouts stay clean and legible.
+- **Session hygiene:** 5-minute inactivity auto-lock, confirmed exit lock dialog, 30-second clipboard auto-clear, and progressive brute-force cooldown.
 
 > **Sharing tip:** always send steganographic PNGs as a **File / Document** (without JPEG photo compression) on WhatsApp or Telegram so pixel bits remain intact.
 

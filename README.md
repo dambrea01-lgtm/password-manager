@@ -102,6 +102,22 @@ For the migration details, architecture, security model, technology stack, build
 
 </details>
 
+### v0.4.0 — Felink (GNU GPLv3), Encrypted Images & Hidden Messages
+
+This milestone evolves the project into **Felink** (*"Your secrets, under its protection"*) under **GNU GPLv3**, introducing a modular personal cybersecurity hub with an articulated orange-tabby mascot and two new protection modules:
+
+- **Credentials enhancements:** in-memory password health banner (detecting weak and reused passwords), per-card strength & reused badges, and one-click quick password viewing.
+- **Encrypted Private Images:** AES-256-GCM encrypted photos and thumbnails on disk, default EXIF/GPS metadata stripping on import, zoomable carousel viewer with keyboard navigation, and vault-bound `.flkimg` export/import requiring the originating vault's master password.
+- **Hidden Messages:** color-coded guided workspace supporting both AES-256-GCM encrypted `.flkmsg` secret text files and lossless PNG pixel steganography (`FLK1` + CRC-32 + AES-256-GCM), complete with key generator, post-embed integrity verification, and one-tap result clearing.
+- **Platform security & UX:** Android `FLAG_SECURE` screenshot/recents protection, 4-icon feline footer bar, passwordless backup export while unlocked, confirmed exit-to-menu dialog, and Windows `400×680` minimum window size.
+
+<details>
+<summary>More about v0.4.0</summary>
+
+For full v0.4.0 technical details, security design, and build commands, see the [v0.4.0 documentation](./docs/v0.4.0/README.md).
+
+</details>
+
 ## 🔮 Future modules
 
 After the multiplatform foundation is established, the project is expected to expand beyond password management.

@@ -2,42 +2,52 @@ import 'dart:typed_data';
 
 import 'package:image/image.dart' as img;
 
-/// Decoded image inspection result including dimensions and preview thumbnail.
+/// Decoded image inspection result including dimensions, sanitized payload,
+/// and preview thumbnail.
 class PreparedVaultImage {
   /// Creates a [PreparedVaultImage].
   const PreparedVaultImage({
     required this.width,
     required this.height,
     required this.mimeType,
+    required this.sanitizedBytes,
     required this.thumbnailBytes,
   });
 
-  /// Original image width in pixels.
+  /// Original (or orientation-baked) image width in pixels.
   final int width;
 
-  /// Original image height in pixels.
+  /// Original (or orientation-baked) image height in pixels.
   final int height;
 
   /// Detected MIME type (e.g. `image/png`, `image/jpeg`, `image/webp`).
   final String mimeType;
 
+  /// Image bytes ready to be encrypted into the vault (EXIF/GPS stripped when
+  /// requested, or original untouched bytes when preserving LSB stego bits).
+  final Uint8List sanitizedBytes;
+
   /// Compact JPEG preview thumbnail bytes ready to be encrypted on disk.
   final Uint8List thumbnailBytes;
 }
 
-/// Decodes user-supplied images, extracts dimensions/MIME type, and generates
-/// compact thumbnails ready to be encrypted in the vault.
+/// Decodes user-supplied images, extracts dimensions/MIME type, optionally
+/// strips privacy-sensitive EXIF/GPS metadata, and generates compact
+/// thumbnails ready to be encrypted in the vault.
 class ImageThumbnailGenerator {
   /// Maximum width or height (in pixels) for generated gallery thumbnails.
   static const int maxThumbnailDimension = 360;
 
-  /// Decodes [imageBytes] and produces a thumbnail PNG for fast gallery display.
+  /// Decodes [imageBytes], optionally strips EXIF/GPS metadata when
+  /// [stripExifMetadata] is `true`, and produces a thumbnail JPEG for fast
+  /// gallery display.
   ///
   /// Throws [FormatException] if [imageBytes] cannot be decoded as a supported
   /// image format.
   PreparedVaultImage prepare({
     required Uint8List imageBytes,
     required String fileName,
+    bool stripExifMetadata = false,
   }) {
     final img.Image? decoded = img.decodeImage(imageBytes);
     if (decoded == null || decoded.width <= 0 || decoded.height <= 0) {
@@ -46,33 +56,55 @@ class ImageThumbnailGenerator {
       );
     }
 
+    String resolvedMimeType = detectMimeType(fileName, imageBytes);
+    img.Image workingImage = decoded;
+    Uint8List finalBytes = imageBytes;
+
+    if (stripExifMetadata) {
+      // Bake EXIF orientation into the pixel grid before clearing EXIF/GPS
+      // metadata so portrait smartphone photos keep their upright rotation.
+      workingImage = img.bakeOrientation(decoded);
+      workingImage.exif.clear();
+
+      if (resolvedMimeType == 'image/png') {
+        finalBytes = Uint8List.fromList(img.encodePng(workingImage));
+      } else {
+        finalBytes = Uint8List.fromList(
+          img.encodeJpg(workingImage, quality: 92),
+        );
+        resolvedMimeType = 'image/jpeg';
+      }
+    }
+
     final img.Image thumbnail;
-    if (decoded.width > maxThumbnailDimension ||
-        decoded.height > maxThumbnailDimension) {
-      if (decoded.width >= decoded.height) {
+    if (workingImage.width > maxThumbnailDimension ||
+        workingImage.height > maxThumbnailDimension) {
+      if (workingImage.width >= workingImage.height) {
         thumbnail = img.copyResize(
-          decoded,
+          workingImage,
           width: maxThumbnailDimension,
           interpolation: img.Interpolation.linear,
         );
       } else {
         thumbnail = img.copyResize(
-          decoded,
+          workingImage,
           height: maxThumbnailDimension,
           interpolation: img.Interpolation.linear,
         );
       }
     } else {
-      thumbnail = decoded;
+      thumbnail = workingImage;
     }
 
+    thumbnail.exif.clear();
     final Uint8List thumbnailBytes =
         Uint8List.fromList(img.encodeJpg(thumbnail, quality: 82));
 
     return PreparedVaultImage(
-      width: decoded.width,
-      height: decoded.height,
-      mimeType: detectMimeType(fileName, imageBytes),
+      width: workingImage.width,
+      height: workingImage.height,
+      mimeType: resolvedMimeType,
+      sanitizedBytes: finalBytes,
       thumbnailBytes: thumbnailBytes,
     );
   }

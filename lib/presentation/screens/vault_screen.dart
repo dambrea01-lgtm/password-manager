@@ -8,6 +8,7 @@ import 'package:password_manager/config/application_dependencies.dart';
 import 'package:password_manager/domain/entities/credential.dart';
 import 'package:password_manager/domain/entities/vault_image.dart';
 import 'package:password_manager/domain/entities/vault_profile.dart';
+import 'package:password_manager/infrastructure/security/password_strength_evaluator.dart';
 import 'package:password_manager/presentation/localization/language_manager.dart';
 import 'package:password_manager/presentation/localization/message_provider.dart';
 import 'package:password_manager/presentation/screens/create_credential_screen.dart';
@@ -995,6 +996,7 @@ class _VaultScreenState extends State<VaultScreen> {
           vaultScope: widget.vaultScope,
           steganographyService: widget.dependencies.steganographyService,
           encryptedFileCodec: widget.dependencies.encryptedFileCodec,
+          masterPasswordService: widget.dependencies.masterPasswordService,
           messageProvider: messages,
           imageFilePicker: _imageFilePicker,
           clipboardService: _clipboardService,
@@ -1123,7 +1125,9 @@ class _VaultScreenState extends State<VaultScreen> {
                   ],
                 ),
                 if (!_isLoading && _credentials.isNotEmpty) ...[
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 10),
+                  _buildPasswordHealthBanner(messages),
+                  const SizedBox(height: 10),
                   LayoutBuilder(
                     builder: (context, constraints) {
                       final bool showSort = _credentials.length > 1;
@@ -1293,6 +1297,13 @@ class _VaultScreenState extends State<VaultScreen> {
       );
     }
 
+    // Compute password reuse frequencies in memory without storing any extra
+    // plaintext metadata on disk.
+    final Map<String, int> passwordCounts = <String, int>{};
+    for (final Credential item in _credentials) {
+      passwordCounts[item.password] = (passwordCounts[item.password] ?? 0) + 1;
+    }
+
     return ListView.separated(
       padding: const EdgeInsets.symmetric(vertical: 2),
       itemCount: visibleCredentials.length,
@@ -1305,6 +1316,9 @@ class _VaultScreenState extends State<VaultScreen> {
         final String initial = credential.service.trim().isNotEmpty
             ? credential.service.trim()[0].toUpperCase()
             : '?';
+        final PasswordStrength strength =
+            PasswordStrengthEvaluator.evaluate(credential.password);
+        final bool isReused = (passwordCounts[credential.password] ?? 0) > 1;
 
         return AnimatedContainer(
           duration: const Duration(milliseconds: 160),
@@ -1393,7 +1407,7 @@ class _VaultScreenState extends State<VaultScreen> {
                           const SizedBox(height: 4),
                           Wrap(
                             crossAxisAlignment: WrapCrossAlignment.center,
-                            spacing: 8,
+                            spacing: 6,
                             runSpacing: 4,
                             children: [
                               Container(
@@ -1417,7 +1431,7 @@ class _VaultScreenState extends State<VaultScreen> {
                                     const SizedBox(width: 4),
                                     ConstrainedBox(
                                       constraints:
-                                          const BoxConstraints(maxWidth: 200),
+                                          const BoxConstraints(maxWidth: 180),
                                       child: Text(
                                         credential.username,
                                         maxLines: 1,
@@ -1432,14 +1446,46 @@ class _VaultScreenState extends State<VaultScreen> {
                                   ],
                                 ),
                               ),
-                              const Text(
-                                '••••••••',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  letterSpacing: 1.5,
-                                  color: AppTheme.mutedText,
-                                ),
+                              _buildStrengthChip(
+                                messages: messages,
+                                strength: strength,
+                                credentialId: credential.id,
                               ),
+                              if (isReused)
+                                Container(
+                                  key: Key('reused_badge_${credential.id}'),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 7,
+                                    vertical: 2.5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.dangerLightFill,
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(
+                                      color: AppTheme.dangerBorder,
+                                    ),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(
+                                        Icons.warning_amber_rounded,
+                                        size: 12,
+                                        color: AppTheme.dangerRed,
+                                      ),
+                                      const SizedBox(width: 3),
+                                      Text(
+                                        messages
+                                            .getMessage('vault.reused_badge'),
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w700,
+                                          color: AppTheme.dangerRed,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
                             ],
                           ),
                           if (hasNotes) ...[
@@ -1460,8 +1506,17 @@ class _VaultScreenState extends State<VaultScreen> {
                         ],
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    // Quick-action icon pills
+                    const SizedBox(width: 6),
+                    // Quick-action icon pills (View, Copy Username, Copy Password)
+                    _credentialActionPill(
+                      buttonKey: Key('quick_view_password_${credential.id}'),
+                      tooltip:
+                          messages.getMessage('vault.view_password_tooltip'),
+                      icon: Icons.visibility_outlined,
+                      color: AppTheme.navyText,
+                      onPressed: () => _handleViewPassword(credential),
+                    ),
+                    const SizedBox(width: 5),
                     _credentialActionPill(
                       buttonKey: Key('quick_copy_username_${credential.id}'),
                       tooltip:
@@ -1470,7 +1525,7 @@ class _VaultScreenState extends State<VaultScreen> {
                       color: AppTheme.secondaryText,
                       onPressed: () => _handleQuickCopyUsername(credential),
                     ),
-                    const SizedBox(width: 6),
+                    const SizedBox(width: 5),
                     _credentialActionPill(
                       buttonKey: Key('quick_copy_password_${credential.id}'),
                       tooltip:
@@ -1488,6 +1543,130 @@ class _VaultScreenState extends State<VaultScreen> {
           ),
         );
       },
+    );
+  }
+
+  /// Displays an in-memory password health summary highlighting weak or reused
+  /// passwords without persisting or exposing any secret values.
+  Widget _buildPasswordHealthBanner(MessageProvider messages) {
+    final Map<String, int> counts = <String, int>{};
+    int weakCount = 0;
+
+    for (final Credential item in _credentials) {
+      counts[item.password] = (counts[item.password] ?? 0) + 1;
+      if (PasswordStrengthEvaluator.evaluate(item.password) ==
+          PasswordStrength.weak) {
+        weakCount++;
+      }
+    }
+
+    int reusedCount = 0;
+    for (final Credential item in _credentials) {
+      if ((counts[item.password] ?? 0) > 1) {
+        reusedCount++;
+      }
+    }
+
+    final bool hasIssues = weakCount > 0 || reusedCount > 0;
+    final List<String> issueParts = <String>[
+      if (reusedCount > 0)
+        messages
+            .getMessage('vault.health_warning_reused')
+            .replaceAll('{count}', '$reusedCount'),
+      if (weakCount > 0)
+        messages
+            .getMessage('vault.health_warning_weak')
+            .replaceAll('{count}', '$weakCount'),
+    ];
+
+    final Color fg = hasIssues ? AppTheme.selectedOrangeText : AppTheme.successGreen;
+    final Color bg =
+        hasIssues ? AppTheme.accentOrangeSoft : const Color(0xFFECFDF5);
+    final Color border =
+        hasIssues ? AppTheme.accentOrangeBorder : const Color(0xFFA7F3D0);
+
+    return Container(
+      key: const Key('vault_password_health_banner'),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(11),
+        border: Border.all(color: border),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Icon(
+            hasIssues
+                ? Icons.health_and_safety_outlined
+                : Icons.verified_user_rounded,
+            size: 18,
+            color: fg,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              hasIssues
+                  ? '${messages.getMessage('vault.health_banner_prefix')} ${issueParts.join(' • ')}'
+                  : messages.getMessage('vault.health_all_good'),
+              softWrap: true,
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+                color: fg,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Compact colored strength badge rendered inside each credential card.
+  Widget _buildStrengthChip({
+    required MessageProvider messages,
+    required PasswordStrength strength,
+    required String credentialId,
+  }) {
+    final Color fg;
+    final Color bg;
+    final Color border;
+    final String labelKey;
+
+    switch (strength) {
+      case PasswordStrength.strong:
+        fg = AppTheme.successGreen;
+        bg = const Color(0xFFECFDF5);
+        border = const Color(0xFFA7F3D0);
+        labelKey = 'password_strength.strong';
+      case PasswordStrength.medium:
+        fg = AppTheme.selectedOrangeText;
+        bg = AppTheme.accentOrangeSoft;
+        border = AppTheme.accentOrangeBorder;
+        labelKey = 'password_strength.medium';
+      case PasswordStrength.weak:
+        fg = AppTheme.dangerRed;
+        bg = AppTheme.dangerLightFill;
+        border = AppTheme.dangerBorder;
+        labelKey = 'password_strength.weak';
+    }
+
+    return Container(
+      key: Key('strength_badge_$credentialId'),
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: border),
+      ),
+      child: Text(
+        messages.getMessage(labelKey),
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          color: fg,
+        ),
+      ),
     );
   }
 

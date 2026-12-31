@@ -2,14 +2,15 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:password_manager/config/application_dependencies.dart';
+import 'package:password_manager/domain/entities/vault_avatar.dart';
 import 'package:password_manager/domain/entities/vault_profile.dart';
 import 'package:password_manager/presentation/localization/language_manager.dart';
 import 'package:password_manager/presentation/localization/message_provider.dart';
 import 'package:password_manager/presentation/theme/app_theme.dart';
 import 'package:password_manager/presentation/widgets/app_layout.dart';
-import 'package:password_manager/presentation/widgets/felink_mascot.dart';
 import 'package:password_manager/presentation/widgets/password_generator_dialog.dart';
 import 'package:password_manager/presentation/widgets/password_text_field.dart';
+import 'package:password_manager/presentation/widgets/vault_avatar_widget.dart';
 
 /// Screen for creating a new named, password-protected vault.
 ///
@@ -43,6 +44,7 @@ class _CreateVaultScreenState extends State<CreateVaultScreen> {
   int _failedAttempts = 0;
   bool _isSubmitting = false;
   int? _obscureGeneratedTrigger;
+  VaultAvatar _selectedAvatar = VaultAvatar.shield;
   String? _statusMessage;
 
   static const _requirements = <({String errorMessage, String translationKey})>[
@@ -160,6 +162,7 @@ class _CreateVaultScreenState extends State<CreateVaultScreen> {
       final created = await widget.dependencies.vaultManagerService.createVault(
         name: vaultName,
         masterPassword: masterPassword,
+        avatarId: _selectedAvatar.id,
       );
 
       _clearFields();
@@ -235,10 +238,9 @@ class _CreateVaultScreenState extends State<CreateVaultScreen> {
               AppScreenHeader(
                 title: messages.getMessage('create_vault.title'),
                 subtitle: messages.getMessage('create_vault.description'),
-                leading: const FelinkMascot(
-                  pose: FelinkMascotPose.vault,
+                leading: VaultAvatarWidget(
+                  avatar: _selectedAvatar,
                   size: 56,
-                  showBackdrop: false,
                 ),
                 showAccentBar: true,
               ),
@@ -277,6 +279,15 @@ class _CreateVaultScreenState extends State<CreateVaultScreen> {
                               hintText: messages
                                   .getMessage('create_vault.vault_name_prompt'),
                             ),
+                          ),
+                          const SizedBox(height: 16),
+                          VaultAvatarPicker(
+                            selectedAvatar: _selectedAvatar,
+                            messageProvider: messages,
+                            enabled: !_isSubmitting,
+                            onChanged: (VaultAvatar avatar) {
+                              setState(() => _selectedAvatar = avatar);
+                            },
                           ),
                           const SizedBox(height: 16),
                           Container(

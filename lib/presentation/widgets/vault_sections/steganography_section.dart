@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:password_manager/application/services/master_password_service.dart';
 import 'package:password_manager/application/services/vault_scope.dart';
 import 'package:password_manager/domain/entities/vault_image.dart';
 import 'package:password_manager/infrastructure/persistence/file_permissions.dart';
@@ -13,6 +14,7 @@ import 'package:password_manager/presentation/security/secure_clipboard_service.
 import 'package:password_manager/presentation/theme/app_theme.dart';
 import 'package:password_manager/presentation/widgets/felink_mascot.dart';
 import 'package:password_manager/presentation/widgets/image_file_picker.dart';
+import 'package:password_manager/presentation/widgets/password_generator_dialog.dart';
 import 'package:password_manager/presentation/widgets/password_text_field.dart';
 
 /// Supported privacy channels within the Hidden Messages module.
@@ -49,6 +51,7 @@ class SteganographySection extends StatefulWidget {
     required this.clipboardService,
     required this.defaultExportDirectory,
     required this.onVaultImagesChanged,
+    this.masterPasswordService,
     this.initialCoverBytes,
     this.initialCoverName,
   });
@@ -61,6 +64,9 @@ class SteganographySection extends StatefulWidget {
 
   /// Codec that encrypts and decrypts portable `.flkmsg` files.
   final FelinkEncryptedFileCodec encryptedFileCodec;
+
+  /// Optional password service powering the integrated strong-key generator.
+  final MasterPasswordService? masterPasswordService;
 
   /// Localized string provider for EN/ES labels and errors.
   final MessageProvider messageProvider;
@@ -127,6 +133,7 @@ class _SteganographySectionState extends State<SteganographySection> {
   int _coverWidth = 0;
   int _coverHeight = 0;
   bool _isEmbedding = false;
+  bool _lastEmbedVerified = false;
   String? _hideStatusError;
 
   Uint8List? _inspectBytes;
@@ -489,16 +496,30 @@ class _SteganographySectionState extends State<SteganographySection> {
     setState(() {
       _isEmbedding = true;
       _hideStatusError = null;
+      _lastEmbedVerified = false;
     });
 
     try {
       final String passphrase = _hidePassphraseController.text;
+      final bool expectedEncrypted = passphrase.trim().isNotEmpty;
       final Uint8List stegoPng =
           await widget.steganographyService.embedMessage(
         sourceImageBytes: _coverBytes!,
         message: message,
-        passphrase: passphrase.trim().isEmpty ? null : passphrase,
+        passphrase: expectedEncrypted ? passphrase : null,
       );
+
+      // Post-embed integrity check: re-inspect the generated PNG bytes to
+      // guarantee the FLK1 header and CRC-32 checksum are intact before saving.
+      final StegoInspectionResult verification =
+          widget.steganographyService.inspectImage(stegoPng);
+      if (!verification.hasMessage ||
+          verification.isEncrypted != expectedEncrypted) {
+        throw const SteganographyException(
+          'corrupted_payload',
+          'Post-embed integrity verification failed.',
+        );
+      }
 
       final String baseName = _stripExtension(_coverName ?? 'felink_secret');
       final String suggestedName = '${baseName}_felink.png';
@@ -512,6 +533,7 @@ class _SteganographySectionState extends State<SteganographySection> {
         );
         widget.onVaultImagesChanged();
         if (!mounted) return;
+        setState(() => _lastEmbedVerified = true);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(messages.getMessage('stego.embed_vault_success')),
@@ -532,6 +554,7 @@ class _SteganographySectionState extends State<SteganographySection> {
         await outFile.writeAsBytes(stegoPng, flush: true);
 
         if (!mounted) return;
+        setState(() => _lastEmbedVerified = true);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
@@ -619,6 +642,52 @@ class _SteganographySectionState extends State<SteganographySection> {
         duration: const Duration(seconds: 3),
       ),
     );
+  }
+
+  Future<void> _generateSecretKeyInto(TextEditingController controller) async {
+    final MasterPasswordService? service = widget.masterPasswordService;
+    if (service == null) return;
+
+    final String? generated = await showPasswordGeneratorDialog(
+      context: context,
+      masterPasswordService: service,
+      messageProvider: widget.messageProvider,
+    );
+    if (generated != null && mounted) {
+      setState(() {
+        controller.text = generated;
+        _lastEmbedVerified = false;
+      });
+    }
+  }
+
+  Future<void> _copySecretKeyFrom(TextEditingController controller) async {
+    final String key = controller.text.trim();
+    if (key.isEmpty) return;
+    await widget.clipboardService.copySensitiveText(key);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(widget.messageProvider.getMessage('stego.key_copied')),
+        duration: const Duration(seconds: 3),
+      ),
+    );
+  }
+
+  void _clearDecryptedFileResult() {
+    _fileReadPassphraseController.clear();
+    setState(() {
+      _decryptedFileMessage = null;
+      _fileError = null;
+    });
+  }
+
+  void _clearRevealedPixelResult() {
+    _revealPassphraseController.clear();
+    setState(() {
+      _revealedMessage = null;
+      _revealStatusError = null;
+    });
   }
 
   String _localizeStegoError(String code) {
@@ -1083,12 +1152,14 @@ class _SteganographySectionState extends State<SteganographySection> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              PasswordTextField(
-                key: const Key('flkmsg_create_passphrase_input'),
+              _buildSecretKeyInputRow(
+                messages: messages,
                 controller: _fileCreatePassphraseController,
-                hintText: messages.getMessage('stego.passphrase_hint'),
-                toggleTooltip: messages.getMessage('stego.passphrase_tooltip'),
+                fieldKey: const Key('flkmsg_create_passphrase_input'),
+                generateKey: const Key('flkmsg_generate_key_button'),
+                copyKey: const Key('flkmsg_copy_key_button'),
                 enabled: !_isWorkingFile,
+                accentColor: _fileAccent,
               ),
               const SizedBox(height: 9),
               _buildSecurityStatusPill(
@@ -1259,6 +1330,8 @@ class _SteganographySectionState extends State<SteganographySection> {
             messageText: _decryptedFileMessage!,
             textKey: const Key('flkmsg_decrypted_message'),
             copyKey: const Key('flkmsg_copy_button'),
+            clearKey: const Key('flkmsg_clear_result_button'),
+            onClear: _clearDecryptedFileResult,
           ),
         ],
       ],
@@ -1458,13 +1531,14 @@ class _SteganographySectionState extends State<SteganographySection> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              PasswordTextField(
-                key: const Key('stego_hide_passphrase_input'),
+              _buildSecretKeyInputRow(
+                messages: messages,
                 controller: _hidePassphraseController,
-                hintText: messages.getMessage('stego.passphrase_hint'),
-                toggleTooltip: messages.getMessage('stego.passphrase_tooltip'),
+                fieldKey: const Key('stego_hide_passphrase_input'),
+                generateKey: const Key('stego_generate_key_button'),
+                copyKey: const Key('stego_copy_key_button'),
                 enabled: !_isEmbedding,
-                onChanged: (_) => setState(() {}),
+                accentColor: _pixelAccent,
               ),
               const SizedBox(height: 9),
               _buildSecurityStatusPill(
@@ -1477,6 +1551,42 @@ class _SteganographySectionState extends State<SteganographySection> {
           ),
         ),
         const SizedBox(height: 12),
+
+        if (_lastEmbedVerified) ...[
+          Container(
+            key: const Key('stego_verified_banner'),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: const Color(0xFFECFDF5),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFFA7F3D0)),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(
+                  Icons.verified_rounded,
+                  color: AppTheme.successGreen,
+                  size: 19,
+                ),
+                const SizedBox(width: 9),
+                Expanded(
+                  child: Text(
+                    messages.getMessage('stego.integrity_verified'),
+                    softWrap: true,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: AppTheme.successGreen,
+                      height: 1.35,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
 
         // Lossless PNG sharing tip
         Container(
@@ -1734,6 +1844,8 @@ class _SteganographySectionState extends State<SteganographySection> {
             messageText: _revealedMessage!,
             textKey: const Key('stego_revealed_message'),
             copyKey: const Key('stego_copy_message_button'),
+            clearKey: const Key('stego_clear_result_button'),
+            onClear: _clearRevealedPixelResult,
           ),
         ],
       ],
@@ -1825,12 +1937,80 @@ class _SteganographySectionState extends State<SteganographySection> {
     );
   }
 
+  /// Password input row paired with optional strong-key generator wand and
+  /// secure clipboard copy action for sharing keys over an out-of-band channel.
+  Widget _buildSecretKeyInputRow({
+    required MessageProvider messages,
+    required TextEditingController controller,
+    required Key fieldKey,
+    required Key generateKey,
+    required Key copyKey,
+    required bool enabled,
+    required Color accentColor,
+  }) {
+    final bool hasKey = controller.text.trim().isNotEmpty;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Expanded(
+          child: PasswordTextField(
+            key: fieldKey,
+            controller: controller,
+            hintText: messages.getMessage('stego.passphrase_hint'),
+            toggleTooltip: messages.getMessage('stego.passphrase_tooltip'),
+            enabled: enabled,
+            onChanged: (_) => setState(() {
+              _lastEmbedVerified = false;
+            }),
+          ),
+        ),
+        if (widget.masterPasswordService != null) ...[
+          const SizedBox(width: 6),
+          Tooltip(
+            message: messages.getMessage('stego.generate_key_tooltip'),
+            child: IconButton.outlined(
+              key: generateKey,
+              style: IconButton.styleFrom(
+                foregroundColor: accentColor,
+                side: BorderSide(color: accentColor.withValues(alpha: 0.45)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              onPressed: enabled ? () => _generateSecretKeyInto(controller) : null,
+              icon: const Icon(Icons.auto_fix_high_rounded, size: 19),
+            ),
+          ),
+        ],
+        const SizedBox(width: 4),
+        Tooltip(
+          message: messages.getMessage('stego.copy_key_tooltip'),
+          child: IconButton.outlined(
+            key: copyKey,
+            style: IconButton.styleFrom(
+              foregroundColor: AppTheme.navyText,
+              side: const BorderSide(color: AppTheme.border),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            onPressed:
+                enabled && hasKey ? () => _copySecretKeyFrom(controller) : null,
+            icon: const Icon(Icons.copy_rounded, size: 18),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildRecoveredMessageBox({
     required MessageProvider messages,
     required Color accentColor,
     required String messageText,
     required Key textKey,
     required Key copyKey,
+    required Key clearKey,
+    required VoidCallback onClear,
   }) {
     return Container(
       padding: const EdgeInsets.all(14),
@@ -1879,14 +2059,24 @@ class _SteganographySectionState extends State<SteganographySection> {
             ),
           ),
           const SizedBox(height: 10),
-          Align(
-            alignment: Alignment.centerRight,
-            child: OutlinedButton.icon(
-              key: copyKey,
-              onPressed: () => _copySensitiveMessage(messageText),
-              icon: const Icon(Icons.copy_rounded, size: 16),
-              label: Text(messages.getMessage('stego.copy_message')),
-            ),
+          Wrap(
+            alignment: WrapAlignment.end,
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton.icon(
+                key: clearKey,
+                onPressed: onClear,
+                icon: const Icon(Icons.cleaning_services_outlined, size: 16),
+                label: Text(messages.getMessage('stego.clear_result')),
+              ),
+              OutlinedButton.icon(
+                key: copyKey,
+                onPressed: () => _copySensitiveMessage(messageText),
+                icon: const Icon(Icons.copy_rounded, size: 16),
+                label: Text(messages.getMessage('stego.copy_message')),
+              ),
+            ],
           ),
         ],
       ),

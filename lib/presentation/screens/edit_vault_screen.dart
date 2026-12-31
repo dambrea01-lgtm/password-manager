@@ -3,14 +3,15 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:password_manager/config/application_dependencies.dart';
+import 'package:password_manager/domain/entities/vault_avatar.dart';
 import 'package:password_manager/domain/entities/vault_profile.dart';
 import 'package:password_manager/presentation/localization/language_manager.dart';
 import 'package:password_manager/presentation/localization/message_provider.dart';
 import 'package:password_manager/presentation/theme/app_theme.dart';
 import 'package:password_manager/presentation/widgets/app_layout.dart';
-import 'package:password_manager/presentation/widgets/felink_mascot.dart';
 import 'package:password_manager/presentation/widgets/password_generator_dialog.dart';
 import 'package:password_manager/presentation/widgets/password_text_field.dart';
+import 'package:password_manager/presentation/widgets/vault_avatar_widget.dart';
 
 /// Screen for editing a vault's name and optionally rotating its master password.
 ///
@@ -48,6 +49,7 @@ class _EditVaultScreenState extends State<EditVaultScreen> {
   int _failedNewPasswordAttempts = 0;
   bool _isSubmitting = false;
   int? _obscureGeneratedTrigger;
+  late VaultAvatar _selectedAvatar;
   String? _statusMessage;
 
   static const _requirements = <({String errorMessage, String translationKey})>[
@@ -83,6 +85,7 @@ class _EditVaultScreenState extends State<EditVaultScreen> {
   @override
   void initState() {
     super.initState();
+    _selectedAvatar = widget.vaultProfile.avatar;
     _nameController = TextEditingController(
       text: widget.messageProvider.getVaultDisplayName(
         widget.vaultProfile.name,
@@ -226,6 +229,7 @@ class _EditVaultScreenState extends State<EditVaultScreen> {
         currentMasterPassword: currentPassword,
         newName: newName,
         newMasterPassword: wantsPasswordChange ? newPassword : null,
+        newAvatarId: _selectedAvatar.id,
       );
 
       widget.dependencies.authenticationThrottler.recordSuccess();
@@ -334,10 +338,9 @@ class _EditVaultScreenState extends State<EditVaultScreen> {
               AppScreenHeader(
                 title: messages.getMessage('edit_vault.title'),
                 subtitle: messages.getMessage('edit_vault.description'),
-                leading: const FelinkMascot(
-                  pose: FelinkMascotPose.vault,
+                leading: VaultAvatarWidget(
+                  avatar: _selectedAvatar,
                   size: 56,
-                  showBackdrop: false,
                 ),
                 showAccentBar: true,
               ),
@@ -376,6 +379,15 @@ class _EditVaultScreenState extends State<EditVaultScreen> {
                               hintText: messages
                                   .getMessage('create_vault.vault_name_prompt'),
                             ),
+                          ),
+                          const SizedBox(height: 16),
+                          VaultAvatarPicker(
+                            selectedAvatar: _selectedAvatar,
+                            messageProvider: messages,
+                            enabled: !_isSubmitting && !lockedOut,
+                            onChanged: (VaultAvatar avatar) {
+                              setState(() => _selectedAvatar = avatar);
+                            },
                           ),
                           const SizedBox(height: 16),
                           Text(

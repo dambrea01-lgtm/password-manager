@@ -16,18 +16,25 @@ class ImportVaultImage {
   final VaultImageRepository _repository;
   final ImageThumbnailGenerator _thumbnailGenerator;
 
-  /// Validates [imageBytes], creates a preview thumbnail, encrypts both with
-  /// the unlocked vault's master key, and returns the saved [VaultImage].
+  /// Validates [imageBytes], optionally strips EXIF/GPS metadata when
+  /// [stripExifMetadata] is `true` and [hasHiddenMessage] is `false`, creates
+  /// a preview thumbnail, encrypts both with the unlocked vault's master key,
+  /// and returns the saved [VaultImage].
   Future<VaultImage> execute({
     required String title,
     required String originalFileName,
     required Uint8List imageBytes,
     String? notes,
     bool hasHiddenMessage = false,
+    bool stripExifMetadata = false,
   }) async {
+    // Never re-encode images carrying LSB steganographic payloads.
+    final bool shouldStripExif = stripExifMetadata && !hasHiddenMessage;
+
     final PreparedVaultImage prepared = _thumbnailGenerator.prepare(
       imageBytes: imageBytes,
       fileName: originalFileName,
+      stripExifMetadata: shouldStripExif,
     );
 
     final VaultImage metadata = VaultImage(
@@ -36,14 +43,14 @@ class ImportVaultImage {
       mimeType: prepared.mimeType,
       width: prepared.width,
       height: prepared.height,
-      byteSize: imageBytes.length,
+      byteSize: prepared.sanitizedBytes.length,
       notes: notes,
       hasHiddenMessage: hasHiddenMessage,
     );
 
     await _repository.saveImage(
       metadata: metadata,
-      imageBytes: imageBytes,
+      imageBytes: prepared.sanitizedBytes,
       thumbnailBytes: prepared.thumbnailBytes,
     );
 

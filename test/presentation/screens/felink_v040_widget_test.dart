@@ -357,6 +357,15 @@ void main() {
 
         await tester.tap(find.byKey(const Key('images_import_button')));
         await tester.pumpAndSettle();
+        // EXIF/GPS metadata stripping checkbox is enabled by default.
+        expect(
+          tester
+              .widget<CheckboxListTile>(
+                find.byKey(const Key('image_strip_exif_checkbox')),
+              )
+              .value,
+          isTrue,
+        );
         await tester.enterText(
           find.byKey(const Key('image_metadata_title_input')),
           'My Private Photo',
@@ -437,6 +446,19 @@ void main() {
         }
         await tester.pumpAndSettle();
         expect(find.text('2 images'), findsOneWidget);
+
+        // Open viewer with 2 images -> carousel counter & Next/Prev navigation work.
+        await tester.tap(find.text('My Private Photo').first);
+        await tester.pumpAndSettle();
+        expect(find.text('1 / 2'), findsOneWidget);
+        await tester.tap(find.byKey(const Key('viewer_next_image_button')));
+        await tester.pumpAndSettle();
+        expect(find.text('2 / 2'), findsOneWidget);
+        await tester.tap(find.byKey(const Key('viewer_prev_image_button')));
+        await tester.pumpAndSettle();
+        expect(find.text('1 / 2'), findsOneWidget);
+        await tester.tap(find.byIcon(Icons.close));
+        await tester.pumpAndSettle();
 
         // 3. Return to Home via Footer and open Hidden Messages.
         await tester.tap(find.byKey(const Key('footer_home_button')));
@@ -525,12 +547,14 @@ void main() {
           find.byKey(const Key('stego_hide_passphrase_input')),
           'CatSecret123',
         );
-        // Dismiss any previous SnackBar so the bottom action button is unobstructed.
-        await tester.pump(const Duration(seconds: 5));
+        // Dismiss any queued SnackBars so the bottom action button is unobstructed.
+        ScaffoldMessenger.of(tester.element(find.byType(Scaffold)))
+            .clearSnackBars();
         await tester.pumpAndSettle();
         await tester.ensureVisible(
           find.byKey(const Key('stego_embed_export_button')),
         );
+        await tester.pumpAndSettle();
         await tester.tap(find.byKey(const Key('stego_embed_export_button')));
         await tester.pump();
         for (int i = 0; i < 80; i++) {
@@ -545,6 +569,8 @@ void main() {
         }
         await tester.pumpAndSettle();
         expect(File(stegoExportPath).existsSync(), isTrue);
+        // Post-embed integrity verification badge is shown after export.
+        expect(find.byKey(const Key('stego_verified_banner')), findsOneWidget);
 
         imagePicker.nextOpenFile = PickedImageFile(
           path: stegoExportPath,
@@ -586,7 +612,169 @@ void main() {
         await tester.pumpAndSettle();
         expect(fakeClipboard, 'Meet Felink at 22:00!');
 
+        // Clear recovered secret result with one tap.
+        await tester.tap(find.byKey(const Key('stego_clear_result_button')));
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const Key('stego_revealed_message')),
+          findsNothing,
+        );
+
         clipboardService.dispose();
+      },
+    );
+
+    testWidgets(
+      'displays password health audit, reused/strength badges, and one-click quick password view in Credentials',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(1280, 960);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        final ApplicationDependencies dependencies =
+            _buildDependencies(tempDir);
+        final created = await dependencies.vaultManagerService.createVault(
+          name: 'Personal',
+          masterPassword: validPassword,
+        );
+        final cred1 = await created.scope.createCredential.execute(
+          service: 'MailA',
+          username: 'alice',
+          password: 'weak',
+        );
+        final cred2 = await created.scope.createCredential.execute(
+          service: 'MailB',
+          username: 'alice2',
+          password: 'weak',
+        );
+        created.scope.vaultSession.lock();
+
+        final LanguageManager languageManager = LanguageManager(Language.english);
+        final MessageProvider messageProvider =
+            MessageProvider(languageManager);
+
+        await tester.pumpWidget(
+          PasswordManagerApp(
+            dependencies: dependencies,
+            languageManager: languageManager,
+            messageProvider: messageProvider,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(const Key('main_unlock_vault_button')));
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byKey(const Key('unlock_vault_password')),
+          validPassword,
+        );
+        await tester.tap(find.byKey(const Key('unlock_vault_submit')));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(const Key('overview_card_credentials')));
+        await tester.pumpAndSettle();
+
+        // Password health banner flags both reused and weak passwords.
+        expect(
+          find.byKey(const Key('vault_password_health_banner')),
+          findsOneWidget,
+        );
+        expect(find.textContaining('2 reused'), findsOneWidget);
+        expect(find.textContaining('2 weak'), findsOneWidget);
+        expect(find.byKey(Key('reused_badge_${cred1.id}')), findsOneWidget);
+        expect(find.byKey(Key('reused_badge_${cred2.id}')), findsOneWidget);
+        expect(find.byKey(Key('strength_badge_${cred1.id}')), findsOneWidget);
+
+        // Quick-view eye button directly opens the password dialog without selecting first.
+        await tester.tap(find.byKey(Key('quick_view_password_${cred1.id}')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('revealed_password_text')), findsOneWidget);
+        expect(find.text('weak'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'displays animated Felink splash screen, transitions into floating bubble vaults login, and saves custom kitten avatar',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(1280, 960);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        final ApplicationDependencies dependencies =
+            _buildDependencies(tempDir);
+        final LanguageManager languageManager = LanguageManager(Language.spanish);
+        final MessageProvider messageProvider =
+            MessageProvider(languageManager);
+
+        await tester.pumpWidget(
+          PasswordManagerApp(
+            dependencies: dependencies,
+            languageManager: languageManager,
+            messageProvider: messageProvider,
+            showSplash: true,
+          ),
+        );
+        await tester.pump();
+
+        // 1. Animated splash screen is visible on startup.
+        expect(find.byKey(const Key('felink_splash_screen')), findsOneWidget);
+        expect(find.byKey(const Key('splash_felink_mascot')), findsOneWidget);
+
+        // Tap splash to transition cleanly into MainScreen.
+        await tester.tap(find.byKey(const Key('felink_splash_screen')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('main_felink_mascot')), findsOneWidget);
+        // Edit Vault must NOT appear on the login screen (lives inside VaultScreen).
+        expect(find.byKey(const Key('main_edit_vault_button')), findsNothing);
+
+        // Temporary Replay Splash button works and returns cleanly to MainScreen.
+        await tester.tap(find.byKey(const Key('main_replay_splash_button')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('felink_splash_screen')), findsOneWidget);
+        await tester.tap(find.byKey(const Key('felink_splash_screen')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('main_felink_mascot')), findsOneWidget);
+
+        // 2. Create a vault picking the "cyber" kitten avatar.
+        await tester.tap(find.byKey(const Key('main_create_vault_button')));
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byKey(const Key('create_vault_name')),
+          'CyberGato',
+        );
+        await tester.tap(find.byKey(const Key('vault_avatar_option_cyber')));
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byKey(const Key('create_vault_master_password')),
+          validPassword,
+        );
+        await tester.enterText(
+          find.byKey(const Key('create_vault_confirm_password')),
+          validPassword,
+        );
+        await tester.ensureVisible(find.byKey(const Key('create_vault_submit')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('create_vault_submit')));
+        await tester.pumpAndSettle();
+
+        // Exit back to MainScreen (confirming Yes) and verify floating bubble arena.
+        await tester.tap(find.byKey(const Key('vault_back_button')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('vault_exit_confirm_yes')));
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const Key('vault_bubbles_arena')), findsOneWidget);
+        expect(find.text('CyberGato'), findsOneWidget);
+
+        final vaults = await dependencies.vaultManagerService.listVaults();
+        expect(vaults, hasLength(1));
+        expect(vaults.first.avatarId, 'cyber');
       },
     );
 

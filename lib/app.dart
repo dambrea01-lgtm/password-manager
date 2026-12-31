@@ -5,6 +5,7 @@ import 'package:password_manager/domain/entities/language.dart';
 import 'package:password_manager/presentation/localization/language_manager.dart';
 import 'package:password_manager/presentation/localization/message_provider.dart';
 import 'package:password_manager/presentation/screens/main_screen.dart';
+import 'package:password_manager/presentation/screens/splash_screen.dart';
 import 'package:password_manager/presentation/security/inactivity_monitor.dart';
 import 'package:password_manager/presentation/security/secure_clipboard_service.dart';
 import 'package:password_manager/presentation/theme/app_theme.dart';
@@ -29,6 +30,7 @@ class PasswordManagerApp extends StatefulWidget {
     this.clipboardService,
     this.backupFilePicker,
     this.imageFilePicker,
+    this.showSplash,
   });
 
   /// Optional pre-configured dependencies (used in tests or custom setups).
@@ -55,6 +57,12 @@ class PasswordManagerApp extends StatefulWidget {
   /// Optional image file picker override for private images / steganography tests.
   final ImageFilePicker? imageFilePicker;
 
+  /// Controls whether the animated [FelinkSplashScreen] is shown on startup.
+  ///
+  /// Defaults to `true` during normal app execution and `false` under
+  /// `TestWidgetsFlutterBinding` unless explicitly overridden in a splash test.
+  final bool? showSplash;
+
   @override
   State<PasswordManagerApp> createState() => _PasswordManagerAppState();
 }
@@ -64,6 +72,24 @@ class _PasswordManagerAppState extends State<PasswordManagerApp> {
   late final LanguageManager _languageManager;
   late final MessageProvider _messageProvider;
   late final bool _ownsLanguageManager;
+
+  static bool get _isRunningInWidgetTest {
+    final String bindingName = WidgetsBinding.instance.runtimeType.toString();
+    return bindingName.contains('TestWidgetsFlutterBinding');
+  }
+
+  Widget _buildMainScreen() {
+    return MainScreen(
+      dependencies: _dependencies,
+      languageManager: _languageManager,
+      messageProvider: _messageProvider,
+      onExit: widget.onExit,
+      inactivityTimeout: widget.inactivityTimeout,
+      clipboardService: widget.clipboardService,
+      backupFilePicker: widget.backupFilePicker,
+      imageFilePicker: widget.imageFilePicker,
+    );
+  }
 
   @override
   void initState() {
@@ -87,6 +113,8 @@ class _PasswordManagerAppState extends State<PasswordManagerApp> {
 
   @override
   Widget build(BuildContext context) {
+    final bool shouldShowSplash = widget.showSplash ?? !_isRunningInWidgetTest;
+
     return AnimatedBuilder(
       animation: _languageManager,
       builder: (context, _) {
@@ -94,16 +122,12 @@ class _PasswordManagerAppState extends State<PasswordManagerApp> {
           title: _messageProvider.getMessage('main.title'),
           debugShowCheckedModeBanner: false,
           theme: AppTheme.lightTheme(),
-          home: MainScreen(
-            dependencies: _dependencies,
-            languageManager: _languageManager,
-            messageProvider: _messageProvider,
-            onExit: widget.onExit,
-            inactivityTimeout: widget.inactivityTimeout,
-            clipboardService: widget.clipboardService,
-            backupFilePicker: widget.backupFilePicker,
-            imageFilePicker: widget.imageFilePicker,
-          ),
+          home: shouldShowSplash
+              ? FelinkSplashScreen(
+                  messageProvider: _messageProvider,
+                  nextScreenBuilder: (_) => _buildMainScreen(),
+                )
+              : _buildMainScreen(),
         );
       },
     );

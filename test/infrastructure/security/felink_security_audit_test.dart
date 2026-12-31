@@ -35,6 +35,17 @@ bool _containsSequence(Uint8List haystack, List<int> needle) {
   return false;
 }
 
+/// Returns `true` only if `package:image` can successfully decode [bytes]
+/// into a valid image (returning `false` on both `null` and decoder exceptions
+/// such as headerless TGA heuristics rejecting random ciphertext).
+bool _canDecodeAsImage(Uint8List bytes) {
+  try {
+    return img.decodeImage(bytes) != null;
+  } catch (_) {
+    return false;
+  }
+}
+
 void main() {
   late Directory tempDir;
 
@@ -105,8 +116,8 @@ void main() {
         // Verify external image viewers cannot decode encrypted image/thumbnail blobs.
         final Uint8List diskImgBytes = await encImgFile.readAsBytes();
         final Uint8List diskThumbBytes = await encThumbFile.readAsBytes();
-        expect(img.decodeImage(diskImgBytes), isNull);
-        expect(img.decodeImage(diskThumbBytes), isNull);
+        expect(_canDecodeAsImage(diskImgBytes), isFalse);
+        expect(_canDecodeAsImage(diskThumbBytes), isFalse);
 
         // Verify neither PNG nor JPEG magic signatures exist in encrypted blobs.
         expect(
@@ -140,7 +151,7 @@ void main() {
         await exportedFlkimg.writeAsString(flkimgContent, flush: true);
 
         // External image viewers cannot open .flkimg, and zero plaintext leaks.
-        expect(img.decodeImage(await exportedFlkimg.readAsBytes()), isNull);
+        expect(_canDecodeAsImage(await exportedFlkimg.readAsBytes()), isFalse);
         expect(flkimgContent.contains('TopSecretPassport'), isFalse);
         expect(flkimgContent.contains('CONFIDENTIAL_PASSPORT_NUMBER'), isFalse);
 

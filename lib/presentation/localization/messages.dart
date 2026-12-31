@@ -336,7 +336,13 @@ const Map<String, String> englishMessages = {
   'vault.count_filtered': '{shown} of {total} credentials',
   'vault.copy_username_tooltip': 'Copy username',
   'vault.copy_password_tooltip': 'Copy password (auto-clears in 30s)',
+  'vault.view_password_tooltip': 'View password',
   'vault.username_copied': 'Username copied to clipboard.',
+  'vault.reused_badge': 'Reused',
+  'vault.health_all_good': 'All passwords are strong and unique.',
+  'vault.health_banner_prefix': 'Password health:',
+  'vault.health_warning_reused': '{count} reused',
+  'vault.health_warning_weak': '{count} weak',
 
   // Password strength indicator
   'password_strength.label': 'Strength',
@@ -430,6 +436,11 @@ const Map<String, String> englishMessages = {
   'images.title_hint': 'e.g. ID Card, Family Photo, Secret Note',
   'images.notes_label': 'Notes (optional)',
   'images.notes_hint': 'Add optional private notes',
+  'images.strip_exif_label': 'Remove EXIF & GPS location metadata',
+  'images.strip_exif_subtitle':
+      'Recommended: strips camera details and GPS coordinates before encrypting.',
+  'images.viewer_prev_tooltip': 'Previous image',
+  'images.viewer_next_tooltip': 'Next image',
   'images.empty_title_error': 'Please enter a title for the image.',
   'images.import_success': 'Image encrypted and saved to your vault.',
   'images.import_error':
@@ -515,6 +526,12 @@ const Map<String, String> englishMessages = {
       'No Felink hidden message detected in this image.',
   'stego.revealed_label': 'Recovered Secret Message',
   'stego.copy_message': 'Copy Message',
+  'stego.clear_result': 'Clear',
+  'stego.generate_key_tooltip': 'Generate strong secret key',
+  'stego.copy_key_tooltip': 'Copy secret key (auto-clears in 30s)',
+  'stego.key_copied': 'Secret key copied to clipboard (auto-clears in 30s).',
+  'stego.integrity_verified':
+      'Integrity verified: hidden message is intact and readable in the generated PNG.',
   'stego.message_copied': 'Hidden message copied (auto-clears in 30s).',
   'stego.error_empty_message': 'Please enter a message to hide.',
   'stego.error_no_image': 'Please select an image first.',
@@ -562,6 +579,25 @@ const Map<String, String> englishMessages = {
       'Do you want to exit your vault and return to the main menu?',
   'vault.exit_confirm_yes': 'Yes',
   'vault.exit_confirm_no': 'No',
+
+  // Kitten vault avatars, splash screen, and floating bubble login (Felink v0.4.0)
+  'avatar.picker_label': 'Choose your Felink vault avatar',
+  'avatar.shield': 'Guardian',
+  'avatar.key': 'Golden Key',
+  'avatar.cyber': 'Cyber Cool',
+  'avatar.hero': 'Super Felink',
+  'avatar.detective': 'Detective',
+  'avatar.hacker': 'Tech Cat',
+  'avatar.king': 'Vault King',
+  'avatar.cloud': 'Cloud Guard',
+  'splash.tagline': 'Your secrets, under its protection.',
+  'splash.loading': 'Preparing your encrypted vaults...',
+  'main.replay_splash': 'Replay Splash',
+  'main.bubbles_hint': 'Tap a floating bubble vault to select it (double-tap to open).',
+  'main.selected_badge': 'Selected',
+  'main.empty_bubble_title': 'No floating vaults yet',
+  'main.empty_bubble_subtitle':
+      'Create your first encrypted Felink vault and pick a kitten guardian!',
 };
 
 /// Complete Spanish message catalog migrated from `messages_es.properties`.
@@ -917,7 +953,13 @@ const Map<String, String> spanishMessages = {
   'vault.count_filtered': '{shown} de {total} credenciales',
   'vault.copy_username_tooltip': 'Copiar usuario',
   'vault.copy_password_tooltip': 'Copiar contraseña (se borra en 30 s)',
+  'vault.view_password_tooltip': 'Ver contraseña',
   'vault.username_copied': 'Usuario copiado al portapapeles.',
+  'vault.reused_badge': 'Repetida',
+  'vault.health_all_good': 'Todas tus contraseñas son fuertes y únicas.',
+  'vault.health_banner_prefix': 'Salud de contraseñas:',
+  'vault.health_warning_reused': '{count} repetidas',
+  'vault.health_warning_weak': '{count} débiles',
 
   // Password strength indicator
   'password_strength.label': 'Fortaleza',
@@ -1017,6 +1059,11 @@ const Map<String, String> spanishMessages = {
   'images.title_hint': 'Ej. DNI, Foto familiar, Nota privada',
   'images.notes_label': 'Notas (opcional)',
   'images.notes_hint': 'Añade una descripción privada opcional',
+  'images.strip_exif_label': 'Eliminar metadatos EXIF y ubicación GPS',
+  'images.strip_exif_subtitle':
+      'Recomendado: borra datos de cámara y coordenadas GPS antes de cifrar.',
+  'images.viewer_prev_tooltip': 'Imagen anterior',
+  'images.viewer_next_tooltip': 'Imagen siguiente',
   'images.empty_title_error': 'Introduce un título para la imagen.',
   'images.import_success': 'Imagen cifrada y guardada en tu bóveda.',
   'images.import_error':
@@ -1104,6 +1151,13 @@ const Map<String, String> spanishMessages = {
       'No se detectó ningún mensaje oculto de Felink en esta imagen.',
   'stego.revealed_label': 'Mensaje secreto recuperado',
   'stego.copy_message': 'Copiar mensaje',
+  'stego.clear_result': 'Limpiar',
+  'stego.generate_key_tooltip': 'Generar clave secreta fuerte',
+  'stego.copy_key_tooltip': 'Copiar clave secreta (se borra en 30 s)',
+  'stego.key_copied':
+      'Clave secreta copiada al portapapeles (se borra en 30 s).',
+  'stego.integrity_verified':
+      'Integridad verificada: el mensaje oculto está intacto y legible en el PNG generado.',
   'stego.message_copied': 'Mensaje oculto copiado (se borra en 30 s).',
   'stego.error_empty_message': 'Escribe un mensaje para ocultar.',
   'stego.error_no_image': 'Selecciona primero una imagen.',
@@ -1154,4 +1208,24 @@ const Map<String, String> spanishMessages = {
       '¿Quieres salir de tu bóveda hacia el menú principal?',
   'vault.exit_confirm_yes': 'Sí',
   'vault.exit_confirm_no': 'No',
+
+  // Kitten vault avatars, splash screen, and floating bubble login (Felink v0.4.0)
+  'avatar.picker_label': 'Elige el gatito avatar de tu bóveda',
+  'avatar.shield': 'Guardián',
+  'avatar.key': 'Llave Dorada',
+  'avatar.cyber': 'Cyber Cool',
+  'avatar.hero': 'Super Felink',
+  'avatar.detective': 'Detective',
+  'avatar.hacker': 'Gato Tech',
+  'avatar.king': 'Rey Bóveda',
+  'avatar.cloud': 'Nube Segura',
+  'splash.tagline': 'Tus secretos, bajo su protección.',
+  'splash.loading': 'Preparando tus bóvedas cifradas...',
+  'main.replay_splash': 'Ver Splash',
+  'main.bubbles_hint':
+      'Toca una bóveda flotante para seleccionarla (doble toque para abrir).',
+  'main.selected_badge': 'Seleccionada',
+  'main.empty_bubble_title': 'Todavía no hay bóvedas flotando',
+  'main.empty_bubble_subtitle':
+      '¡Crea tu primera bóveda cifrada de Felink y elige tu gatito guardián!',
 };

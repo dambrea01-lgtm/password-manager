@@ -102,6 +102,22 @@ Para consultar los detalles técnicos, arquitectura, seguridad, tecnologías, in
 
 </details>
 
+### v0.4.0 — Felink (GNU GPLv3), Imágenes Cifradas y Mensajes Ocultos
+
+Este hito transforma el proyecto en **Felink** (*"Tus secretos, bajo su protección"*) bajo licencia libre **GNU GPLv3**, estrenando una bóveda modular con mascota animada de ciberseguridad y dos nuevos módulos de privacidad:
+
+- **Mejoras en Credenciales:** banner de salud de contraseñas en memoria (detecta contraseñas débiles y repetidas), insignias de fortaleza y reutilización en cada tarjeta, y vista rápida de contraseña con un clic.
+- **Imágenes privadas cifradas:** fotos y miniaturas cifradas con AES-256-GCM en disco, limpieza de metadatos EXIF/GPS activada por defecto al importar, visor tipo carrusel con zoom y navegación por teclado, y exportación/importación `.flkimg` vinculada a la clave maestra de la bóveda origen.
+- **Mensajes ocultos:** espacio guiado por pasos y colores con soporte para archivos cifrados `.flkmsg` y esteganografía en píxeles PNG sin pérdida (`FLK1` + CRC-32 + AES-256-GCM), con generador de clave fuerte, verificación automática de integridad tras incrustar y botón de limpieza rápida.
+- **Seguridad de plataforma y UX:** protección anti-capturas `FLAG_SECURE` en Android, pie de menú felino de 4 iconos, exportación de bóveda sin volver a pedir clave estando desbloqueada, confirmación al volver al menú principal y tamaño mínimo de `400×680` en Windows.
+
+<details>
+<summary>Más información sobre v0.4.0</summary>
+
+Para consultar todos los detalles técnicos, diseño criptográfico y compilación de la versión, visita la [documentación de la v0.4.0](./docs/v0.4.0/README.es.md).
+
+</details>
+
 ## 🔮 Módulos futuros
 
 Una vez establecida la base multiplataforma, se espera que el proyecto amplíe su alcance más allá de la gestión de contraseñas.

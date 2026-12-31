@@ -11,7 +11,7 @@ import 'package:password_manager/presentation/localization/language_manager.dart
 import 'package:password_manager/presentation/localization/message_provider.dart';
 import 'package:password_manager/presentation/screens/create_vault_screen.dart';
 import 'package:password_manager/presentation/screens/delete_vault_screen.dart';
-import 'package:password_manager/presentation/screens/edit_vault_screen.dart';
+import 'package:password_manager/presentation/screens/splash_screen.dart';
 import 'package:password_manager/presentation/screens/unlock_vault_screen.dart';
 import 'package:password_manager/presentation/screens/vault_screen.dart';
 import 'package:password_manager/presentation/security/inactivity_monitor.dart';
@@ -22,6 +22,7 @@ import 'package:password_manager/presentation/widgets/backup_file_picker.dart';
 import 'package:password_manager/presentation/widgets/felink_mascot.dart';
 import 'package:password_manager/presentation/widgets/felink_page_route.dart';
 import 'package:password_manager/presentation/widgets/image_file_picker.dart';
+import 'package:password_manager/presentation/widgets/vault_bubble_field.dart';
 
 /// Main welcome screen for Felink supporting multiple named encrypted vaults.
 ///
@@ -158,24 +159,20 @@ class _MainScreenState extends State<MainScreen> {
     await _refreshVaults(preferredSelectionId: vault.id);
   }
 
-  Future<void> _openEditVault() async {
-    final VaultProfile? vault = _selectedVault;
-    if (vault == null) {
-      return;
-    }
-
-    await Navigator.of(context).push<bool>(
-      FelinkPageRoute<bool>(
-        builder: (_) => EditVaultScreen(
-          vaultProfile: vault,
-          dependencies: widget.dependencies,
-          languageManager: widget.languageManager,
+  Future<void> _replaySplash() async {
+    await Navigator.of(context).push<void>(
+      PageRouteBuilder<void>(
+        transitionDuration: const Duration(milliseconds: 300),
+        reverseTransitionDuration: const Duration(milliseconds: 420),
+        pageBuilder: (context, animation, secondaryAnimation) =>
+            FelinkSplashScreen(
           messageProvider: widget.messageProvider,
+          popOnComplete: true,
         ),
+        transitionsBuilder: (context, animation, secondaryAnimation, child) =>
+            FadeTransition(opacity: animation, child: child),
       ),
     );
-
-    await _refreshVaults(preferredSelectionId: vault.id);
   }
 
   Future<void> _openDeleteVault() async {
@@ -396,6 +393,8 @@ class _MainScreenState extends State<MainScreen> {
   }
 
   Widget _buildTopBar(MessageProvider messages) {
+    final bool showCompactReplayLabel = MediaQuery.of(context).size.width >= 430;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -440,28 +439,73 @@ class _MainScreenState extends State<MainScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 6),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: AppTheme.accentOrangeSoft,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: AppTheme.accentOrangeBorder),
-                    ),
-                    child: const Text(
-                      'v0.4.0',
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w700,
-                        color: AppTheme.selectedOrangeText,
+                  if (showCompactReplayLabel) ...[
+                    const SizedBox(width: 6),
+                    Container(
+                      padding:
+                          const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: AppTheme.accentOrangeSoft,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: AppTheme.accentOrangeBorder),
+                      ),
+                      child: const Text(
+                        'v0.4.0',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.selectedOrangeText,
+                        ),
                       ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 6),
+            // Temporary corner replay button so the user can preview the
+            // 5-second animated Felink splash screen on demand.
+            Tooltip(
+              message: messages.getMessage('main.replay_splash'),
+              child: InkWell(
+                key: const Key('main_replay_splash_button'),
+                borderRadius: BorderRadius.circular(10),
+                onTap: _replaySplash,
+                child: Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: showCompactReplayLabel ? 9 : 7,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppTheme.secondaryBlueFill,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: AppTheme.secondaryBlueBorder),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.play_circle_outline_rounded,
+                        size: 16,
+                        color: AppTheme.primaryBlue,
+                      ),
+                      if (showCompactReplayLabel) ...[
+                        const SizedBox(width: 4),
+                        Text(
+                          messages.getMessage('main.replay_splash'),
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: AppTheme.primaryBlue,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
             _buildLanguageSelector(messages),
           ],
         ),
@@ -614,8 +658,8 @@ class _MainScreenState extends State<MainScreen> {
 
     return Padding(
       padding: EdgeInsets.symmetric(
-        horizontal: compact ? 20 : 32,
-        vertical: compact ? 22 : 30,
+        horizontal: compact ? 18 : 30,
+        vertical: compact ? 20 : 28,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -623,12 +667,25 @@ class _MainScreenState extends State<MainScreen> {
         children: [
           Row(
             children: [
+              Container(
+                padding: const EdgeInsets.all(7),
+                decoration: BoxDecoration(
+                  color: AppTheme.secondaryBlueFill,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  Icons.bubble_chart_rounded,
+                  size: 18,
+                  color: AppTheme.primaryBlue,
+                ),
+              ),
+              const SizedBox(width: 9),
               Expanded(
                 child: Text(
                   messages.getMessage('main.vaults_title'),
                   style: const TextStyle(
                     fontSize: 19,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w800,
                     color: AppTheme.navyText,
                   ),
                 ),
@@ -636,19 +693,21 @@ class _MainScreenState extends State<MainScreen> {
               if (hasVaults)
                 Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 9,
-                    vertical: 3,
+                    horizontal: 10,
+                    vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: AppTheme.secondaryBlueFill,
-                    borderRadius: BorderRadius.circular(10),
+                    gradient: const LinearGradient(
+                      colors: [AppTheme.primaryBlue, Color(0xFF1D4ED8)],
+                    ),
+                    borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
                     '${vaults.length}',
                     style: const TextStyle(
                       fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: AppTheme.primaryBlue,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
                     ),
                   ),
                 ),
@@ -659,192 +718,330 @@ class _MainScreenState extends State<MainScreen> {
             vaults == null
                 ? messages.getMessage('common.loading')
                 : hasVaults
-                    ? messages.getMessage('main.vault_found')
+                    ? messages.getMessage('main.bubbles_hint')
                     : messages.getMessage('main.vault_not_found'),
             style: const TextStyle(
-              fontSize: 13,
+              fontSize: 12.5,
               color: AppTheme.secondaryText,
               height: 1.35,
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           if (vaults == null)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 28),
               child: Center(child: CircularProgressIndicator()),
             )
           else if (hasVaults) ...[
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: 220),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: AppTheme.background,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppTheme.border),
-                ),
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(6),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (int index = 0; index < vaults.length; index++) ...[
-                        if (index > 0) const SizedBox(height: 5),
-                        _buildVaultRow(messages, vaults[index]),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
+            // Floating iridescent soap-bubble vaults with happy kitten avatars!
+            VaultBubbleField(
+              vaults: vaults,
+              selectedVaultId: _selectedVaultId,
+              messageProvider: messages,
+              onSelect: (VaultProfile vault) {
+                setState(() {
+                  _selectedVaultId = vault.id;
+                });
+              },
+              onOpen: (VaultProfile vault) {
+                setState(() {
+                  _selectedVaultId = vault.id;
+                });
+                _openUnlockVault(vault);
+              },
             ),
             const SizedBox(height: 16),
-            ElevatedButton.icon(
-              key: const Key('main_unlock_vault_button'),
-              style: ElevatedButton.styleFrom(
-                minimumSize: const Size(double.infinity, 46),
-              ),
-              onPressed: hasSelection ? () => _openUnlockVault() : null,
-              icon: const Icon(Icons.lock_open_outlined, size: 19),
-              label: Text(messages.getMessage('main.unlock_button')),
+
+            // Hero Primary Login CTA — prominent feline-cyber gradient button.
+            _buildPrimaryCyberButton(
+              buttonKey: const Key('main_unlock_vault_button'),
+              icon: Icons.vpn_key_rounded,
+              label: messages.getMessage('main.unlock_button'),
+              enabled: hasSelection,
+              onTap: () => _openUnlockVault(),
+            ),
+            const SizedBox(height: 12),
+
+            // Create new vault tile (prominent warm Felink orange accent).
+            _buildCyberActionTile(
+              tileKey: const Key('main_create_vault_button'),
+              icon: Icons.add_circle_outline_rounded,
+              label: messages.getMessage('main.create_button'),
+              accentColor: AppTheme.accentOrange,
+              softBg: AppTheme.accentOrangeSoft,
+              borderColor: AppTheme.accentOrangeBorder,
+              enabled: true,
+              onTap: _openCreateVault,
             ),
             const SizedBox(height: 10),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
+
+            // Backup actions pair (Export & Import encrypted backups).
+            Row(
               children: [
-                OutlinedButton.icon(
-                  key: const Key('main_edit_vault_button'),
-                  onPressed: hasSelection ? _openEditVault : null,
-                  icon: const Icon(Icons.edit_outlined, size: 17),
-                  label: Text(messages.getMessage('main.edit_button')),
+                Expanded(
+                  child: _buildCyberActionTile(
+                    tileKey: const Key('main_export_backup_button'),
+                    icon: Icons.shield_outlined,
+                    label: messages.getMessage('backup.export_button'),
+                    accentColor: const Color(0xFF0D9488),
+                    softBg: const Color(0xFFF0FDFA),
+                    borderColor: const Color(0xFF99F6E4),
+                    enabled: hasSelection,
+                    onTap: _handleExportBackup,
+                  ),
                 ),
-                OutlinedButton.icon(
-                  key: const Key('main_delete_vault_button'),
-                  style: AppTheme.dangerButtonStyle(),
-                  onPressed: hasSelection ? _openDeleteVault : null,
-                  icon: const Icon(Icons.delete_outline, size: 17),
-                  label: Text(messages.getMessage('main.delete_button')),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _buildCyberActionTile(
+                    tileKey: const Key('main_import_backup_button'),
+                    icon: Icons.file_download_outlined,
+                    label: messages.getMessage('backup.import_button'),
+                    accentColor: const Color(0xFF4F46E5),
+                    softBg: const Color(0xFFEEF2FF),
+                    borderColor: const Color(0xFFC7D2FE),
+                    enabled: true,
+                    onTap: _handleImportBackup,
+                  ),
                 ),
               ],
             ),
-            const SizedBox(height: 12),
-          ],
-          const Divider(height: 20, color: AppTheme.border),
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              if (hasVaults)
+            const SizedBox(height: 14),
+            const Divider(height: 1, color: AppTheme.border),
+            const SizedBox(height: 10),
+            // Bottom utility bar cleanly separating Delete and Exit.
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 4,
+              children: [
                 TextButton.icon(
-                  key: const Key('main_export_backup_button'),
-                  onPressed: hasSelection ? _handleExportBackup : null,
-                  icon: const Icon(Icons.file_upload_outlined, size: 17),
-                  label: Text(messages.getMessage('backup.export_button')),
+                  key: const Key('main_delete_vault_button'),
+                  onPressed: hasSelection ? _openDeleteVault : null,
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppTheme.dangerRed,
+                  ),
+                  icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                  label: Text(messages.getMessage('main.delete_button')),
                 ),
-              TextButton.icon(
-                key: const Key('main_import_backup_button'),
-                onPressed: _handleImportBackup,
-                icon: const Icon(Icons.file_download_outlined, size: 17),
-                label: Text(messages.getMessage('backup.import_button')),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          if (hasVaults)
-            OutlinedButton.icon(
-              key: const Key('main_create_vault_button'),
-              onPressed: _openCreateVault,
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size(double.infinity, 44),
-              ),
-              icon: const Icon(Icons.add, size: 18),
-              label: Text(messages.getMessage('main.create_button')),
-            )
-          else if (vaults != null)
-            ElevatedButton.icon(
-              key: const Key('main_create_vault_button'),
-              onPressed: _openCreateVault,
-              style: ElevatedButton.styleFrom(
-                minimumSize: const Size(double.infinity, 46),
-              ),
-              icon: const Icon(Icons.add, size: 18),
-              label: Text(messages.getMessage('main.create_button')),
+                TextButton.icon(
+                  key: const Key('main_exit_button'),
+                  onPressed: _handleExit,
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppTheme.secondaryText,
+                  ),
+                  icon: const Icon(Icons.power_settings_new_rounded, size: 18),
+                  label: Text(messages.getMessage('main.exit_button')),
+                ),
+              ],
             ),
-          const SizedBox(height: 8),
-          TextButton(
-            key: const Key('main_exit_button'),
-            onPressed: _handleExit,
-            style: TextButton.styleFrom(
-              foregroundColor: AppTheme.secondaryText,
+          ] else ...[
+            // Empty-state floating bubble stage inviting first vault creation.
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 22),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [
+                    Color(0xFFEAF3FF),
+                    Color(0xFFF6FAFF),
+                    Color(0xFFFFF6EC),
+                  ],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: AppTheme.secondaryBlueBorder),
+              ),
+              child: Column(
+                children: [
+                  const FelinkMascot(
+                    pose: FelinkMascotPose.vault,
+                    size: 86,
+                    interactive: false,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    messages.getMessage('main.empty_bubble_title'),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w800,
+                      color: AppTheme.navyText,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    messages.getMessage('main.empty_bubble_subtitle'),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      color: AppTheme.secondaryText,
+                      height: 1.35,
+                    ),
+                  ),
+                ],
+              ),
             ),
-            child: Text(messages.getMessage('main.exit_button')),
-          ),
+            const SizedBox(height: 16),
+            _buildPrimaryCyberButton(
+              buttonKey: const Key('main_create_vault_button'),
+              icon: Icons.add_circle_outline_rounded,
+              label: messages.getMessage('main.create_button'),
+              enabled: true,
+              onTap: _openCreateVault,
+            ),
+            const SizedBox(height: 10),
+            _buildCyberActionTile(
+              tileKey: const Key('main_import_backup_button'),
+              icon: Icons.file_download_outlined,
+              label: messages.getMessage('backup.import_button'),
+              accentColor: const Color(0xFF4F46E5),
+              softBg: const Color(0xFFEEF2FF),
+              borderColor: const Color(0xFFC7D2FE),
+              enabled: true,
+              onTap: _handleImportBackup,
+            ),
+            const SizedBox(height: 10),
+            Align(
+              alignment: Alignment.center,
+              child: TextButton.icon(
+                key: const Key('main_exit_button'),
+                onPressed: _handleExit,
+                style: TextButton.styleFrom(
+                  foregroundColor: AppTheme.secondaryText,
+                ),
+                icon: const Icon(Icons.power_settings_new_rounded, size: 18),
+                label: Text(messages.getMessage('main.exit_button')),
+              ),
+            ),
+          ],
         ],
       ),
     );
   }
 
-  Widget _buildVaultRow(MessageProvider messages, VaultProfile vault) {
-    final bool isSelected = vault.id == _selectedVaultId;
-
-    return Material(
-      color: isSelected ? AppTheme.accentOrangeSoft : AppTheme.surface,
-      borderRadius: BorderRadius.circular(10),
-      child: InkWell(
-        key: Key('vault_item_${vault.id}'),
-        borderRadius: BorderRadius.circular(10),
-        onTap: () {
-          setState(() {
-            _selectedVaultId = vault.id;
-          });
-        },
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: isSelected
-                  ? AppTheme.accentOrangeBorder
-                  : Colors.transparent,
-            ),
-          ),
-          child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(7),
-                decoration: BoxDecoration(
-                  color: isSelected
-                      ? AppTheme.accentOrange
-                      : AppTheme.secondaryBlueFill,
-                  borderRadius: BorderRadius.circular(8),
+  /// Prominent glowing tech-blue gradient button for the main action.
+  Widget _buildPrimaryCyberButton({
+    required Key buttonKey,
+    required IconData icon,
+    required String label,
+    required bool enabled,
+    required VoidCallback onTap,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        gradient: enabled
+            ? const LinearGradient(
+                colors: [Color(0xFF2563EB), Color(0xFF1D4ED8)],
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
+              )
+            : null,
+        color: enabled ? null : AppTheme.primaryBlue.withValues(alpha: 0.4),
+        borderRadius: BorderRadius.circular(14),
+        boxShadow: enabled
+            ? [
+                BoxShadow(
+                  color: AppTheme.primaryBlue.withValues(alpha: 0.28),
+                  blurRadius: 14,
+                  offset: const Offset(0, 5),
                 ),
-                child: Icon(
-                  isSelected ? Icons.pets : Icons.lock_outline,
-                  size: 16,
-                  color: isSelected ? Colors.white : AppTheme.primaryBlue,
+              ]
+            : null,
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          key: buttonKey,
+          borderRadius: BorderRadius.circular(14),
+          onTap: enabled ? onTap : null,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.2),
+                    borderRadius: BorderRadius.circular(9),
+                  ),
+                  child: Icon(icon, size: 19, color: Colors.white),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  messages.getVaultDisplayName(vault.name),
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: isSelected
-                        ? AppTheme.selectedOrangeText
-                        : AppTheme.navyText,
+                const SizedBox(width: 10),
+                Flexible(
+                  child: Text(
+                    label,
+                    softWrap: true,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                      letterSpacing: 0.2,
+                    ),
                   ),
                 ),
-              ),
-              if (isSelected)
-                const Icon(
-                  Icons.check_circle,
-                  size: 18,
-                  color: AppTheme.accentOrange,
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Creative color-coded feline-cybersecurity action tile with icon badge.
+  Widget _buildCyberActionTile({
+    required Key tileKey,
+    required IconData icon,
+    required String label,
+    required Color accentColor,
+    required Color softBg,
+    required Color borderColor,
+    required bool enabled,
+    required VoidCallback onTap,
+  }) {
+    return Opacity(
+      opacity: enabled ? 1.0 : 0.48,
+      child: Material(
+        color: softBg,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          key: tileKey,
+          borderRadius: BorderRadius.circular(14),
+          onTap: enabled ? onTap : null,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 11),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: borderColor, width: 1.2),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(7),
+                  decoration: BoxDecoration(
+                    color: accentColor,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(icon, size: 17, color: Colors.white),
                 ),
-            ],
+                const SizedBox(width: 9),
+                Expanded(
+                  child: Text(
+                    label,
+                    softWrap: true,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      height: 1.15,
+                      fontWeight: FontWeight.w800,
+                      color: AppTheme.navyText,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

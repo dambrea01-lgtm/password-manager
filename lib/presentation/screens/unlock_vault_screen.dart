@@ -9,8 +9,8 @@ import 'package:password_manager/presentation/localization/language_manager.dart
 import 'package:password_manager/presentation/localization/message_provider.dart';
 import 'package:password_manager/presentation/theme/app_theme.dart';
 import 'package:password_manager/presentation/widgets/app_layout.dart';
-import 'package:password_manager/presentation/widgets/felink_mascot.dart';
 import 'package:password_manager/presentation/widgets/password_text_field.dart';
+import 'package:password_manager/presentation/widgets/vault_avatar_widget.dart';
 
 /// Screen for unlocking a selected named vault with its master password.
 ///
@@ -219,10 +219,33 @@ class _UnlockVaultScreenState extends State<UnlockVaultScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    FelinkMascot(
-                      pose: FelinkMascotPose.vault,
-                      size: 94,
-                      tooltip: messages.getMessage('sections.mascot_tooltip'),
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: const RadialGradient(
+                          colors: [
+                            Colors.white,
+                            Color(0xFFE0F2FE),
+                            Color(0xFFFFEDD5),
+                          ],
+                        ),
+                        border: Border.all(
+                          color: AppTheme.secondaryBlueBorder,
+                          width: 2,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppTheme.primaryBlue.withValues(alpha: 0.14),
+                            blurRadius: 18,
+                            offset: const Offset(0, 6),
+                          ),
+                        ],
+                      ),
+                      child: VaultAvatarWidget(
+                        avatar: widget.vaultProfile.avatar,
+                        size: 86,
+                      ),
                     ),
                     const SizedBox(height: 8),
                     Text(
