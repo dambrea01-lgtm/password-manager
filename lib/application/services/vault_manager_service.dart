@@ -234,10 +234,12 @@ class VaultManagerService {
     }
 
     final rawFiles = await exporter();
+    final rawImages = await scope.exportRawEncryptedImages?.call();
     return _backupCodec.encode(
       vaultName: profile.name,
       vaultJson: rawFiles.vaultJson,
       metadataJson: rawFiles.metadataJson,
+      encryptedImages: rawImages,
     );
   }
 
@@ -306,6 +308,10 @@ class VaultManagerService {
         vaultJson: bundle.vaultJson,
         metadataJson: bundle.metadataJson,
       );
+      if (bundle.encryptedImages != null &&
+          scope.importRawEncryptedImages != null) {
+        await scope.importRawEncryptedImages!(bundle.encryptedImages!);
+      }
       await _vaultRegistry.save(profile);
       return profile;
     } catch (_) {

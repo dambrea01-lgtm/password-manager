@@ -1,7 +1,7 @@
 /// Complete English message catalog migrated from `messages_en.properties`.
 const Map<String, String> englishMessages = {
   // General application messages
-  'welcome': 'Welcome to Password Manager!',
+  'welcome': 'Welcome to Felink!',
   'select_language': 'Select your language:',
   'english': 'English',
   'spanish': 'Español',
@@ -33,9 +33,9 @@ const Map<String, String> englishMessages = {
   'main.exit_button': 'Exit',
 
   // Main screen messages
-  'main.title': 'Password Manager',
-  'main.subtitle': 'Securely manage your passwords and credentials.',
-  'main.welcome': 'Welcome to Password Manager',
+  'main.title': 'Felink',
+  'main.subtitle': 'Your secrets, under its protection.',
+  'main.welcome': 'Welcome to Felink',
   'main.vaults_title': 'Your Vaults',
   'main.create_button': 'Create Vault',
   'main.unlock_button': 'Open Vault',
@@ -44,7 +44,7 @@ const Map<String, String> englishMessages = {
   'main.language_prompt': 'Language',
   'main.vault_found': 'Select a vault to open, edit, or delete, or create a new one.',
   'main.vault_not_found': 'No vaults found. Create a new vault to get started.',
-  'main.footer': 'Password Manager  |  v0.3.0',
+  'main.footer': 'Felink  |  v0.4.0  |  GNU GPLv3',
 
   // Create vault screen messages
   'create_vault.title': 'Create New Vault',
@@ -361,6 +361,8 @@ const Map<String, String> englishMessages = {
   'backup.export_title': 'Export Encrypted Backup',
   'backup.export_description':
       'Verify your master password and choose where to save an encrypted copy of "{name}". Your master password is never written to the file.',
+  'backup.export_description_unlocked':
+      'Choose where to save an encrypted backup copy of "{name}". All credentials and images stay encrypted with AES-256-GCM and your master password is never stored in the file.',
   'backup.master_password_label': 'Master Password',
   'backup.master_password_prompt': 'Enter master password to authorize export',
   'backup.empty_password': 'Please enter your master password.',
@@ -381,12 +383,191 @@ const Map<String, String> englishMessages = {
   'backup.import_not_found': 'Backup file not found at the specified path.',
   'backup.import_invalid': 'The selected file is not a valid encrypted backup.',
   'backup.import_error': 'Unable to import the vault backup.',
+
+  // Vault modular sections (Felink v0.4.0)
+  'sections.overview': 'Overview',
+  'sections.credentials': 'Credentials',
+  'sections.images': 'Private Images',
+  'sections.stego': 'Hidden Messages',
+  'sections.backups': 'Encrypted Backups',
+  'sections.menu_tooltip': 'Open sections menu',
+  'sections.back_to_overview': 'Overview',
+  'sections.overview_subtitle':
+      'Choose a protection module inside your unlocked Felink vault.',
+  'sections.credentials_desc':
+      'Encrypted logins, search, strong password generator, and quick-copy.',
+  'sections.images_desc':
+      'AES-256-GCM encrypted private photos invisible without your master key.',
+  'sections.stego_desc':
+      'Hide secret text in PNG pixels and reveal messages from received images.',
+  'sections.backups_desc':
+      'Export a fully encrypted .pmvault.json copy authorized with your master password.',
+  'sections.open_module': 'Open Section',
+  'sections.coming_soon_hint':
+      'More Felink modules (documents, private journal, contacts) will join this hub in upcoming versions.',
+  'sections.mascot_tooltip': 'Tap Felink! Guarding your secrets.',
+  'main.pillar_encryption': 'AES-256-GCM',
+  'main.pillar_local': '100% Local & Private',
+  'main.pillar_gpl': 'Free Software GPLv3',
+  'main.welcome_badge': 'PERSONAL CYBERSECURITY',
+
+  // Encrypted private images module
+  'images.title': 'Private Encrypted Images',
+  'images.subtitle':
+      'Every photo and thumbnail is encrypted with AES-256-GCM using your vault key.',
+  'images.import_button': 'Add Image',
+  'images.import_encrypted_button': 'Import .flkimg',
+  'images.search_hint': 'Search private images by title or notes...',
+  'images.empty_title': 'No encrypted images yet',
+  'images.empty_message':
+      'Add personal photos here or import a .flkimg encrypted file. Everything is stored encrypted on disk and only visible inside your unlocked vault.',
+  'images.no_matches': 'No private images match your search.',
+  'images.count_single': '1 image',
+  'images.count_plural': '{count} images',
+  'images.count_filtered': '{shown} of {total} images',
+  'images.import_dialog_title': 'Encrypt & Add Private Image',
+  'images.title_label': 'Image Title',
+  'images.title_hint': 'e.g. ID Card, Family Photo, Secret Note',
+  'images.notes_label': 'Notes (optional)',
+  'images.notes_hint': 'Add optional private notes',
+  'images.empty_title_error': 'Please enter a title for the image.',
+  'images.import_success': 'Image encrypted and saved to your vault.',
+  'images.import_error':
+      'Unable to import this image. Please choose a valid PNG, JPG, or WebP file.',
+  'images.view_title': 'Encrypted Image Viewer',
+  'images.edit_button': 'Edit Details',
+  'images.export_button': 'Export Encrypted (.flkimg)',
+  'images.delete_button': 'Delete Image',
+  'images.stego_action': 'Hide Message',
+  'images.stego_badge': 'Hidden Message',
+  'images.export_confirm_title': 'Export Encrypted Image (.flkimg)',
+  'images.export_confirm_message':
+      'This image will be encrypted with this vault\'s master key into a portable .flkimg file that cannot be opened as a photo outside Felink.',
+  'images.export_passphrase_label': 'Encryption Passphrase',
+  'images.export_passphrase_hint': 'Enter a secret key to lock this file',
+  'images.import_master_password_label': 'Originating Vault Master Password',
+  'images.import_master_password_hint':
+      'Master password of the vault that encrypted this image',
+  'images.import_flkimg_title': 'Import Encrypted Image (.flkimg)',
+  'images.import_flkimg_message':
+      'Enter the master password of the vault that encrypted this .flkimg image to decrypt and restore it into your gallery.',
+  'images.import_flkimg_success':
+      'Encrypted image decrypted and restored into your private gallery.',
+  'images.flkimg_wrong_passphrase':
+      'Incorrect master password. It must match the master password of the vault that encrypted this image.',
+  'images.flkimg_invalid':
+      'The selected file is not a valid Felink .flkimg encrypted image.',
+  'images.flkimg_empty_passphrase':
+      'Please enter the master password of the vault that encrypted this image.',
+  'images.export_success':
+      'Encrypted .flkimg file (locked with this vault\'s master key) saved to: {path}',
+  'images.export_error': 'Unable to export the encrypted image file.',
+  'images.edit_title': 'Edit Image Details',
+  'images.update_success': 'Image details updated.',
+  'images.delete_confirm_title': 'Delete Encrypted Image',
+  'images.delete_confirm_message':
+      'Are you sure you want to permanently delete "{title}" from this vault? This cannot be undone.',
+  'images.delete_success': 'Encrypted image deleted.',
+  'images.delete_error': 'Unable to delete the image.',
+
+  // Pixel steganography module (Hidden Messages in Images)
+  'stego.title': 'Hidden Messages',
+  'stego.subtitle':
+      'Choose how you want to protect or read your secret text.',
+  'stego.tab_hide': 'Hide in Photo',
+  'stego.tab_reveal': 'Read from Photo',
+  'stego.source_label': 'Cover Image',
+  'stego.pick_device_image': 'From Device',
+  'stego.pick_vault_image': 'From Private Images',
+  'stego.no_image_selected': 'Choose an image to hide or read a secret message.',
+  'stego.capacity_label': 'Pixel capacity: up to {bytes} bytes ({dims})',
+  'stego.usage_bytes': '{used} / {max} bytes used',
+  'stego.step_pick_image': 'Choose cover image',
+  'stego.step_write_message': 'Write your secret message',
+  'stego.step_secret_key_optional': 'Protect with secret key (recommended)',
+  'stego.step_secret_key_required': 'Set a secret encryption key',
+  'stego.step_pick_png_inspect': 'Select the PNG image to inspect',
+  'stego.step_pick_flkmsg': 'Select the .flkmsg file',
+  'stego.step_enter_key': 'Enter the secret key',
+  'stego.security_badge_encrypted': 'AES-256-GCM + PBKDF2 encryption active',
+  'stego.security_badge_plain':
+      'Hidden only (no key) — add a secret key for cryptographic security',
+  'stego.message_label': 'Secret Message',
+  'stego.message_hint': 'Write the secret message here...',
+  'stego.passphrase_label': 'Secret Key (recommended)',
+  'stego.passphrase_hint':
+      'Encrypts the hidden message with AES-256-GCM',
+  'stego.passphrase_tooltip': 'Show or hide secret key.',
+  'stego.png_warning':
+      'Tip: Always share the resulting PNG as a File / Document (not as a compressed photo) in WhatsApp or Telegram so pixel bits stay intact.',
+  'stego.embed_and_export': 'Hide & Export PNG',
+  'stego.embed_and_save_vault': 'Hide & Save in Vault',
+  'stego.embed_export_success':
+      'Hidden message embedded and exported as PNG to: {path}',
+  'stego.embed_vault_success':
+      'Hidden message embedded and encrypted inside your Private Images.',
+  'stego.reveal_pick_label': 'Image to Inspect (.png)',
+  'stego.reveal_button': 'Reveal Hidden Message',
+  'stego.detected_plain': 'Felink hidden message detected (no key required).',
+  'stego.detected_encrypted':
+      'Encrypted Felink hidden message detected. Enter the secret key to decrypt.',
+  'stego.not_detected':
+      'No Felink hidden message detected in this image.',
+  'stego.revealed_label': 'Recovered Secret Message',
+  'stego.copy_message': 'Copy Message',
+  'stego.message_copied': 'Hidden message copied (auto-clears in 30s).',
+  'stego.error_empty_message': 'Please enter a message to hide.',
+  'stego.error_no_image': 'Please select an image first.',
+  'stego.error_too_large':
+      'The message is too large for this image. Choose a larger image or shorten the message.',
+  'stego.error_passphrase_required':
+      'This hidden message is encrypted. Please enter the secret key.',
+  'stego.error_wrong_passphrase':
+      'Incorrect secret key. Unable to decrypt the hidden message.',
+  'stego.error_no_message_found':
+      'No valid Felink hidden message was found in this image.',
+  'stego.error_corrupted':
+      'The hidden message data appears corrupted (it may have been recompressed as JPEG).',
+  'stego.error_generic': 'Unable to process the image.',
+  'stego.choose_vault_image_title': 'Select a Private Image from Vault',
+  'stego.no_vault_images': 'There are no private images in this vault yet.',
+  'stego.mode_file': 'Secret File (.flkmsg)',
+  'stego.mode_file_desc': 'Create or open a key-locked encrypted text file.',
+  'stego.mode_pixels': 'Text in Image (PNG)',
+  'stego.mode_pixels_desc':
+      'Hide or read secret text inside a PNG photo\'s pixels.',
+  'stego.file_create_tab': 'Create File',
+  'stego.file_read_tab': 'Open File',
+  'stego.file_create_desc':
+      'Encrypt a secret text message with AES-256-GCM into a portable .flkmsg file that can only be read inside Felink.',
+  'stego.file_export_button': 'Encrypt & Export .flkmsg',
+  'stego.file_export_success': 'Encrypted message file saved to: {path}',
+  'stego.file_import_button': 'Import .flkmsg File',
+  'stego.file_decrypt_button': 'Decrypt Message',
+  'stego.file_selected_label': 'Selected file: {name}',
+  'stego.file_no_file': 'Select a .flkmsg encrypted message file to read.',
+  'stego.file_invalid': 'The selected file is not a valid Felink .flkmsg file.',
+  'stego.file_wrong_passphrase':
+      'Incorrect secret key. Unable to decrypt this .flkmsg file.',
+  'stego.file_empty_passphrase':
+      'Please enter a secret key to encrypt or decrypt the file.',
+
+  // Vault bottom footer bar & exit confirmation (Felink v0.4.0)
+  'footer.home': 'Home',
+  'footer.export': 'Export Vault',
+  'footer.edit': 'Edit Vault',
+  'footer.exit': 'Main Menu',
+  'vault.exit_confirm_title': 'Exit Vault',
+  'vault.exit_confirm_message':
+      'Do you want to exit your vault and return to the main menu?',
+  'vault.exit_confirm_yes': 'Yes',
+  'vault.exit_confirm_no': 'No',
 };
 
 /// Complete Spanish message catalog migrated from `messages_es.properties`.
 const Map<String, String> spanishMessages = {
   // General application messages
-  'welcome': '¡Bienvenido a Password Manager!',
+  'welcome': '¡Bienvenido a Felink!',
   'select_language': 'Selecciona tu idioma:',
   'english': 'English',
   'spanish': 'Español',
@@ -418,10 +599,9 @@ const Map<String, String> spanishMessages = {
   'main.exit_button': 'Salir',
 
   // Main screen messages
-  'main.title': 'Gestor de contraseñas',
-  'main.subtitle':
-      'Gestiona tus contraseñas y credenciales de forma segura.',
-  'main.welcome': 'Bienvenido a Gestor de contraseñas',
+  'main.title': 'Felink',
+  'main.subtitle': 'Tus secretos, bajo su protección.',
+  'main.welcome': 'Bienvenido a Felink',
   'main.vaults_title': 'Tus bóvedas',
   'main.create_button': 'Crear bóveda',
   'main.unlock_button': 'Abrir bóveda',
@@ -432,7 +612,7 @@ const Map<String, String> spanishMessages = {
       'Selecciona una bóveda para abrirla, editarla o eliminarla, o crea una nueva.',
   'main.vault_not_found':
       'No hay ninguna bóveda creada. Crea una nueva bóveda para comenzar.',
-  'main.footer': 'Gestor de contraseñas  |  v0.3.0',
+  'main.footer': 'Felink  |  v0.4.0  |  GNU GPLv3',
 
   // Create vault screen messages
   'create_vault.title': 'Crear nueva bóveda',
@@ -762,6 +942,8 @@ const Map<String, String> spanishMessages = {
   'backup.export_title': 'Exportar copia de seguridad cifrada',
   'backup.export_description':
       'Confirma tu contraseña maestra y elige dónde guardar la copia cifrada de "{name}". Tu contraseña maestra nunca se guarda en el archivo.',
+  'backup.export_description_unlocked':
+      'Elige dónde guardar la copia de seguridad cifrada de "{name}". Todas tus credenciales e imágenes permanecerán cifradas con AES-256-GCM y tu contraseña maestra nunca se guardará en el archivo.',
   'backup.master_password_label': 'Contraseña maestra',
   'backup.master_password_prompt':
       'Introduce la contraseña maestra para autorizar la exportación',
@@ -788,4 +970,188 @@ const Map<String, String> spanishMessages = {
   'backup.import_invalid':
       'El archivo seleccionado no es una copia cifrada válida.',
   'backup.import_error': 'No se pudo importar la copia de la bóveda.',
+
+  // Vault modular sections (Felink v0.4.0)
+  'sections.overview': 'Inicio',
+  'sections.credentials': 'Credenciales',
+  'sections.images': 'Imágenes privadas',
+  'sections.stego': 'Mensajes ocultos',
+  'sections.backups': 'Copias cifradas',
+  'sections.menu_tooltip': 'Abrir menú de secciones',
+  'sections.back_to_overview': 'Inicio',
+  'sections.overview_subtitle':
+      'Elige un módulo de protección dentro de tu bóveda Felink.',
+  'sections.credentials_desc':
+      'Contraseñas cifradas, búsqueda al instante, generador y copia rápida.',
+  'sections.images_desc':
+      'Fotos privadas cifradas con AES-256-GCM invisibles sin tu clave maestra.',
+  'sections.stego_desc':
+      'Esconde mensajes secretos en píxeles PNG y descifra los que recibas.',
+  'sections.backups_desc':
+      'Exporta una copia .pmvault.json totalmente cifrada autorizada con tu clave maestra.',
+  'sections.open_module': 'Abrir sección',
+  'sections.coming_soon_hint':
+      'Más módulos de Felink (documentos, diario privado, contactos) se unirán a este espacio en futuras versiones.',
+  'sections.mascot_tooltip': '¡Toca a Felink! Protegiendo tus secretos.',
+  'main.pillar_encryption': 'AES-256-GCM',
+  'main.pillar_local': '100 % Local y Privado',
+  'main.pillar_gpl': 'Software Libre GPLv3',
+  'main.welcome_badge': 'CIBERSEGURIDAD PERSONAL',
+
+  // Encrypted private images module
+  'images.title': 'Imágenes privadas cifradas',
+  'images.subtitle':
+      'Cada foto y miniatura se cifra con AES-256-GCM usando la clave maestra de tu bóveda.',
+  'images.import_button': 'Añadir imagen',
+  'images.import_encrypted_button': 'Importar .flkimg',
+  'images.search_hint': 'Buscar imágenes privadas por título o notas...',
+  'images.empty_title': 'Todavía no hay imágenes cifradas',
+  'images.empty_message':
+      'Añade fotos personales o importa un archivo cifrado .flkimg. Todo se guarda cifrado en disco y solo es visible dentro de tu bóveda.',
+  'images.no_matches': 'Ninguna imagen privada coincide con tu búsqueda.',
+  'images.count_single': '1 imagen',
+  'images.count_plural': '{count} imágenes',
+  'images.count_filtered': '{shown} de {total} imágenes',
+  'images.import_dialog_title': 'Cifrar y añadir imagen privada',
+  'images.title_label': 'Título de la imagen',
+  'images.title_hint': 'Ej. DNI, Foto familiar, Nota privada',
+  'images.notes_label': 'Notas (opcional)',
+  'images.notes_hint': 'Añade una descripción privada opcional',
+  'images.empty_title_error': 'Introduce un título para la imagen.',
+  'images.import_success': 'Imagen cifrada y guardada en tu bóveda.',
+  'images.import_error':
+      'No se pudo importar la imagen. Elige un archivo PNG, JPG o WebP válido.',
+  'images.view_title': 'Visor de imagen cifrada',
+  'images.edit_button': 'Editar datos',
+  'images.export_button': 'Exportar cifrada (.flkimg)',
+  'images.delete_button': 'Eliminar imagen',
+  'images.stego_action': 'Ocultar mensaje',
+  'images.stego_badge': 'Mensaje oculto',
+  'images.export_confirm_title': 'Exportar imagen cifrada (.flkimg)',
+  'images.export_confirm_message':
+      'Esta imagen se cifrará con la clave maestra de tu bóveda en un archivo .flkimg que no podrá abrirse como foto fuera de Felink.',
+  'images.export_passphrase_label': 'Clave secreta de cifrado',
+  'images.export_passphrase_hint': 'Introduce una clave para proteger este archivo',
+  'images.import_master_password_label': 'Clave maestra de la bóveda origen',
+  'images.import_master_password_hint':
+      'Contraseña maestra de la bóveda que cifró esta imagen',
+  'images.import_flkimg_title': 'Importar imagen cifrada (.flkimg)',
+  'images.import_flkimg_message':
+      'Introduce la contraseña maestra de la bóveda que cifró esta imagen .flkimg para descifrarla y restaurarla en tu galería.',
+  'images.import_flkimg_success':
+      'Imagen cifrada descifrada y restaurada en tu galería privada.',
+  'images.flkimg_wrong_passphrase':
+      'Contraseña maestra incorrecta. Debe coincidir con la clave maestra de la bóveda que cifró esta imagen.',
+  'images.flkimg_invalid':
+      'El archivo seleccionado no es una imagen cifrada .flkimg válida.',
+  'images.flkimg_empty_passphrase':
+      'Introduce la contraseña maestra de la bóveda que cifró esta imagen.',
+  'images.export_success':
+      'Imagen cifrada .flkimg (protegida con la clave maestra de esta bóveda) guardada en: {path}',
+  'images.export_error': 'No se pudo exportar el archivo cifrado.',
+  'images.edit_title': 'Editar datos de la imagen',
+  'images.update_success': 'Datos de la imagen actualizados.',
+  'images.delete_confirm_title': 'Eliminar imagen cifrada',
+  'images.delete_confirm_message':
+      '¿Seguro que quieres eliminar permanentemente "{title}" de esta bóveda? Esta acción no se puede deshacer.',
+  'images.delete_success': 'Imagen cifrada eliminada.',
+  'images.delete_error': 'No se pudo eliminar la imagen.',
+
+  // Pixel steganography module (Hidden Messages in Images)
+  'stego.title': 'Mensajes ocultos',
+  'stego.subtitle':
+      'Elige cómo quieres proteger o descifrar tu mensaje secreto.',
+  'stego.tab_hide': 'Ocultar en foto',
+  'stego.tab_reveal': 'Leer de foto',
+  'stego.source_label': 'Imagen portadora',
+  'stego.pick_device_image': 'Desde dispositivo',
+  'stego.pick_vault_image': 'Desde imágenes privadas',
+  'stego.no_image_selected':
+      'Elige una imagen para ocultar o leer un mensaje secreto.',
+  'stego.capacity_label': 'Capacidad en píxeles: hasta {bytes} bytes ({dims})',
+  'stego.usage_bytes': '{used} / {max} bytes usados',
+  'stego.step_pick_image': 'Elige la imagen base',
+  'stego.step_write_message': 'Escribe tu mensaje secreto',
+  'stego.step_secret_key_optional': 'Protege con clave secreta (recomendado)',
+  'stego.step_secret_key_required': 'Define una clave secreta',
+  'stego.step_pick_png_inspect': 'Selecciona la imagen PNG a analizar',
+  'stego.step_pick_flkmsg': 'Selecciona el archivo .flkmsg',
+  'stego.step_enter_key': 'Introduce la clave secreta',
+  'stego.security_badge_encrypted': 'Cifrado AES-256-GCM + PBKDF2 activado',
+  'stego.security_badge_plain':
+      'Solo oculto (sin clave) — añade una clave para cifrarlo de verdad',
+  'stego.message_label': 'Mensaje secreto',
+  'stego.message_hint': 'Escribe tu mensaje secreto aquí...',
+  'stego.passphrase_label': 'Clave secreta (recomendada)',
+  'stego.passphrase_hint':
+      'Cifra el mensaje oculto con AES-256-GCM',
+  'stego.passphrase_tooltip': 'Mostrar u ocultar la clave secreta.',
+  'stego.png_warning':
+      'Consejo: comparte siempre el PNG resultante como Archivo / Documento (no como foto comprimida) en WhatsApp o Telegram para conservar los píxeles intactos.',
+  'stego.embed_and_export': 'Ocultar y exportar PNG',
+  'stego.embed_and_save_vault': 'Ocultar y guardar en bóveda',
+  'stego.embed_export_success':
+      'Mensaje oculto incrustado y exportado en PNG en: {path}',
+  'stego.embed_vault_success':
+      'Mensaje oculto incrustado y cifrado en tus Imágenes privadas.',
+  'stego.reveal_pick_label': 'Imagen a inspeccionar (.png)',
+  'stego.reveal_button': 'Descifrar mensaje oculto',
+  'stego.detected_plain':
+      'Se detectó un mensaje oculto de Felink (sin clave adicional).',
+  'stego.detected_encrypted':
+      'Se detectó un mensaje oculto cifrado de Felink. Introduce la clave secreta para leerlo.',
+  'stego.not_detected':
+      'No se detectó ningún mensaje oculto de Felink en esta imagen.',
+  'stego.revealed_label': 'Mensaje secreto recuperado',
+  'stego.copy_message': 'Copiar mensaje',
+  'stego.message_copied': 'Mensaje oculto copiado (se borra en 30 s).',
+  'stego.error_empty_message': 'Escribe un mensaje para ocultar.',
+  'stego.error_no_image': 'Selecciona primero una imagen.',
+  'stego.error_too_large':
+      'El mensaje es demasiado largo para esta imagen. Elige una imagen más grande o acorta el mensaje.',
+  'stego.error_passphrase_required':
+      'Este mensaje oculto está cifrado. Introduce la clave secreta.',
+  'stego.error_wrong_passphrase':
+      'Clave secreta incorrecta. No se pudo descifrar el mensaje oculto.',
+  'stego.error_no_message_found':
+      'No se encontró ningún mensaje oculto de Felink en esta imagen.',
+  'stego.error_corrupted':
+      'Los datos del mensaje oculto están dañados (puede que la imagen fuera recomprimida a JPEG).',
+  'stego.error_generic': 'No se pudo procesar la imagen.',
+  'stego.choose_vault_image_title': 'Seleccionar imagen privada de la bóveda',
+  'stego.no_vault_images': 'Todavía no hay imágenes privadas en esta bóveda.',
+  'stego.mode_file': 'Archivo secreto (.flkmsg)',
+  'stego.mode_file_desc':
+      'Crea o abre un archivo de texto cifrado con clave.',
+  'stego.mode_pixels': 'Texto en imagen (PNG)',
+  'stego.mode_pixels_desc':
+      'Esconde o lee texto dentro de los píxeles de una foto PNG.',
+  'stego.file_create_tab': 'Crear archivo',
+  'stego.file_read_tab': 'Abrir archivo',
+  'stego.file_create_desc':
+      'Cifra un mensaje de texto secreto con AES-256-GCM en un archivo portátil .flkmsg que solo puede leerse dentro de Felink.',
+  'stego.file_export_button': 'Cifrar y exportar .flkmsg',
+  'stego.file_export_success': 'Archivo de mensaje cifrado guardado en: {path}',
+  'stego.file_import_button': 'Importar archivo .flkmsg',
+  'stego.file_decrypt_button': 'Descifrar mensaje',
+  'stego.file_selected_label': 'Archivo seleccionado: {name}',
+  'stego.file_no_file':
+      'Selecciona un archivo cifrado .flkmsg para leer su mensaje.',
+  'stego.file_invalid':
+      'El archivo seleccionado no es un archivo .flkmsg válido de Felink.',
+  'stego.file_wrong_passphrase':
+      'Clave secreta incorrecta. No se pudo descifrar el archivo .flkmsg.',
+  'stego.file_empty_passphrase':
+      'Introduce una clave secreta para cifrar o descifrar el archivo.',
+
+  // Vault bottom footer bar & exit confirmation (Felink v0.4.0)
+  'footer.home': 'Inicio',
+  'footer.export': 'Exportar bóveda',
+  'footer.edit': 'Editar bóveda',
+  'footer.exit': 'Menú principal',
+  'vault.exit_confirm_title': 'Salir de la bóveda',
+  'vault.exit_confirm_message':
+      '¿Quieres salir de tu bóveda hacia el menú principal?',
+  'vault.exit_confirm_yes': 'Sí',
+  'vault.exit_confirm_no': 'No',
 };

@@ -9,14 +9,22 @@ void main() {
     test('should return English messages when fixed language is English', () {
       final provider = MessageProvider.fixed(Language.english);
 
-      expect(provider.getMessage('main.title'), 'Password Manager');
+      expect(provider.getMessage('main.title'), 'Felink');
+      expect(
+        provider.getMessage('main.subtitle'),
+        'Your secrets, under its protection.',
+      );
       expect(provider.getMessage('vault.title'), 'My Password Space');
     });
 
     test('should return Spanish messages when fixed language is Spanish', () {
       final provider = MessageProvider.fixed(Language.spanish);
 
-      expect(provider.getMessage('main.title'), 'Gestor de contraseñas');
+      expect(provider.getMessage('main.title'), 'Felink');
+      expect(
+        provider.getMessage('main.subtitle'),
+        'Tus secretos, bajo su protección.',
+      );
       expect(provider.getMessage('vault.title'), 'Mi espacio de contraseñas');
     });
 

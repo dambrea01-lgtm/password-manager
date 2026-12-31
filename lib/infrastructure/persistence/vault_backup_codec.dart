@@ -2,12 +2,14 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:password_manager/domain/entities/vault_metadata.dart';
+import 'package:password_manager/infrastructure/persistence/vault_images_file_storage.dart';
 import 'package:password_manager/infrastructure/persistence/vault_json_mapper.dart';
 
 /// Represents a decoded encrypted vault backup bundle.
 ///
-/// Both [vaultJson] and [metadataJson] remain fully encrypted/hashed; no
-/// plaintext credentials or master password material are ever stored in a backup.
+/// Credentials, metadata, and optional private images all remain fully
+/// encrypted/hashed; no plaintext secrets or master password material are ever
+/// written to a backup file.
 class VaultBackupBundle {
   /// Creates a [VaultBackupBundle].
   const VaultBackupBundle({
@@ -16,9 +18,11 @@ class VaultBackupBundle {
     required this.exportedAt,
     required this.vaultJson,
     required this.metadataJson,
+    this.encryptedImages,
   });
 
-  /// Schema version of the backup bundle format.
+  /// Schema version of the backup bundle format (`1` for v0.3.0 credentials-only,
+  /// `2` for v0.4.0 bundles including encrypted private images).
   final int backupVersion;
 
   /// Original display name of the exported vault.
@@ -32,15 +36,24 @@ class VaultBackupBundle {
 
   /// Raw JSON content of `vault-metadata.json` (salt + password verifier).
   final String metadataJson;
+
+  /// Optional encrypted private images bundle (present in v2 backups).
+  final RawEncryptedImageFiles? encryptedImages;
 }
 
 /// Encodes and decodes encrypted vault backup bundles (`.pmvault.json`).
 ///
-/// Validates both vault and metadata schemas during decoding so malformed or
-/// corrupted backup files are rejected before writing anything to storage.
+/// Supports backward-compatible decoding of both v1 (v0.3.0) and v2 (v0.4.0
+/// with encrypted images) backups.
 class VaultBackupCodec {
-  /// Current backup format version.
-  static const int currentBackupVersion = 1;
+  /// Legacy credentials-only backup version (v0.3.0).
+  static const int v1BackupVersion = 1;
+
+  /// Extended backup version supporting encrypted private images (v0.4.0+).
+  static const int v2BackupVersion = 2;
+
+  /// Alias retained for compatibility with v0.3.0 tests.
+  static const int currentBackupVersion = v1BackupVersion;
 
   /// Creates a [VaultBackupCodec].
   VaultBackupCodec({VaultJsonMapper? vaultJsonMapper})
@@ -49,23 +62,38 @@ class VaultBackupCodec {
   final VaultJsonMapper _vaultJsonMapper;
 
   /// Serializes an encrypted vault backup into formatted JSON.
+  ///
+  /// Uses schema version `1` when no encrypted images are present (keeping
+  /// backward compatibility with v0.3.0) and schema version `2` when encrypted
+  /// images are included.
   String encode({
     required String vaultName,
     required String vaultJson,
     required String metadataJson,
+    RawEncryptedImageFiles? encryptedImages,
     DateTime? exportedAt,
   }) {
-    // Validate the payloads before creating a backup file.
     _validateVaultPayload(vaultJson);
     _validateMetadataPayload(metadataJson);
 
-    final Map<String, dynamic> bundle = {
-      'backupVersion': currentBackupVersion,
+    final bool hasImages = encryptedImages != null &&
+        encryptedImages.indexJson != null &&
+        encryptedImages.indexJson!.trim().isNotEmpty;
+
+    final Map<String, dynamic> bundle = <String, dynamic>{
+      'backupVersion': hasImages ? v2BackupVersion : v1BackupVersion,
       'vaultName': vaultName.trim(),
       'exportedAt': (exportedAt ?? DateTime.now().toUtc()).toIso8601String(),
       'vault': jsonDecode(vaultJson),
       'metadata': jsonDecode(metadataJson),
     };
+
+    if (hasImages) {
+      bundle['images'] = <String, dynamic>{
+        'index': jsonDecode(encryptedImages.indexJson!),
+        'blobs': encryptedImages.encryptedBlobs,
+      };
+    }
 
     return const JsonEncoder.withIndent('  ').convert(bundle);
   }
@@ -91,7 +119,8 @@ class VaultBackupCodec {
       final dynamic vaultObject = decoded['vault'];
       final dynamic metadataObject = decoded['metadata'];
 
-      if (version is! int || version != currentBackupVersion) {
+      if (version is! int ||
+          (version != v1BackupVersion && version != v2BackupVersion)) {
         throw const FormatException('Unsupported backup version.');
       }
       if (vaultName is! String || vaultName.trim().isEmpty) {
@@ -111,12 +140,40 @@ class VaultBackupCodec {
       _validateVaultPayload(vaultJson);
       _validateMetadataPayload(metadataJson);
 
+      RawEncryptedImageFiles? encryptedImages;
+      if (decoded.containsKey('images') && decoded['images'] != null) {
+        final dynamic imagesSection = decoded['images'];
+        if (imagesSection is! Map<String, dynamic>) {
+          throw const FormatException('Backup images section is invalid.');
+        }
+        final dynamic indexObj = imagesSection['index'];
+        final dynamic blobsObj = imagesSection['blobs'];
+        if (indexObj is! Map<String, dynamic> ||
+            blobsObj is! Map<String, dynamic>) {
+          throw const FormatException(
+            'Backup images section must contain index and blobs.',
+          );
+        }
+        final Map<String, String> blobs = <String, String>{};
+        for (final MapEntry<String, dynamic> entry in blobsObj.entries) {
+          if (entry.value is! String) {
+            throw const FormatException('Encrypted image blob must be base64.');
+          }
+          blobs[entry.key] = entry.value as String;
+        }
+        encryptedImages = RawEncryptedImageFiles(
+          indexJson: jsonEncode(indexObj),
+          encryptedBlobs: blobs,
+        );
+      }
+
       return VaultBackupBundle(
         backupVersion: version,
         vaultName: vaultName.trim(),
         exportedAt: DateTime.parse(exportedAtRaw),
         vaultJson: vaultJson,
         metadataJson: metadataJson,
+        encryptedImages: encryptedImages,
       );
     } on FormatException {
       rethrow;
@@ -143,7 +200,6 @@ class VaultBackupCodec {
     final Uint8List salt = base64Decode(saltRaw);
     final Uint8List verifier = base64Decode(verifierRaw);
 
-    // Validates required salt (16B) and verifier (32B) lengths.
     VaultMetadata(salt: salt, passwordVerifier: verifier);
   }
 }

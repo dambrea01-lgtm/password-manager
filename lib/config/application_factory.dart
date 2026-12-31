@@ -23,15 +23,19 @@ import 'package:password_manager/infrastructure/persistence/file_permissions.dar
 import 'package:password_manager/infrastructure/persistence/legacy_vault_migrator.dart';
 import 'package:password_manager/infrastructure/persistence/vault_file.dart';
 import 'package:password_manager/infrastructure/persistence/vault_file_storage.dart';
+import 'package:password_manager/infrastructure/persistence/vault_images_file_storage.dart';
 import 'package:password_manager/infrastructure/persistence/vault_json_mapper.dart';
 import 'package:password_manager/infrastructure/persistence/vault_metadata_file_storage.dart';
 import 'package:password_manager/infrastructure/persistence/vault_registry_file_storage.dart';
 import 'package:password_manager/infrastructure/repositories/encrypted_credential_repository.dart';
+import 'package:password_manager/infrastructure/repositories/encrypted_vault_image_repository.dart';
 import 'package:password_manager/infrastructure/security/credential_encryptor.dart';
+import 'package:password_manager/infrastructure/security/encrypted_file_codec.dart';
 import 'package:password_manager/infrastructure/security/master_key_deriver.dart';
 import 'package:password_manager/infrastructure/security/master_password_validator.dart';
 import 'package:password_manager/infrastructure/security/password_generator.dart';
 import 'package:password_manager/infrastructure/security/password_verifier.dart';
+import 'package:password_manager/infrastructure/security/pixel_steganography_service.dart';
 
 /// Factory responsible for creating and wiring the application's dependencies.
 ///
@@ -157,6 +161,14 @@ abstract final class ApplicationFactory {
       updateCredential: legacyRootScope.updateCredential,
       vaultManagerService: vaultManagerService,
       authenticationThrottler: AuthenticationThrottler(),
+      steganographyService: PixelSteganographyService(
+        encryptor: credentialEncryptor,
+      ),
+      encryptedFileCodec: FelinkEncryptedFileCodec(
+        encryptor: credentialEncryptor,
+        vaultKeyDeriver: masterKeyDeriver,
+        vaultKdfIterations: MasterKeyDeriver.iterationCount,
+      ),
     );
   }
 
@@ -217,6 +229,17 @@ abstract final class ApplicationFactory {
       vaultSession: vaultSession,
     );
 
+    final VaultImagesFileStorage imagesFileStorage = VaultImagesFileStorage(
+      imagesDirectory: Directory('${vaultDirectory.path}${separator}images'),
+    );
+
+    final EncryptedVaultImageRepository imageRepository =
+        EncryptedVaultImageRepository(
+      storage: imagesFileStorage,
+      encryptor: credentialEncryptor,
+      vaultSession: vaultSession,
+    );
+
     Future<void> rotateMasterPassword(
       String currentMasterPassword,
       String newMasterPassword,
@@ -228,7 +251,9 @@ abstract final class ApplicationFactory {
 
       late final List<Credential> decryptedCredentials;
       late final VaultMetadata? previousMetadata;
+      late final SecretKey oldMasterKey;
       try {
+        oldMasterKey = vaultSession.getMasterKey();
         decryptedCredentials = await credentialRepository.findAll();
         previousMetadata = await vaultMetadataFileStorage.load();
       } finally {
@@ -287,6 +312,10 @@ abstract final class ApplicationFactory {
         await vaultMetadataFileStorage.save(newMetadata);
         try {
           await vaultFileStorage.save(newVaultFile);
+          await imageRepository.reencryptAll(
+            oldKey: oldMasterKey,
+            newKey: newMasterKey,
+          );
         } catch (vaultSaveError, stackTrace) {
           if (previousMetadata != null) {
             try {
@@ -304,6 +333,7 @@ abstract final class ApplicationFactory {
     }
 
     Future<void> cleanupStorage() async {
+      await imagesFileStorage.deleteAll();
       await vaultFileStorage.delete();
       await vaultMetadataFileStorage.delete();
       if (deleteDirectoryOnCleanup && await vaultDirectory.exists()) {
@@ -337,10 +367,13 @@ abstract final class ApplicationFactory {
       findAllCredentials: FindAllCredentials(repository: credentialRepository),
       findCredentialById: FindCredentialById(repository: credentialRepository),
       updateCredential: UpdateCredential(repository: credentialRepository),
+      imageRepository: imageRepository,
       rotateMasterPassword: rotateMasterPassword,
       cleanupStorage: cleanupStorage,
       exportRawEncryptedFiles: exportRawEncryptedFiles,
       importRawEncryptedFiles: importRawEncryptedFiles,
+      exportRawEncryptedImages: imagesFileStorage.exportRawEncryptedFiles,
+      importRawEncryptedImages: imagesFileStorage.importRawEncryptedFiles,
     );
   }
 

@@ -11,9 +11,9 @@ void main() {
     await tester.pumpWidget(const PasswordManagerApp());
 
     // Act: Find the application name displayed on the screen.
-    final titleFinder = find.text('Password Manager');
+    final titleFinder = find.text('Felink');
 
     // Assert: Verify that the application name is visible.
-    expect(titleFinder, findsOneWidget);
+    expect(titleFinder, findsAtLeastNWidgets(1));
   });
 }

@@ -304,6 +304,10 @@ void main() {
         await tester.tap(find.byKey(const Key('unlock_vault_submit')));
         await tester.pumpAndSettle();
 
+        // Open Credentials section from the Overview hub.
+        await tester.tap(find.byKey(const Key('overview_card_credentials')));
+        await tester.pumpAndSettle();
+
         expect(find.text('2 credentials'), findsOneWidget);
 
         // Search by service name.
@@ -521,7 +525,8 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Restored'), findsOneWidget);
 
-        // 3. Unlock vault and export backup directly from inside VaultScreen.
+        // 3. Unlock vault and export backup directly from inside VaultScreen
+        //    WITHOUT requiring the master password again.
         fakePicker.exportPath = vaultBackupPath;
         await tester.tap(find.byKey(const Key('main_unlock_vault_button')));
         await tester.pumpAndSettle();
@@ -534,12 +539,12 @@ void main() {
 
         await tester.tap(find.byKey(const Key('vault_export_backup_button')));
         await tester.pumpAndSettle();
+        expect(
+          find.byKey(const Key('export_backup_password_input')),
+          findsNothing,
+        );
         await tester.tap(find.byKey(const Key('export_backup_browse_button')));
         await tester.pumpAndSettle();
-        await tester.enterText(
-          find.byKey(const Key('export_backup_password_input')),
-          validPassword,
-        );
         await tester.tap(find.byKey(const Key('export_backup_confirm_button')));
         for (var i = 0; i < 40; i++) {
           await tester.runAsync(

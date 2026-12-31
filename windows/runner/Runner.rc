@@ -89,13 +89,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "com.example" "\0"
-            VALUE "FileDescription", "password_manager" "\0"
+            VALUE "CompanyName", "Felink Open Source" "\0"
+            VALUE "FileDescription", "Felink - Personal Cybersecurity Suite" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "password_manager" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 com.example. All rights reserved." "\0"
+            VALUE "InternalName", "felink" "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 Felink Contributors. Licensed under GNU GPLv3." "\0"
             VALUE "OriginalFilename", "password_manager.exe" "\0"
-            VALUE "ProductName", "password_manager" "\0"
+            VALUE "ProductName", "Felink" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

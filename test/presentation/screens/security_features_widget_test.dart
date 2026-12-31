@@ -236,7 +236,7 @@ void main() {
       await tester.tap(find.byKey(const Key('unlock_vault_submit')));
       await tester.pumpAndSettle();
 
-      expect(find.text('Personal'), findsOneWidget);
+      expect(find.text('Personal'), findsAtLeastNWidgets(1));
       expect(seeded.vaultScope.vaultSession.isUnlocked, isTrue);
 
       // Remain idle past the inactivity timeout.
@@ -300,6 +300,10 @@ void main() {
       await tester.tap(find.byKey(const Key('unlock_vault_submit')));
       await tester.pumpAndSettle();
 
+      // Open Credentials section from the Overview hub.
+      await tester.tap(find.byKey(const Key('overview_card_credentials')));
+      await tester.pumpAndSettle();
+
       // Select credential, open password dialog, copy password.
       await tester.tap(find.text('GitHub'));
       await tester.pumpAndSettle();
@@ -310,12 +314,25 @@ void main() {
 
       expect(fakeClipboard, 'SuperSecretPassword!99');
 
-      // Close dialog and lock vault -> clipboard should be cleared immediately.
+      // Close dialog, test exit confirmation "No" keeps vault unlocked, then "Yes" locks and clears clipboard.
       await tester.tap(find.text('Close'));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('vault_back_button')));
       await tester.pumpAndSettle();
+      expect(
+        find.text('Do you want to exit your vault and return to the main menu?'),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const Key('vault_exit_confirm_no')));
+      await tester.pumpAndSettle();
+      expect(seeded.vaultScope.vaultSession.isUnlocked, isTrue);
 
+      await tester.tap(find.byKey(const Key('vault_back_button')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('vault_exit_confirm_yes')));
+      await tester.pumpAndSettle();
+
+      expect(seeded.vaultScope.vaultSession.isUnlocked, isFalse);
       expect(fakeClipboard, isEmpty);
     });
 

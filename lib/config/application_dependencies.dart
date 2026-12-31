@@ -8,6 +8,8 @@ import 'package:password_manager/application/use_cases/delete_credential.dart';
 import 'package:password_manager/application/use_cases/find_all_credentials.dart';
 import 'package:password_manager/application/use_cases/find_credential_by_id.dart';
 import 'package:password_manager/application/use_cases/update_credential.dart';
+import 'package:password_manager/infrastructure/security/encrypted_file_codec.dart';
+import 'package:password_manager/infrastructure/security/pixel_steganography_service.dart';
 
 /// Container holding the application's shared dependencies.
 ///
@@ -26,8 +28,14 @@ class ApplicationDependencies {
     required this.updateCredential,
     required this.vaultManagerService,
     AuthenticationThrottler? authenticationThrottler,
-  }) : authenticationThrottler =
-            authenticationThrottler ?? AuthenticationThrottler();
+    PixelSteganographyService? steganographyService,
+    FelinkEncryptedFileCodec? encryptedFileCodec,
+  })  : authenticationThrottler =
+            authenticationThrottler ?? AuthenticationThrottler(),
+        steganographyService =
+            steganographyService ?? PixelSteganographyService(),
+        encryptedFileCodec =
+            encryptedFileCodec ?? FelinkEncryptedFileCodec();
 
   /// Service responsible for single-vault operations (retained for compatibility).
   final VaultService vaultService;
@@ -58,4 +66,10 @@ class ApplicationDependencies {
 
   /// Shared throttler enforcing progressive cooldowns on failed master password attempts.
   final AuthenticationThrottler authenticationThrottler;
+
+  /// Service embedding and extracting hidden messages in PNG image pixels.
+  final PixelSteganographyService steganographyService;
+
+  /// Codec encrypting and decrypting portable `.flkimg` and `.flkmsg` files.
+  final FelinkEncryptedFileCodec encryptedFileCodec;
 }

@@ -22,6 +22,7 @@ class VaultSession {
   final MasterKeyDerivation _masterKeyDerivation;
 
   SecretKey? _masterKey;
+  Uint8List? _vaultSalt;
 
   /// Indicates whether the vault session is currently unlocked.
   bool get isUnlocked => _masterKey != null;
@@ -32,7 +33,7 @@ class VaultSession {
   /// Password verification must be performed by the application
   /// service before this method is called.
   ///
-  /// The existing key is preserved if derivation fails.
+  /// The existing key and salt are preserved if derivation fails.
   ///
   /// Throws [ArgumentError] if the password or salt is invalid.
   /// Propagates errors raised by the key derivation dependency.
@@ -45,7 +46,10 @@ class VaultSession {
       salt,
     );
 
+    // Wipe any previously cached salt before storing the new defensive copy.
+    _wipeSalt();
     _masterKey = derivedKey;
+    _vaultSalt = Uint8List.fromList(salt);
   }
 
   /// Returns the master encryption key if the session is unlocked.
@@ -61,11 +65,36 @@ class VaultSession {
     return masterKey;
   }
 
+  /// Returns a defensive copy of the unlocked vault's cryptographic salt.
+  ///
+  /// Used to bind exported `.flkimg` encrypted image packages directly to the
+  /// originating vault's master password derivation parameters.
+  ///
+  /// Throws [StateError] if the session is locked.
+  Uint8List getVaultSalt() {
+    final salt = _vaultSalt;
+
+    if (salt == null || _masterKey == null) {
+      throw StateError('Vault is locked.');
+    }
+
+    return Uint8List.fromList(salt);
+  }
+
   /// Locks the vault session and removes the master key reference.
   ///
-  /// This operation is idempotent.
-  /// It does not guarantee physical memory erasure.
+  /// Also zeroes out the cached salt buffer. This operation is idempotent.
+  /// It does not guarantee physical memory erasure of the key object.
   void lock() {
     _masterKey = null;
+    _wipeSalt();
+  }
+
+  void _wipeSalt() {
+    final salt = _vaultSalt;
+    if (salt != null) {
+      salt.fillRange(0, salt.length, 0);
+      _vaultSalt = null;
+    }
   }
 }

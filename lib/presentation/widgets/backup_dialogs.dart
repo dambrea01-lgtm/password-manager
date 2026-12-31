@@ -9,9 +9,15 @@ import 'package:password_manager/presentation/theme/app_theme.dart';
 import 'package:password_manager/presentation/widgets/backup_file_picker.dart';
 import 'package:password_manager/presentation/widgets/password_text_field.dart';
 
-/// Opens a dialog that authenticates the master password, lets the user pick a
-/// destination file via the native file explorer, and exports an encrypted
-/// `.pmvault.json` backup of [vaultProfile].
+/// Opens a dialog that lets the user pick a destination file via the native
+/// file explorer and exports an encrypted `.pmvault.json` backup of
+/// [vaultProfile].
+///
+/// When [requireMasterPassword] is `true` (default, used when exporting from
+/// the locked main menu), the user must first authenticate with the vault's
+/// master password. When `false` (used inside an already unlocked vault
+/// session), the password field is omitted and the encrypted backup is
+/// exported directly.
 ///
 /// Returns the saved file path on success, or `null` if cancelled.
 Future<String?> showExportBackupDialog({
@@ -20,6 +26,7 @@ Future<String?> showExportBackupDialog({
   required ApplicationDependencies dependencies,
   required MessageProvider messageProvider,
   BackupFilePicker? filePicker,
+  bool requireMasterPassword = true,
 }) {
   final String displayName =
       messageProvider.getVaultDisplayName(vaultProfile.name);
@@ -38,6 +45,7 @@ Future<String?> showExportBackupDialog({
       dependencies: dependencies,
       messages: messageProvider,
       filePicker: filePicker ?? const FileSelectorBackupFilePicker(),
+      requireMasterPassword: requireMasterPassword,
     ),
   );
 }
@@ -71,6 +79,7 @@ class _ExportBackupDialog extends StatefulWidget {
     required this.dependencies,
     required this.messages,
     required this.filePicker,
+    required this.requireMasterPassword,
   });
 
   final VaultProfile vaultProfile;
@@ -80,6 +89,7 @@ class _ExportBackupDialog extends StatefulWidget {
   final ApplicationDependencies dependencies;
   final MessageProvider messages;
   final BackupFilePicker filePicker;
+  final bool requireMasterPassword;
 
   @override
   State<_ExportBackupDialog> createState() => _ExportBackupDialogState();
@@ -98,7 +108,8 @@ class _ExportBackupDialogState extends State<_ExportBackupDialog> {
   void initState() {
     super.initState();
     _pathController = TextEditingController(text: widget.initialPath);
-    if (widget.dependencies.authenticationThrottler.isLockedOut) {
+    if (widget.requireMasterPassword &&
+        widget.dependencies.authenticationThrottler.isLockedOut) {
       _startLockoutCountdown();
     }
   }
@@ -194,21 +205,21 @@ class _ExportBackupDialogState extends State<_ExportBackupDialog> {
 
   Future<void> _submit() async {
     final MessageProvider messages = widget.messages;
-
-    if (_isLockedOut) {
-      _startLockoutCountdown();
-      setState(() {});
-      return;
-    }
-
-    final String password = _passwordController.text;
     final String path = _pathController.text.trim();
 
-    if (password.isEmpty) {
-      setState(() {
-        _error = messages.getMessage('backup.empty_password');
-      });
-      return;
+    if (widget.requireMasterPassword) {
+      if (_isLockedOut) {
+        _startLockoutCountdown();
+        setState(() {});
+        return;
+      }
+
+      if (_passwordController.text.isEmpty) {
+        setState(() {
+          _error = messages.getMessage('backup.empty_password');
+        });
+        return;
+      }
     }
 
     if (path.isEmpty) {
@@ -224,15 +235,24 @@ class _ExportBackupDialogState extends State<_ExportBackupDialog> {
     });
 
     try {
-      final File savedFile = await widget.dependencies.vaultManagerService
-          .exportAuthenticatedVaultBackupToFile(
-        vaultId: widget.vaultProfile.id,
-        masterPassword: password,
-        destinationFile: File(path),
-      );
-
-      widget.dependencies.authenticationThrottler.recordSuccess();
-      _passwordController.clear();
+      final File savedFile;
+      if (widget.requireMasterPassword) {
+        savedFile = await widget.dependencies.vaultManagerService
+            .exportAuthenticatedVaultBackupToFile(
+          vaultId: widget.vaultProfile.id,
+          masterPassword: _passwordController.text,
+          destinationFile: File(path),
+        );
+        widget.dependencies.authenticationThrottler.recordSuccess();
+        _passwordController.clear();
+      } else {
+        // Vault is already unlocked in memory; export encrypted files directly.
+        savedFile = await widget.dependencies.vaultManagerService
+            .exportVaultBackupToFile(
+          vaultId: widget.vaultProfile.id,
+          destinationFile: File(path),
+        );
+      }
 
       if (mounted) {
         Navigator.of(context).pop(savedFile.path);
@@ -275,9 +295,12 @@ class _ExportBackupDialogState extends State<_ExportBackupDialog> {
   @override
   Widget build(BuildContext context) {
     final MessageProvider messages = widget.messages;
-    final bool lockedOut = _isLockedOut;
+    final bool lockedOut = widget.requireMasterPassword && _isLockedOut;
     final String? displayedError =
         lockedOut ? _lockoutMessage(messages) : _error;
+    final String descriptionKey = widget.requireMasterPassword
+        ? 'backup.export_description'
+        : 'backup.export_description_unlocked';
 
     return AlertDialog(
       title: Text(
@@ -297,7 +320,7 @@ class _ExportBackupDialogState extends State<_ExportBackupDialog> {
             children: [
               Text(
                 messages
-                    .getMessage('backup.export_description')
+                    .getMessage(descriptionKey)
                     .replaceAll('{name}', widget.vaultDisplayName),
                 style: const TextStyle(
                   fontSize: 13.5,
@@ -305,33 +328,36 @@ class _ExportBackupDialogState extends State<_ExportBackupDialog> {
                   height: 1.4,
                 ),
               ),
-              const SizedBox(height: 16),
-              Text(
-                messages.getMessage('backup.master_password_label'),
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.navyText,
+              if (widget.requireMasterPassword) ...[
+                const SizedBox(height: 16),
+                Text(
+                  messages.getMessage('backup.master_password_label'),
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.navyText,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 6),
-              PasswordTextField(
-                key: const Key('export_backup_password_input'),
-                controller: _passwordController,
-                hintText: messages.getMessage('backup.master_password_prompt'),
-                toggleTooltip: messages.getMessage(
-                  'unlock_vault.password_tooltip',
+                const SizedBox(height: 6),
+                PasswordTextField(
+                  key: const Key('export_backup_password_input'),
+                  controller: _passwordController,
+                  hintText:
+                      messages.getMessage('backup.master_password_prompt'),
+                  toggleTooltip: messages.getMessage(
+                    'unlock_vault.password_tooltip',
+                  ),
+                  enabled: !_isWorking && !lockedOut,
+                  textInputAction: TextInputAction.next,
+                  onChanged: (_) {
+                    if (_error != null) {
+                      setState(() {
+                        _error = null;
+                      });
+                    }
+                  },
                 ),
-                enabled: !_isWorking && !lockedOut,
-                textInputAction: TextInputAction.next,
-                onChanged: (_) {
-                  if (_error != null) {
-                    setState(() {
-                      _error = null;
-                    });
-                  }
-                },
-              ),
+              ],
               const SizedBox(height: 14),
               Text(
                 messages.getMessage('backup.file_path_label'),

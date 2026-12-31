@@ -1,8 +1,8 @@
-# 🔐 Password Manager
+# 🐱🔐 Felink (formerly Password Manager)
 
 [🇬🇧 English](./README.md) · [🇪🇸 Español](./README.es.md)
 
-A personal information protection application focused on secure password management, encrypted data storage, and a modular architecture designed to support future security-related features.
+**Felink** (*"Your secrets, under its protection"*) is an open-source (**GNU GPLv3**) personal cybersecurity platform designed to make everyday digital privacy simple and approachable: encrypted multi-vault password management, AES-256-GCM encrypted private image storage, and lossless PNG pixel steganography.
 
 The project is developed incrementally, with each version introducing new functionality and improvements while maintaining an emphasis on software engineering principles, security, and maintainability.
 
@@ -30,7 +30,7 @@ The application is developed through versioned milestones. Each version has its 
 | **v0.1.0** | Released | Initial functional Java console application. | [English](./docs/v0.1.0/README.md) · [Español](./docs/v0.1.0/README.es.md) |
 | **v0.2.0** | Released | JavaFX desktop application with password-space management and portable Windows packaging. | [English](./docs/v0.2.0/README.md) · [Español](./docs/v0.2.0/README.es.md) |
 | **v0.3.0** | Released | Multiplatform Flutter/Dart password manager with multi-vault support, runtime security controls, encrypted backups, and Windows/Android builds. | [English](./docs/v0.3.0/README.md) · [Español](./docs/v0.3.0/README.es.md) |
-| **v0.4.0** | Planned | Encrypted image storage module. | Documentation pending. |
+| **v0.4.0** | In development | Rebrand to **Felink** (GNU GPLv3), animated cybersecurity kitten mascot, modular vault sections, AES-256-GCM encrypted private images, and PNG pixel steganography. | [English](./docs/v0.4.0/README.md) · [Español](./docs/v0.4.0/README.es.md) |
 | **v0.5.0** | Planned | Encrypted document storage module. | Documentation pending. |
 | **v0.6.0** | Planned | Private encrypted journal and notes module. | Documentation pending. |
 | **v0.7.0** | Planned | Encrypted contacts management module. | Documentation pending. |
@@ -142,6 +142,7 @@ The architectural goal is to keep core business logic independent of the graphic
 | Dart | Main programming language for v0.3.0 |
 | Flutter | Multiplatform application framework |
 | `cryptography` | Authenticated AES-256-GCM encryption and PBKDF2-HMAC-SHA-256 in Dart |
+| `image` | Image decoding, thumbnail generation, and lossless PNG LSB pixel steganography |
 | `uuid` | UUID v4 unique identifier generation in Dart |
 | `file_selector` | Native OS file dialogs for encrypted backup export and import |
 | `path_provider` | Persistent platform-specific application storage on mobile devices |
@@ -177,6 +178,7 @@ Each version has its own English and Spanish README files, allowing implementati
 - [v0.1.0 — English](./docs/v0.1.0/README.md) · [Español](./docs/v0.1.0/README.es.md)
 - [v0.2.0 — English](./docs/v0.2.0/README.md) · [Español](./docs/v0.2.0/README.es.md)
 - [v0.3.0 — English](./docs/v0.3.0/README.md) · [Español](./docs/v0.3.0/README.es.md)
+- [v0.4.0 — English](./docs/v0.4.0/README.md) · [Español](./docs/v0.4.0/README.es.md)
 
 ## ⚠️ Disclaimer
 
@@ -188,4 +190,4 @@ Although it incorporates cryptographic mechanisms and security-oriented design p
 
 ## 📄 License
 
-No open-source license has currently been specified for this project.
+This project is free software licensed under the **GNU General Public License v3.0 (GPLv3)**. You are free to use and share it; if you modify and distribute the code, you must release your modifications under the same free license. See [LICENSE](./LICENSE) for details.

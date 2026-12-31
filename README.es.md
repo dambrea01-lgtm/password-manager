@@ -1,8 +1,8 @@
-# 🔐 Password Manager
+# 🐱🔐 Felink (antes Password Manager)
 
 [🇬🇧 English](./README.md) · [🇪🇸 Español](./README.es.md)
 
-Una aplicación de protección de información personal centrada en la gestión segura de contraseñas, el almacenamiento de datos cifrados y una arquitectura modular diseñada para incorporar futuras funcionalidades relacionadas con la seguridad.
+**Felink** (*"Tus secretos, bajo su protección"*) es una plataforma libre (**GNU GPLv3**) de ciberseguridad personal pensada para acercar la privacidad digital a cualquier usuario: bóvedas cifradas de contraseñas, galería de imágenes privadas cifradas con AES-256-GCM y esteganografía de mensajes ocultos en píxeles PNG.
 
 El proyecto se desarrolla de forma incremental, introduciendo nuevas funcionalidades y mejoras en cada versión, manteniendo el enfoque en los principios de ingeniería de software, la seguridad y la mantenibilidad.
 
@@ -30,7 +30,7 @@ La aplicación se desarrolla mediante hitos organizados por versiones. Cada vers
 | **v0.1.0** | Publicada | Aplicación Java funcional con interfaz de consola. | [English](./docs/v0.1.0/README.md) · [Español](./docs/v0.1.0/README.es.md) |
 | **v0.2.0** | Publicada | Aplicación de escritorio JavaFX con gestión de espacios de contraseñas y distribución portable para Windows. | [English](./docs/v0.2.0/README.md) · [Español](./docs/v0.2.0/README.es.md) |
 | **v0.3.0** | Publicada | Gestor de contraseñas multiplataforma en Flutter/Dart con soporte multi-bóveda, seguridad de sesión, copias cifradas y compilaciones para Windows y Android. | [English](./docs/v0.3.0/README.md) · [Español](./docs/v0.3.0/README.es.md) |
-| **v0.4.0** | Planificada | Módulo de almacenamiento de imágenes cifradas. | Documentación pendiente. |
+| **v0.4.0** | En desarrollo | Evolución a **Felink** (GNU GPLv3), mascota animada de ciberseguridad, bóveda modular por secciones, imágenes privadas cifradas AES-256-GCM y mensajes ocultos en píxeles PNG. | [English](./docs/v0.4.0/README.md) · [Español](./docs/v0.4.0/README.es.md) |
 | **v0.5.0** | Planificada | Módulo de almacenamiento de documentos cifrados. | Documentación pendiente. |
 | **v0.6.0** | Planificada | Módulo de diario privado y notas cifradas. | Documentación pendiente. |
 | **v0.7.0** | Planificada | Módulo de gestión de contactos cifrados. | Documentación pendiente. |
@@ -142,6 +142,7 @@ El objetivo arquitectónico es mantener la lógica de negocio independiente de l
 | Dart | Lenguaje de programación principal de v0.3.0 |
 | Flutter | Framework de desarrollo multiplataforma |
 | `cryptography` | Cifrado autenticado AES-256-GCM y PBKDF2-HMAC-SHA-256 en Dart |
+| `image` | Decodificación de imágenes, miniaturas y esteganografía LSB en PNG sin pérdida |
 | `uuid` | Generación de identificadores únicos UUID v4 en Dart |
 | `file_selector` | Diálogos nativos del sistema operativo para exportar e importar copias cifradas |
 | `path_provider` | Almacenamiento persistente específico de plataforma en dispositivos móviles |
@@ -177,6 +178,7 @@ Cada versión dispone de sus propios archivos README en inglés y español, lo q
 - [v0.1.0 — English](./docs/v0.1.0/README.md) · [Español](./docs/v0.1.0/README.es.md)
 - [v0.2.0 — English](./docs/v0.2.0/README.md) · [Español](./docs/v0.2.0/README.es.md)
 - [v0.3.0 — English](./docs/v0.3.0/README.md) · [Español](./docs/v0.3.0/README.es.md)
+- [v0.4.0 — English](./docs/v0.4.0/README.md) · [Español](./docs/v0.4.0/README.es.md)
 
 ## ⚠️ Aviso legal
 
@@ -188,4 +190,4 @@ Aunque incorpora mecanismos criptográficos y prácticas de diseño orientadas a
 
 ## 📄 Licencia
 
-Actualmente, este proyecto no tiene especificada ninguna licencia de código abierto.
+Este proyecto es software libre distribuido bajo la licencia **GNU General Public License v3.0 (GPLv3)**. Puedes usarlo y compartirlo libremente; si modificas el código y distribuyes tu versión, debes publicar tus cambios bajo la misma licencia libre. Consulta [LICENSE](./LICENSE) para más detalles.

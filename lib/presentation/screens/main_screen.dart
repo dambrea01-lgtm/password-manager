@@ -17,15 +17,17 @@ import 'package:password_manager/presentation/screens/vault_screen.dart';
 import 'package:password_manager/presentation/security/inactivity_monitor.dart';
 import 'package:password_manager/presentation/security/secure_clipboard_service.dart';
 import 'package:password_manager/presentation/theme/app_theme.dart';
-import 'package:password_manager/presentation/widgets/app_layout.dart';
 import 'package:password_manager/presentation/widgets/backup_dialogs.dart';
 import 'package:password_manager/presentation/widgets/backup_file_picker.dart';
+import 'package:password_manager/presentation/widgets/felink_mascot.dart';
+import 'package:password_manager/presentation/widgets/felink_page_route.dart';
+import 'package:password_manager/presentation/widgets/image_file_picker.dart';
 
-/// Main welcome screen supporting multiple named password vaults.
+/// Main welcome screen for Felink supporting multiple named encrypted vaults.
 ///
-/// Allows creating new vaults at any time, selecting any existing vault to
-/// open, edit (rename or change master password), or delete, and switching
-/// application language live.
+/// Adapts gracefully between a two-panel desktop showcase (live Felink mascot
+/// + security pillars on the left, vault selector & actions on the right) and
+/// a compact overflow-safe mobile column.
 class MainScreen extends StatefulWidget {
   /// Creates a [MainScreen].
   const MainScreen({
@@ -37,6 +39,7 @@ class MainScreen extends StatefulWidget {
     this.inactivityTimeout = InactivityMonitor.defaultTimeout,
     this.clipboardService,
     this.backupFilePicker,
+    this.imageFilePicker,
   });
 
   final ApplicationDependencies dependencies;
@@ -46,6 +49,7 @@ class MainScreen extends StatefulWidget {
   final Duration inactivityTimeout;
   final SecureClipboardService? clipboardService;
   final BackupFilePicker? backupFilePicker;
+  final ImageFilePicker? imageFilePicker;
 
   @override
   State<MainScreen> createState() => _MainScreenState();
@@ -102,7 +106,7 @@ class _MainScreenState extends State<MainScreen> {
         return;
       }
       setState(() {
-        _vaults = const [];
+        _vaults = const <VaultProfile>[];
         _selectedVaultId = null;
       });
     }
@@ -112,7 +116,7 @@ class _MainScreenState extends State<MainScreen> {
     final ({VaultProfile profile, VaultScope scope})? created =
         await Navigator.of(context)
             .push<({VaultProfile profile, VaultScope scope})>(
-      MaterialPageRoute(
+      FelinkPageRoute(
         builder: (_) => CreateVaultScreen(
           dependencies: widget.dependencies,
           languageManager: widget.languageManager,
@@ -137,7 +141,7 @@ class _MainScreenState extends State<MainScreen> {
 
     final VaultScope? unlockedScope =
         await Navigator.of(context).push<VaultScope>(
-      MaterialPageRoute<VaultScope>(
+      FelinkPageRoute<VaultScope>(
         builder: (_) => UnlockVaultScreen(
           vaultProfile: vault,
           dependencies: widget.dependencies,
@@ -161,7 +165,7 @@ class _MainScreenState extends State<MainScreen> {
     }
 
     await Navigator.of(context).push<bool>(
-      MaterialPageRoute<bool>(
+      FelinkPageRoute<bool>(
         builder: (_) => EditVaultScreen(
           vaultProfile: vault,
           dependencies: widget.dependencies,
@@ -181,7 +185,7 @@ class _MainScreenState extends State<MainScreen> {
     }
 
     await Navigator.of(context).push<bool>(
-      MaterialPageRoute<bool>(
+      FelinkPageRoute<bool>(
         builder: (_) => DeleteVaultScreen(
           vaultProfile: vault,
           dependencies: widget.dependencies,
@@ -257,7 +261,7 @@ class _MainScreenState extends State<MainScreen> {
     VaultScope scope,
   ) async {
     await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
+      FelinkPageRoute<void>(
         builder: (_) => VaultScreen(
           vaultProfile: profile,
           vaultScope: scope,
@@ -267,6 +271,7 @@ class _MainScreenState extends State<MainScreen> {
           inactivityTimeout: widget.inactivityTimeout,
           clipboardService: widget.clipboardService,
           backupFilePicker: widget.backupFilePicker,
+          imageFilePicker: widget.imageFilePicker,
         ),
       ),
     );
@@ -293,382 +298,594 @@ class _MainScreenState extends State<MainScreen> {
       builder: (context, _) {
         final MessageProvider messages = widget.messageProvider;
         final List<VaultProfile>? vaults = _vaults;
-        final bool hasVaults = vaults != null && vaults.isNotEmpty;
-        final bool hasSelection = _selectedVault != null;
+        final bool wide = MediaQuery.of(context).size.width >= 820;
 
         return Scaffold(
-          body: Column(
-            children: [
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 30,
-                  vertical: 14,
-                ),
-                decoration: const BoxDecoration(
-                  color: AppTheme.surface,
-                  border: Border(
-                    bottom: BorderSide(color: AppTheme.border),
-                  ),
-                ),
-                child: SafeArea(
-                  bottom: false,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      _buildLanguageSelector(messages),
-                    ],
-                  ),
-                ),
+          body: Container(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  Color(0xFFEDF4FF),
+                  Color(0xFFF7FAFF),
+                  Color(0xFFFFF8F0),
+                ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
               ),
-              Expanded(
-                child: Center(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 24,
-                      vertical: 20,
-                    ),
-                    child: AppCard(
-                      maxWidth: 560,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 36,
-                        vertical: 28,
+            ),
+            child: Column(
+              children: [
+                _buildTopBar(messages),
+                Expanded(
+                  child: Center(
+                    child: SingleChildScrollView(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: wide ? 32 : 16,
+                        vertical: wide ? 24 : 16,
                       ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const AccentBar(),
-                          const SizedBox(height: 14),
-                          Text(
-                            messages.getMessage('main.title'),
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 26,
-                              fontWeight: FontWeight.bold,
-                              color: AppTheme.navyText,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            messages.getMessage('main.subtitle'),
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 13.5,
-                              color: AppTheme.secondaryText,
-                            ),
-                          ),
-                          const SizedBox(height: 14),
-                          Image.asset(
-                            'assets/images/fingerprint-logo.png',
-                            width: 88,
-                            height: 88,
-                            fit: BoxFit.contain,
-                            errorBuilder: (_, _, _) => Container(
-                              width: 76,
-                              height: 76,
-                              decoration: BoxDecoration(
-                                color: AppTheme.secondaryBlueFill,
-                                borderRadius: BorderRadius.circular(38),
-                              ),
-                              child: const Icon(
-                                Icons.fingerprint,
-                                color: AppTheme.primaryBlue,
-                                size: 46,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            vaults == null
-                                ? messages.getMessage('common.loading')
-                                : hasVaults
-                                    ? messages.getMessage('main.vault_found')
-                                    : messages.getMessage(
-                                        'main.vault_not_found',
-                                      ),
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 13.5,
-                              color: AppTheme.secondaryText,
-                              height: 1.35,
-                            ),
-                          ),
-                          const SizedBox(height: 18),
-                          if (vaults == null)
-                            const Padding(
-                              padding: EdgeInsets.symmetric(vertical: 16),
-                              child: CircularProgressIndicator(),
-                            )
-                          else if (hasVaults) ...[
-                            Align(
-                              alignment: Alignment.centerLeft,
-                              child: Text(
-                                messages.getMessage('main.vaults_title'),
-                                style: const TextStyle(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.bold,
-                                  color: AppTheme.navyText,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            ConstrainedBox(
-                              constraints: const BoxConstraints(maxHeight: 200),
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  color: AppTheme.background,
-                                  borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(color: AppTheme.border),
-                                ),
-                                child: ListView.separated(
-                                  shrinkWrap: true,
-                                  padding: const EdgeInsets.all(6),
-                                  itemCount: vaults.length,
-                                  separatorBuilder: (_, _) =>
-                                      const SizedBox(height: 4),
-                                  itemBuilder: (context, index) {
-                                    final VaultProfile vault = vaults[index];
-                                    final bool isSelected =
-                                        vault.id == _selectedVaultId;
-
-                                    return Material(
-                                      color: isSelected
-                                          ? AppTheme.secondaryBlueFill
-                                          : AppTheme.surface,
-                                      borderRadius: BorderRadius.circular(8),
-                                      child: InkWell(
-                                        key: Key('vault_item_${vault.id}'),
-                                        borderRadius: BorderRadius.circular(8),
-                                        onTap: () {
-                                          setState(() {
-                                            _selectedVaultId = vault.id;
-                                          });
-                                        },
-                                        child: Padding(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 14,
-                                            vertical: 12,
-                                          ),
-                                          child: Row(
-                                            children: [
-                                              Icon(
-                                                Icons.lock_outline,
-                                                size: 19,
-                                                color: isSelected
-                                                    ? AppTheme
-                                                        .selectedOrangeText
-                                                    : AppTheme.primaryBlue,
-                                              ),
-                                              const SizedBox(width: 12),
-                                              Expanded(
-                                                child: Text(
-                                                  messages.getVaultDisplayName(
-                                                    vault.name,
-                                                  ),
-                                                  style: TextStyle(
-                                                    fontSize: 15,
-                                                    fontWeight: FontWeight.w600,
-                                                    color: isSelected
-                                                        ? AppTheme
-                                                            .selectedOrangeText
-                                                        : AppTheme.navyText,
-                                                  ),
-                                                ),
-                                              ),
-                                              if (isSelected)
-                                                const Icon(
-                                                  Icons.check_circle_outline,
-                                                  size: 18,
-                                                  color: AppTheme
-                                                      .selectedOrangeText,
-                                                ),
-                                            ],
-                                          ),
-                                        ),
-                                      ),
-                                    );
-                                  },
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 16),
-                            Wrap(
-                              alignment: WrapAlignment.center,
-                              spacing: 10,
-                              runSpacing: 10,
-                              children: [
-                                ElevatedButton.icon(
-                                  key: const Key('main_unlock_vault_button'),
-                                  onPressed: hasSelection
-                                      ? () => _openUnlockVault()
-                                      : null,
-                                  icon: const Icon(
-                                    Icons.lock_open_outlined,
-                                    size: 18,
-                                  ),
-                                  label: Text(
-                                    messages.getMessage('main.unlock_button'),
-                                  ),
-                                ),
-                                OutlinedButton.icon(
-                                  key: const Key('main_edit_vault_button'),
-                                  onPressed:
-                                      hasSelection ? _openEditVault : null,
-                                  icon: const Icon(
-                                    Icons.edit_outlined,
-                                    size: 18,
-                                  ),
-                                  label: Text(
-                                    messages.getMessage('main.edit_button'),
-                                  ),
-                                ),
-                                OutlinedButton.icon(
-                                  key: const Key('main_delete_vault_button'),
-                                  style: AppTheme.dangerButtonStyle(),
-                                  onPressed:
-                                      hasSelection ? _openDeleteVault : null,
-                                  icon: const Icon(
-                                    Icons.delete_outline,
-                                    size: 18,
-                                  ),
-                                  label: Text(
-                                    messages.getMessage('main.delete_button'),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 14),
-                          ],
-                          Wrap(
-                            alignment: WrapAlignment.center,
-                            spacing: 10,
-                            runSpacing: 8,
-                            children: [
-                              if (hasVaults)
-                                TextButton.icon(
-                                  key: const Key('main_export_backup_button'),
-                                  onPressed:
-                                      hasSelection ? _handleExportBackup : null,
-                                  icon: const Icon(
-                                    Icons.file_upload_outlined,
-                                    size: 18,
-                                  ),
-                                  label: Text(
-                                    messages.getMessage('backup.export_button'),
-                                  ),
-                                ),
-                              TextButton.icon(
-                                key: const Key('main_import_backup_button'),
-                                onPressed: _handleImportBackup,
-                                icon: const Icon(
-                                  Icons.file_download_outlined,
-                                  size: 18,
-                                ),
-                                label: Text(
-                                  messages.getMessage('backup.import_button'),
-                                ),
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: wide ? 920 : 520,
+                        ),
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: AppTheme.surface,
+                            borderRadius: BorderRadius.circular(24),
+                            border: Border.all(color: AppTheme.cardBorder),
+                            boxShadow: [
+                              BoxShadow(
+                                color:
+                                    AppTheme.primaryBlue.withValues(alpha: 0.08),
+                                blurRadius: 28,
+                                offset: const Offset(0, 10),
                               ),
                             ],
                           ),
-                          const SizedBox(height: 10),
-                          ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 320),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                if (hasVaults)
-                                  OutlinedButton.icon(
-                                    key: const Key('main_create_vault_button'),
-                                    onPressed: _openCreateVault,
-                                    style: OutlinedButton.styleFrom(
-                                      minimumSize:
-                                          const Size(double.infinity, 44),
-                                    ),
-                                    icon: const Icon(Icons.add, size: 18),
-                                    label: Text(
-                                      messages.getMessage('main.create_button'),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(23),
+                            child: wide
+                                ? IntrinsicHeight(
+                                    child: Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        Expanded(
+                                          flex: 5,
+                                          child: _buildBrandHero(
+                                            messages,
+                                            compact: false,
+                                          ),
+                                        ),
+                                        Expanded(
+                                          flex: 6,
+                                          child: _buildVaultsPanel(
+                                            messages,
+                                            vaults,
+                                            compact: false,
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   )
-                                else if (vaults != null)
-                                  ElevatedButton.icon(
-                                    key: const Key('main_create_vault_button'),
-                                    onPressed: _openCreateVault,
-                                    style: ElevatedButton.styleFrom(
-                                      minimumSize:
-                                          const Size(double.infinity, 46),
-                                    ),
-                                    icon: const Icon(Icons.add, size: 18),
-                                    label: Text(
-                                      messages.getMessage('main.create_button'),
-                                    ),
+                                : Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      _buildBrandHero(messages, compact: true),
+                                      _buildVaultsPanel(
+                                        messages,
+                                        vaults,
+                                        compact: true,
+                                      ),
+                                    ],
                                   ),
-                                const SizedBox(height: 10),
-                                OutlinedButton(
-                                  key: const Key('main_exit_button'),
-                                  onPressed: _handleExit,
-                                  style: OutlinedButton.styleFrom(
-                                    minimumSize:
-                                        const Size(double.infinity, 42),
-                                    backgroundColor: const Color(0xFFEBEFF5),
-                                    foregroundColor: AppTheme.navyText,
-                                    side: const BorderSide(
-                                      color: Color(0xFFD0D9E6),
-                                    ),
-                                  ),
-                                  child: Text(
-                                    messages.getMessage('main.exit_button'),
-                                  ),
-                                ),
-                              ],
-                            ),
                           ),
-                        ],
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 24,
-                  vertical: 12,
-                ),
-                decoration: const BoxDecoration(
-                  color: AppTheme.surface,
-                  border: Border(
-                    top: BorderSide(color: AppTheme.border),
-                  ),
-                ),
-                child: Text(
-                  messages.getMessage('main.footer'),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 11.5,
-                    color: AppTheme.mutedText,
-                  ),
-                ),
-              ),
-            ],
+                _buildFooter(messages),
+              ],
+            ),
           ),
         );
       },
     );
   }
 
+  Widget _buildTopBar(MessageProvider messages) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppTheme.surface.withValues(alpha: 0.92),
+        border: const Border(
+          bottom: BorderSide(color: AppTheme.border),
+        ),
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: Row(
+          children: [
+            Expanded(
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [AppTheme.primaryBlue, Color(0xFF1D4ED8)],
+                      ),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(
+                      Icons.pets,
+                      color: Colors.white,
+                      size: 17,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  const Flexible(
+                    child: Text(
+                      'Felink',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 16.5,
+                        fontWeight: FontWeight.w800,
+                        color: AppTheme.navyText,
+                        letterSpacing: 0.3,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: AppTheme.accentOrangeSoft,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: AppTheme.accentOrangeBorder),
+                    ),
+                    child: const Text(
+                      'v0.4.0',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.selectedOrangeText,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            _buildLanguageSelector(messages),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBrandHero(MessageProvider messages, {required bool compact}) {
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 22 : 30,
+        vertical: compact ? 22 : 34,
+      ),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            Color(0xFFEAF2FF),
+            Color(0xFFF3F8FF),
+            Color(0xFFFFF5E9),
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4),
+            decoration: BoxDecoration(
+              color: AppTheme.surface.withValues(alpha: 0.85),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: AppTheme.secondaryBlueBorder),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.verified_user_outlined,
+                  size: 14,
+                  color: AppTheme.primaryBlue,
+                ),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    messages.getMessage('main.welcome_badge'),
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.9,
+                      color: AppTheme.primaryBlue,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(height: compact ? 12 : 18),
+          FelinkMascot(
+            key: const Key('main_felink_mascot'),
+            pose: FelinkMascotPose.shield,
+            size: compact ? 118 : 154,
+            tooltip: messages.getMessage('sections.mascot_tooltip'),
+          ),
+          SizedBox(height: compact ? 10 : 14),
+          Text(
+            messages.getMessage('main.title'),
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: compact ? 26 : 32,
+              fontWeight: FontWeight.w900,
+              color: AppTheme.navyText,
+              letterSpacing: 0.4,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            messages.getMessage('main.subtitle'),
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 14,
+              color: AppTheme.secondaryText,
+              fontWeight: FontWeight.w500,
+              height: 1.35,
+            ),
+          ),
+          SizedBox(height: compact ? 14 : 22),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _securityChip(
+                Icons.shield_outlined,
+                messages.getMessage('main.pillar_encryption'),
+              ),
+              _securityChip(
+                Icons.offline_pin_outlined,
+                messages.getMessage('main.pillar_local'),
+              ),
+              _securityChip(
+                Icons.code,
+                messages.getMessage('main.pillar_gpl'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _securityChip(IconData icon, String label) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: AppTheme.surface.withValues(alpha: 0.9),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppTheme.border),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 13.5, color: AppTheme.primaryBlue),
+          const SizedBox(width: 5),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: AppTheme.navyText,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildVaultsPanel(
+    MessageProvider messages,
+    List<VaultProfile>? vaults, {
+    required bool compact,
+  }) {
+    final bool hasVaults = vaults != null && vaults.isNotEmpty;
+    final bool hasSelection = _selectedVault != null;
+
+    return Padding(
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 20 : 32,
+        vertical: compact ? 22 : 30,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  messages.getMessage('main.vaults_title'),
+                  style: const TextStyle(
+                    fontSize: 19,
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.navyText,
+                  ),
+                ),
+              ),
+              if (hasVaults)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppTheme.secondaryBlueFill,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    '${vaults.length}',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: AppTheme.primaryBlue,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            vaults == null
+                ? messages.getMessage('common.loading')
+                : hasVaults
+                    ? messages.getMessage('main.vault_found')
+                    : messages.getMessage('main.vault_not_found'),
+            style: const TextStyle(
+              fontSize: 13,
+              color: AppTheme.secondaryText,
+              height: 1.35,
+            ),
+          ),
+          const SizedBox(height: 16),
+          if (vaults == null)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 28),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (hasVaults) ...[
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 220),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: AppTheme.background,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppTheme.border),
+                ),
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(6),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (int index = 0; index < vaults.length; index++) ...[
+                        if (index > 0) const SizedBox(height: 5),
+                        _buildVaultRow(messages, vaults[index]),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            ElevatedButton.icon(
+              key: const Key('main_unlock_vault_button'),
+              style: ElevatedButton.styleFrom(
+                minimumSize: const Size(double.infinity, 46),
+              ),
+              onPressed: hasSelection ? () => _openUnlockVault() : null,
+              icon: const Icon(Icons.lock_open_outlined, size: 19),
+              label: Text(messages.getMessage('main.unlock_button')),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                OutlinedButton.icon(
+                  key: const Key('main_edit_vault_button'),
+                  onPressed: hasSelection ? _openEditVault : null,
+                  icon: const Icon(Icons.edit_outlined, size: 17),
+                  label: Text(messages.getMessage('main.edit_button')),
+                ),
+                OutlinedButton.icon(
+                  key: const Key('main_delete_vault_button'),
+                  style: AppTheme.dangerButtonStyle(),
+                  onPressed: hasSelection ? _openDeleteVault : null,
+                  icon: const Icon(Icons.delete_outline, size: 17),
+                  label: Text(messages.getMessage('main.delete_button')),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+          ],
+          const Divider(height: 20, color: AppTheme.border),
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              if (hasVaults)
+                TextButton.icon(
+                  key: const Key('main_export_backup_button'),
+                  onPressed: hasSelection ? _handleExportBackup : null,
+                  icon: const Icon(Icons.file_upload_outlined, size: 17),
+                  label: Text(messages.getMessage('backup.export_button')),
+                ),
+              TextButton.icon(
+                key: const Key('main_import_backup_button'),
+                onPressed: _handleImportBackup,
+                icon: const Icon(Icons.file_download_outlined, size: 17),
+                label: Text(messages.getMessage('backup.import_button')),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          if (hasVaults)
+            OutlinedButton.icon(
+              key: const Key('main_create_vault_button'),
+              onPressed: _openCreateVault,
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(double.infinity, 44),
+              ),
+              icon: const Icon(Icons.add, size: 18),
+              label: Text(messages.getMessage('main.create_button')),
+            )
+          else if (vaults != null)
+            ElevatedButton.icon(
+              key: const Key('main_create_vault_button'),
+              onPressed: _openCreateVault,
+              style: ElevatedButton.styleFrom(
+                minimumSize: const Size(double.infinity, 46),
+              ),
+              icon: const Icon(Icons.add, size: 18),
+              label: Text(messages.getMessage('main.create_button')),
+            ),
+          const SizedBox(height: 8),
+          TextButton(
+            key: const Key('main_exit_button'),
+            onPressed: _handleExit,
+            style: TextButton.styleFrom(
+              foregroundColor: AppTheme.secondaryText,
+            ),
+            child: Text(messages.getMessage('main.exit_button')),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildVaultRow(MessageProvider messages, VaultProfile vault) {
+    final bool isSelected = vault.id == _selectedVaultId;
+
+    return Material(
+      color: isSelected ? AppTheme.accentOrangeSoft : AppTheme.surface,
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        key: Key('vault_item_${vault.id}'),
+        borderRadius: BorderRadius.circular(10),
+        onTap: () {
+          setState(() {
+            _selectedVaultId = vault.id;
+          });
+        },
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: isSelected
+                  ? AppTheme.accentOrangeBorder
+                  : Colors.transparent,
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(7),
+                decoration: BoxDecoration(
+                  color: isSelected
+                      ? AppTheme.accentOrange
+                      : AppTheme.secondaryBlueFill,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(
+                  isSelected ? Icons.pets : Icons.lock_outline,
+                  size: 16,
+                  color: isSelected ? Colors.white : AppTheme.primaryBlue,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  messages.getVaultDisplayName(vault.name),
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: isSelected
+                        ? AppTheme.selectedOrangeText
+                        : AppTheme.navyText,
+                  ),
+                ),
+              ),
+              if (isSelected)
+                const Icon(
+                  Icons.check_circle,
+                  size: 18,
+                  color: AppTheme.accentOrange,
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFooter(MessageProvider messages) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppTheme.surface.withValues(alpha: 0.92),
+        border: const Border(
+          top: BorderSide(color: AppTheme.border),
+        ),
+      ),
+      child: Text(
+        messages.getMessage('main.footer'),
+        textAlign: TextAlign.center,
+        style: const TextStyle(
+          fontSize: 11.5,
+          color: AppTheme.mutedText,
+        ),
+      ),
+    );
+  }
+
   Widget _buildLanguageSelector(MessageProvider messages) {
     return Container(
-      width: 155,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
+      width: 116,
+      padding: const EdgeInsets.symmetric(horizontal: 8),
       decoration: BoxDecoration(
         color: AppTheme.background,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFDCE5F2)),
+        borderRadius: BorderRadius.circular(9),
+        border: Border.all(color: AppTheme.border),
       ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<Language>(
           key: const Key('language_selector'),
           isExpanded: true,
+          isDense: true,
           value: widget.languageManager.currentLanguage,
           hint: Text(messages.getMessage('main.language_prompt')),
           icon: const Icon(
@@ -679,7 +896,7 @@ class _MainScreenState extends State<MainScreen> {
           style: const TextStyle(
             fontSize: 13,
             color: AppTheme.navyText,
-            fontWeight: FontWeight.w500,
+            fontWeight: FontWeight.w600,
           ),
           items: Language.values.map((Language language) {
             return DropdownMenuItem<Language>(

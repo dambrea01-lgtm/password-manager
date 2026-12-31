@@ -221,7 +221,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Password Manager'), findsOneWidget);
+      expect(find.text('Felink'), findsAtLeastNWidgets(1));
+      expect(find.text('Your secrets, under its protection.'), findsOneWidget);
       expect(find.text('Create Vault'), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('language_selector')));
@@ -229,7 +230,8 @@ void main() {
       await tester.tap(find.text('Español').last);
       await tester.pumpAndSettle();
 
-      expect(find.text('Gestor de contraseñas'), findsOneWidget);
+      expect(find.text('Felink'), findsAtLeastNWidgets(1));
+      expect(find.text('Tus secretos, bajo su protección.'), findsOneWidget);
       expect(find.text('Crear bóveda'), findsOneWidget);
     });
 
@@ -275,8 +277,15 @@ void main() {
         await tester.tap(find.byKey(const Key('create_vault_submit')));
         await tester.pumpAndSettle();
 
-        // VaultScreen header displays the custom vault name "Personal".
-        expect(find.text('Personal'), findsOneWidget);
+        // VaultScreen opens on the Overview hub displaying the vault name.
+        expect(find.text('Personal'), findsAtLeastNWidgets(1));
+        expect(
+          find.byKey(const Key('overview_card_credentials')),
+          findsOneWidget,
+        );
+        await tester.tap(find.byKey(const Key('overview_card_credentials')));
+        await tester.pumpAndSettle();
+
         expect(find.text('No credentials saved yet.'), findsOneWidget);
 
         // Add a credential inside "Personal".
@@ -310,8 +319,10 @@ void main() {
         await tester.tap(find.text('Close'));
         await tester.pumpAndSettle();
 
-        // Return to MainScreen.
+        // Return to MainScreen (confirm exit dialog).
         await tester.tap(find.byKey(const Key('vault_back_button')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('vault_exit_confirm_yes')));
         await tester.pumpAndSettle();
 
         expect(find.text('Personal'), findsOneWidget);
@@ -335,12 +346,16 @@ void main() {
         await tester.tap(find.byKey(const Key('create_vault_submit')));
         await tester.pumpAndSettle();
 
-        // "Work" is isolated and empty.
-        expect(find.text('Work'), findsOneWidget);
+        // "Work" opens on Overview hub and its Credentials section is isolated and empty.
+        expect(find.text('Work'), findsAtLeastNWidgets(1));
+        await tester.tap(find.byKey(const Key('overview_card_credentials')));
+        await tester.pumpAndSettle();
         expect(find.text('No credentials saved yet.'), findsOneWidget);
         expect(find.text('GitHub'), findsNothing);
 
         await tester.tap(find.byKey(const Key('vault_back_button')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('vault_exit_confirm_yes')));
         await tester.pumpAndSettle();
 
         // Both vaults listed on MainScreen.
@@ -388,10 +403,14 @@ void main() {
         await tester.tap(find.byKey(const Key('unlock_vault_submit')));
         await tester.pumpAndSettle();
 
-        expect(find.text('Home'), findsOneWidget);
+        expect(find.text('Home'), findsAtLeastNWidgets(1));
+        await tester.tap(find.byKey(const Key('overview_card_credentials')));
+        await tester.pumpAndSettle();
         expect(find.text('GitHub'), findsOneWidget);
 
         await tester.tap(find.byKey(const Key('vault_back_button')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('vault_exit_confirm_yes')));
         await tester.pumpAndSettle();
 
         // 4. Delete "Home" using its master password.

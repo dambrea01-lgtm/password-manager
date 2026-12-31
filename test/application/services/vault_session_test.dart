@@ -223,6 +223,24 @@ void main() {
       // Assert
       expect(session.isUnlocked, isFalse);
     });
+
+    test('should expose a defensive copy of vault salt while unlocked and clear on lock',
+        () async {
+      final salt = Uint8List.fromList(List<int>.generate(16, (i) => i + 10));
+
+      expect(() => session.getVaultSalt(), throwsA(isA<StateError>()));
+
+      await session.unlock('TestMasterPassword123!', salt);
+      final exposed = session.getVaultSalt();
+      expect(exposed, orderedEquals(salt));
+
+      // Mutating caller buffer must not affect cached vault salt.
+      exposed.fillRange(0, exposed.length, 0);
+      expect(session.getVaultSalt(), orderedEquals(salt));
+
+      session.lock();
+      expect(() => session.getVaultSalt(), throwsA(isA<StateError>()));
+    });
   });
 }
 

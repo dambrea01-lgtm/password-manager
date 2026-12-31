@@ -9,6 +9,7 @@ import 'package:password_manager/presentation/localization/language_manager.dart
 import 'package:password_manager/presentation/localization/message_provider.dart';
 import 'package:password_manager/presentation/theme/app_theme.dart';
 import 'package:password_manager/presentation/widgets/app_layout.dart';
+import 'package:password_manager/presentation/widgets/felink_mascot.dart';
 import 'package:password_manager/presentation/widgets/password_text_field.dart';
 
 /// Screen for unlocking a selected named vault with its master password.
@@ -218,6 +219,12 @@ class _UnlockVaultScreenState extends State<UnlockVaultScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    FelinkMascot(
+                      pose: FelinkMascotPose.vault,
+                      size: 94,
+                      tooltip: messages.getMessage('sections.mascot_tooltip'),
+                    ),
+                    const SizedBox(height: 8),
                     Text(
                       messages.getMessage('unlock_vault.title'),
                       textAlign: TextAlign.center,

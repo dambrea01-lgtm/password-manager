@@ -8,6 +8,7 @@ import 'package:password_manager/presentation/localization/language_manager.dart
 import 'package:password_manager/presentation/localization/message_provider.dart';
 import 'package:password_manager/presentation/theme/app_theme.dart';
 import 'package:password_manager/presentation/widgets/app_layout.dart';
+import 'package:password_manager/presentation/widgets/felink_mascot.dart';
 import 'package:password_manager/presentation/widgets/password_generator_dialog.dart';
 import 'package:password_manager/presentation/widgets/password_text_field.dart';
 
@@ -333,6 +334,11 @@ class _EditVaultScreenState extends State<EditVaultScreen> {
               AppScreenHeader(
                 title: messages.getMessage('edit_vault.title'),
                 subtitle: messages.getMessage('edit_vault.description'),
+                leading: const FelinkMascot(
+                  pose: FelinkMascotPose.vault,
+                  size: 56,
+                  showBackdrop: false,
+                ),
                 showAccentBar: true,
               ),
               Expanded(

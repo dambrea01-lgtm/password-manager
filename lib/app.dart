@@ -9,6 +9,7 @@ import 'package:password_manager/presentation/security/inactivity_monitor.dart';
 import 'package:password_manager/presentation/security/secure_clipboard_service.dart';
 import 'package:password_manager/presentation/theme/app_theme.dart';
 import 'package:password_manager/presentation/widgets/backup_file_picker.dart';
+import 'package:password_manager/presentation/widgets/image_file_picker.dart';
 
 /// Root widget of the Password Manager application.
 ///
@@ -27,6 +28,7 @@ class PasswordManagerApp extends StatefulWidget {
     this.inactivityTimeout = InactivityMonitor.defaultTimeout,
     this.clipboardService,
     this.backupFilePicker,
+    this.imageFilePicker,
   });
 
   /// Optional pre-configured dependencies (used in tests or custom setups).
@@ -49,6 +51,9 @@ class PasswordManagerApp extends StatefulWidget {
 
   /// Optional file picker override for backup export/import testing.
   final BackupFilePicker? backupFilePicker;
+
+  /// Optional image file picker override for private images / steganography tests.
+  final ImageFilePicker? imageFilePicker;
 
   @override
   State<PasswordManagerApp> createState() => _PasswordManagerAppState();
@@ -97,6 +102,7 @@ class _PasswordManagerAppState extends State<PasswordManagerApp> {
             inactivityTimeout: widget.inactivityTimeout,
             clipboardService: widget.clipboardService,
             backupFilePicker: widget.backupFilePicker,
+            imageFilePicker: widget.imageFilePicker,
           ),
         );
       },
